@@ -1,0 +1,73 @@
+construct,in_profile,representation,enforcement,operations,occurrences,files,reason
+package,true,EXACT,NOT_APPLICABLE,NOT_APPLICABLE,7995,5472,"A namespace element; name, nsURI and nsPrefix are properties, identity is the containment path."
+package.nested,true,EXACT,NOT_APPLICABLE,NOT_APPLICABLE,2273,427,eSubpackages is kept as a containment list on the parent package element.
+root.nonPackage,false,EXACT,NOT_APPLICABLE,NOT_APPLICABLE,247,9,A root object that is not an EPackage is imported as model data but describes no instantiable language.
+class.concrete,true,EXACT,NOT_APPLICABLE,EXACT,120584,5425,A type element; instances are native elements created with CreateElement and ElementTypeId.
+class.abstract,true,EXACT,UNSUPPORTED,NOT_APPLICABLE,20337,2754,The flag is metadata. The core does not refuse to create an element typed by an abstract class.
+class.interface,true,EXACT,UNSUPPORTED,NOT_APPLICABLE,2345,473,The flag is metadata. The core does not refuse to create an element typed by an interface.
+class.supertypes.single,true,EXACT,UNSUPPORTED,NOT_APPLICABLE,91831,3919,The supertype list is metadata and inheritance is flattened by the host. The core checks no type conformance.
+class.supertypes.multiple,true,EXACT,UNSUPPORTED,NOT_APPLICABLE,15786,1262,Multiple inheritance is metadata flattened by the host in EMF order. The core checks no type conformance.
+class.supertypes.cycle,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,0,0,The inheritance graph has a cycle; this is invalid Ecore.
+datatype.custom,true,EXACT,NOT_APPLICABLE,NOT_APPLICABLE,6758,896,"The declaration (name, instanceClassName, serializable) is metadata; see type.* for how values are held."
+enum,true,EXACT,NOT_APPLICABLE,NOT_APPLICABLE,6831,1915,The enum and its literals are metadata elements.
+enum.literal,true,EXACT,NOT_APPLICABLE,NOT_APPLICABLE,32464,1896,"Name, value and literal are properties of a metadata element."
+attribute,true,EXACT,NOT_APPLICABLE,NOT_APPLICABLE,89246,5044,"A property of the owning type element; see collection.*, bounds.* and type.* for its semantics."
+reference.cross,true,EXACT,UNSUPPORTED,EXACT,59401,4385,"Values are native Reference values. No referential integrity: the target may be missing or soft-deleted, and its type is not checked."
+reference.containment,true,EXACT,UNSUPPORTED,APPROXIMATED,87086,4845,"The containment flag is metadata and the child is referenced from the owner. Single ownership, acyclicity and cascading delete are not enforced; creating or moving a child takes several independent operations."
+reference.opposite,true,EXACT,UNSUPPORTED,APPROXIMATED,31430,2351,Both ends are independent properties. The host must write both; the core does not keep them consistent and offers no atomic pair.
+reference.keys,true,EXACT,UNSUPPORTED,NOT_APPLICABLE,1758,88,eKeys is metadata; key uniqueness is not enforced.
+reference.resolveProxies.false,true,EXACT,NOT_APPLICABLE,NOT_APPLICABLE,12884,584,Metadata only; the native model has no proxies.
+reference.containment.crossResource,false,UNSUPPORTED,UNSUPPORTED,NOT_APPLICABLE,1,1,A contained object that is an href into another document is not imported; the import is single-resource.
+collection.single,true,EXACT,EXACT,EXACT,167193,5251,"Native Single: one slot, SetProperty / UnsetProperty; at most one value by construction."
+collection.list,true,EXACT,EXACT,EXACT,2907,575,"Native List: ordered, duplicates allowed, stable item ids; a move is a re-executed insert."
+collection.set,true,EXACT,EXACT,EXACT,12963,799,"Native UnorderedSet: membership by value kind and content, AddSetItem is idempotent."
+collection.orderedSet,true,APPROXIMATED,UNSUPPORTED,APPROXIMATED,50744,4707,"No native ordered set. Values are held in a native List: the order is kept, uniqueness is not enforced (a duplicate insert is accepted) and concurrent inserts of the same value both survive a merge."
+collection.bag,false,UNSUPPORTED,UNSUPPORTED,UNSUPPORTED,348,66,"No native bag. A List would add an order, and order conflicts, that the metamodel excludes; an UnorderedSet would lose multiplicity."
+collection.prohibited,false,UNSUPPORTED,UNSUPPORTED,NOT_APPLICABLE,0,0,upperBound=0 allows no value. A native property always accepts a value; EcoreValidator rejects the bound as well.
+collection.unspecified,false,UNSUPPORTED,UNSUPPORTED,NOT_APPLICABLE,1578,90,upperBound=-2 (unspecified multiplicity of a feature-map member) has no native counterpart.
+collection.invalid,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,0,0,"The bounds are rejected by EcoreValidator (negative lower bound, upper bound below -2, or lower above upper); no collection semantics is defined."
+bounds.lower.required,true,EXACT,UNSUPPORTED,NOT_APPLICABLE,60239,3399,lowerBound >= 1 is metadata. The core accepts an element whose required feature is unset or under-filled.
+bounds.upper.finite,true,EXACT,UNSUPPORTED,NOT_APPLICABLE,395,251,A finite upperBound > 1 is metadata. The core accepts more values than the bound.
+flag.derived,false,EXACT,UNSUPPORTED,NOT_APPLICABLE,11008,758,"The flag is metadata. A derived value is computed by generated or hand-written code, which does not exist here; the core would store whatever is written."
+flag.volatile,false,EXACT,UNSUPPORTED,NOT_APPLICABLE,10824,678,The flag is metadata. A volatile feature has no storage in EMF; the core would store whatever is written.
+flag.transient,true,EXACT,UNSUPPORTED,NOT_APPLICABLE,13265,853,The flag is metadata. Every native operation is part of the persistent history; a value cannot be excluded from it.
+flag.unsettable,true,EXACT,NOT_APPLICABLE,EXACT,3307,395,Unset and set-to-a-value are distinct native states of a single-valued property.
+flag.unchangeable,true,EXACT,UNSUPPORTED,NOT_APPLICABLE,5610,569,The flag is metadata. The core accepts writes to the property.
+flag.id,true,EXACT,UNSUPPORTED,NOT_APPLICABLE,1262,449,The flag is metadata. Uniqueness of ID values is not enforced; native element ids are a separate identity.
+feature.defaultValue,true,EXACT,UNSUPPORTED,NOT_APPLICABLE,10814,1353,The default literal is metadata. An unset native property has no value; the default is not applied by the core.
+type.primitive.exact,true,EXACT,UNSUPPORTED,EXACT,73266,4902,"A native value kind (String, Integer, Double, Boolean) covers the value space. Nothing checks that a written value has that kind or fits the Java range."
+type.primitive.approximated,true,APPROXIMATED,UNSUPPORTED,APPROXIMATED,1984,619,"No native kind (character, big number, date, binary): the value is stored as its string literal."
+type.enum,true,EXACT,UNSUPPORTED,EXACT,7905,1853,The literal is stored as a string. Membership in the enum is not checked.
+type.datatype.custom,true,APPROXIMATED,UNSUPPORTED,APPROXIMATED,2095,429,A user data type bound to a Java class: only an opaque string literal can be stored; the value space is unknown.
+type.datatype.unsupported,false,UNSUPPORTED,UNSUPPORTED,UNSUPPORTED,2083,282,"A data type without a storable value (EJavaObject, EFeatureMapEntry, list types, runtime handles)."
+type.class,true,EXACT,UNSUPPORTED,EXACT,138779,5099,A reference to an element typed by a class of the same document.
+type.class.otherCorpusFile,true,EXACT,UNSUPPORTED,EXACT,1599,160,A reference to an element typed by a class resolved in another file of the corpus.
+type.ecoreMetaClass,false,APPROXIMATED,UNSUPPORTED,NOT_APPLICABLE,1987,515,"Typed by a metaclass of Ecore itself (EObject, EClass, …): values would be arbitrary or metamodel elements; no instance is constructed."
+type.erased,false,APPROXIMATED,UNSUPPORTED,APPROXIMATED,210,49,Typed by a type parameter or wildcard; only the erasure (bound or EJavaObject) is used.
+type.none,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,0,0,A structural feature without a type; invalid Ecore.
+type.kindMismatch,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,0,0,An EAttribute typed by an EClass or an EReference typed by a data type; invalid Ecore.
+type.unresolved,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,5825,369,The type reference could not be resolved; nothing was substituted for it.
+invalid.opposite,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,0,0,eOpposite is not reciprocal: the opposite of the opposite is not this reference. Invalid Ecore; opposite pairs cannot be written consistently.
+invalid.duplicateName,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,0,0,"Two classifiers of a package, or two features of a class, share a name. Invalid Ecore; native properties are addressed by name."
+invalid.unnamed,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,0,0,"A package, classifier, structural feature or enum literal has no name. Invalid Ecore."
+ref.resolved.sameResource,true,EXACT,NOT_APPLICABLE,NOT_APPLICABLE,342044,5237,Resolved to an object of the same document.
+ref.resolved.builtin,true,EXACT,NOT_APPLICABLE,NOT_APPLICABLE,92332,4756,"Resolved to a built-in package (Ecore, XMLType, XML namespace) through a declared URI mapping."
+ref.resolved.corpusFile,true,EXACT,NOT_APPLICABLE,NOT_APPLICABLE,4646,223,Resolved through a relative path to another file of the corpus.
+ref.unresolved.externalNotAvailable,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,3386,59,"An absolute URI (registered package, platform:/, file:) that no declared mapping covers. Not fetched, not guessed."
+ref.unresolved.missingResource,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,6909,392,A relative path to a file that is not part of the corpus.
+ref.unresolved.missingFragment,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,0,0,The target document exists but has no object at the fragment.
+ref.unresolved.unreadableResource,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,0,0,The target file of the corpus could not be loaded.
+ref.unresolved.outsideCorpus,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,0,0,"An absolute path, or a relative path that leaves the corpus root."
+ref.unresolved.typeMismatch,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,0,0,The target exists but is not an instance of the feature's type.
+ref.unresolved.ambiguousId,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,0,0,The id is declared more than once in the target document.
+ref.unresolved.malformed,true,ERROR,NOT_APPLICABLE,NOT_APPLICABLE,0,0,The literal is not a usable URI or fragment.
+operation,false,EXACT,NOT_APPLICABLE,UNSUPPORTED,21782,969,The signature is imported as model data. EOperation bodies are code and cannot be invoked.
+operation.parameter,false,EXACT,NOT_APPLICABLE,UNSUPPORTED,19725,718,Imported as model data as part of an operation signature.
+operation.exceptions,false,EXACT,NOT_APPLICABLE,UNSUPPORTED,418,70,Imported as model data as part of an operation signature.
+generics.typeParameter,false,UNSUPPORTED,UNSUPPORTED,NOT_APPLICABLE,1727,187,No native parametric types; the declaration is kept as model data only.
+generics.typeArguments,false,UNSUPPORTED,UNSUPPORTED,NOT_APPLICABLE,4971,313,Type arguments are kept as model data only; values are typed by the erasure.
+generics.typeParameterUse,false,UNSUPPORTED,UNSUPPORTED,NOT_APPLICABLE,2849,77,A generic type that refers to a type parameter; only its erasure is used.
+generics.wildcard,false,UNSUPPORTED,UNSUPPORTED,NOT_APPLICABLE,465,146,A wildcard or bounded generic type; only its erasure is used.
+annotation,true,EXACT,NOT_APPLICABLE,NOT_APPLICABLE,101389,1864,Source and details are imported as data; no semantics is attached.
+annotation.contents,true,EXACT,NOT_APPLICABLE,NOT_APPLICABLE,727,44,Objects contained in an annotation are imported as data.
+annotation.constraints,false,EXACT,UNSUPPORTED,NOT_APPLICABLE,7660,679,"Invariants declared in annotations (Ecore 'constraints', OCL and validation delegates) are data only and are never evaluated."
