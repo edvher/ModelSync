@@ -178,9 +178,14 @@ Stated precisely so nothing is mistaken for done:
   structured-output feature is untested.
 - **`reference-original` builds prompts and parses published responses; it
   has not been run.**
-- **No Ecore importer, no ModelSet sweep, no Arachne case studies** (the
-  supplementary dataset C). The ModelSet archives are hash-verified in the
-  source lock; nothing has been evaluated on them here.
+- **No Arachne case studies.** The Ecore/ModelSet applicability evaluation is
+  in a project of its own (`ModelSync.Research.Corpus`, Core only) and is
+  described in [modelset-applicability.md](modelset-applicability.md). It
+  measures the representation; it does not exercise concurrent edits or
+  merges on imported metamodels.
+- **No ordered-set or bag collection kind, and no enforcement of bounds,
+  types, containment or opposites** in the core. Measured on ModelSet, not
+  changed.
 - **No agentic (tool-using) arm, no global-inventory arm.**
 - **Footprint derivation is not incremental.** The candidate join is; the
   native adapter re-derives footprints, graph and native conflicts by replay

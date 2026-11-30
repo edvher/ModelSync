@@ -42,7 +42,26 @@ analysis and resolution: operation-guided candidate selection, compact
 context extraction, a provider abstraction (mock / recorded / live), a
 decision gate with host-generated LEFT/RIGHT plans, an atomic merge
 transaction, and a benchmark with independent oracles — see
-[docs/research-extension.md](docs/research-extension.md).
+[docs/research-extension.md](docs/research-extension.md). The ten published
+MODELS 2025 benchmark cases can be imported into native histories from a
+local checkout ([docs/original-cases.md](docs/original-cases.md)). Every
+result in this repository comes from a mock provider or from no provider:
+no model has been called.
+
+### Ecore applicability on ModelSet (supplementary)
+
+`modelsync-research coverage` loads every Ecore metamodel of ModelSet v0.9.4
+with a C# Ecore reader, imports it as a native model, checks the import
+against an independent scan of the source, and builds and edits instances
+through the native operations. Measured on all 5,475 files (offline, no LLM):
+5,472 load and import; 5,026 have every reference resolved and fit the
+declared profile when ordered sets are held in native lists; 491 are exact as
+a whole file. 76 % of all multi-valued features are ordered sets, for which
+the core has no native kind, and the core enforces none of the declared
+bounds, types, containment or opposites. Method, profile, numbers and limits:
+[docs/modelset-applicability.md](docs/modelset-applicability.md). This is
+evidence about the model representation, not about merging or conflict
+resolution.
 
 ## Projects
 
@@ -52,7 +71,8 @@ transaction, and a benchmark with independent oracles — see
 | `src/ModelSync.Server` | gRPC server (checkout/apply/update/commit/subscribe/awareness), JSON APIs and the web frontend (operation tree, models, awareness, merge workbench, pipeline lab, benchmark). |
 | `src/ModelSync.Research` | Research extension: frozen merges, candidate selection (batch + incremental), context extraction, analysis and decision contracts, plan generation, decision gate, reconciler, benchmark cases, scorer and reports. References Core only. |
 | `src/ModelSync.Research.Live` | The opt-in live model provider (official Anthropic SDK). Referenced by the CLI only. |
-| `src/ModelSync.Research.Cli` | `modelsync-research`: inspect cases, run the pipeline, run and report benchmarks, contract checks. Offline by default. |
+| `src/ModelSync.Research.Corpus` | Ecore applicability evaluation on ModelSet: archive ingestion, C# Ecore reader, declared profile, import, fidelity check, instance exercise, sweep runner. References Core only. |
+| `src/ModelSync.Research.Cli` | `modelsync-research`: inspect cases, import the original cases, run the pipeline, plan / run / report benchmarks, verify sources, corpus coverage. Offline by default. |
 | `src/ModelSync.Sdk` | Client SDK: low-level `ModelSyncClient` and high-level `WorkspaceSession` with a local replica reconstructed purely by operation replay. |
 | `src/ModelSync.Exploration` | Reusable state-space explorer plus a CLI that generates the full state/transition graphs (Graphviz DOT + Mermaid) for docs and paper figures. |
 | `tests/ModelSync.Tests` | xUnit suite: unit tests, the full conflict catalog, synchronization scenarios, exhaustive and randomized state-space oracles, and end-to-end tests with two clients against the real server. |
@@ -71,10 +91,13 @@ Research extension:
 - [docs/modelsync-integration.md](docs/modelsync-integration.md) — contract → code mapping and acceptance criteria → tests.
 - [docs/context-selection.md](docs/context-selection.md) — the selection algorithm, footprints, hubs, incremental index, known misses.
 - [docs/core-semantics.md](docs/core-semantics.md) — native operations, compensation, the merge transaction.
-- [docs/evaluation-protocol.md](docs/evaluation-protocol.md) — cases, arms, metrics, the archived offline run and how to read it.
+- [docs/evaluation-protocol.md](docs/evaluation-protocol.md) — cases, arms, metrics, budgets and sessions, the offline runs and how to read them.
+- [docs/original-cases.md](docs/original-cases.md) — the published MODELS 2025 cases: adapter rules, native encoding, oracles, findings, the `reference-original` arm.
+- [docs/repository-delta-report.md](docs/repository-delta-report.md) — requirement matrix, commands and results of the latest phase, the paper table.
+- [docs/modelset-applicability.md](docs/modelset-applicability.md) — Ecore applicability of the native representation on ModelSet v0.9.4.
 - [docs/decisions.md](docs/decisions.md) · [docs/implementation-status.md](docs/implementation-status.md) — decisions, deviations, what is done and what is blocked.
 - [AGENTS.md](AGENTS.md) — rules for changing this repository.
-- [research/](research/) — the research kit (specification, prompts, schemas, fixtures), lexicon, source lock, archived results.
+- [research/](research/) — the research kit (specification, prompts, schemas, fixtures), lexicon, verified source lock, dataset manifest, the prepared pilot, result sets.
 
 ## Running the server
 
@@ -115,13 +138,24 @@ msr cases                                  # built-in synthetic cases
 msr resolve ov4 --decider abstain          # whole pipeline on one case
 msr context ov4 --radius 1 --payload       # candidates and the exact context payload
 msr benchmark run --cases all --out results/offline-mock
+msr benchmark plan --cases controls        # dry run: calls and tokens an experiment would send at most
 msr smoke                                  # selector parity with the research kit
+
+export MODELSYNC_ORIGINAL_CASES=/path/to/llm-model-conflict-analysis   # a clone, outside this repository
+msr sources verify                         # recompute hashes against research/sources.lock.json
+msr original verify --verbose              # import the ten published cases, check the round trip
+msr benchmark run --cases original --scoped-token-cap 32768 --out results/original-mock
+
+export MODELSYNC_MODELSET_DIR=/path/to/dir # holds modelset.zip and modelset-dataset-0.9.4.zip
+msr coverage --output results/modelset --mode full
 ```
 
 Everything is offline and uses a mock provider unless `--provider live --live`
-and an explicit budget are given. The built-in cases are self-authored and
-synthetic; no published benchmark data is included and no live model call has
-been made in this repository. See
+and an explicit budget are given. A run directory is an append-only session:
+it is never overwritten (`--resume` continues it). The built-in cases are
+self-authored and synthetic; the published benchmark cases and the ModelSet
+corpus are read from local copies and are not included here. No live model
+call has been made in this repository. See
 [docs/evaluation-protocol.md](docs/evaluation-protocol.md).
 
 ## Using the SDK
@@ -196,10 +230,12 @@ it with its retained properties. For list items, delete always wins.
 dotnet test
 ```
 
-The suite (384 tests) covers the synchronization engine (223 tests) and the
-research extension (161 tests, see
-[docs/modelsync-integration.md](docs/modelsync-integration.md)). For the
-engine:
+The suite (546 tests; 6 of them need the external inputs and are reported as
+skipped without them) covers the synchronization engine (223 tests), the
+research extension including the original-case adapter and the evaluation
+hardening (243 tests, see
+[docs/modelsync-integration.md](docs/modelsync-integration.md)) and the
+corpus evaluation (80 tests). For the engine:
 
 - model/state semantics incl. tombstoned lists and resurrect behavior,
 - operation tree branching, LCA, path computation and re-attachment,

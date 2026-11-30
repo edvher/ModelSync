@@ -1,0 +1,1274 @@
+{
+  "schema": "modelsync-modelset-summary/1",
+  "result_kind": "MEASURED (offline, deterministic, no LLM, no network). Applicability evidence for the native model representation; not a merge or conflict-resolution result.",
+  "mode": "pilot",
+  "command": "modelsync-research coverage --output research/results/modelset-v0.9.4/pilot --mode pilot --seed 42 --work-dir /tmp/claude-0/-home-user-ModelSync/004751ec-ab03-5488-94af-a7e98b76edd5/scratchpad/work-pilot   (dataset located through MODELSYNC_MODELSET_DIR)",
+  "started_utc": "2026-11-30T14:02:39Z",
+  "provenance": {
+    "dataset": {
+      "name": "ModelSet v0.9.4 (supplied archive; hash of the supplied file, not a verified upstream checksum)",
+      "kind": "zip",
+      "sha256": "e2f435e5f07c1a66cad5098a19729d1a1bc9e055150e070812ec6e93221bf1af",
+      "matches_pinned_sha256": true,
+      "raw_wrapper": "modelset/"
+    },
+    "metadata_source": {
+      "kind": "zip",
+      "sha256": "1269d41b4bf6ad18b9d583589c177a988ec4c88fe3dc769e974b0c6278f7fb3a",
+      "matches_pinned_sha256": true,
+      "database_path": "modelset-dataset-0.9.4/datasets/dataset.ecore/data/ecore.db",
+      "database_sha256": "077ee71448a1c90e44b3c53c853857664fe1635fc477578b06209b704140d816",
+      "dataset_own_database_sha256": "077ee71448a1c90e44b3c53c853857664fe1635fc477578b06209b704140d816",
+      "databases_identical": true,
+      "provenance_documents_sha256": {
+        "CITATION.cff": "cafa3df26c4516fe2839faaea29f42a6fd3aafb5005edfa2111ec82ce4924e02",
+        "LICENSE.md": "a5681bf9b05db14d86776930017c647ad9e6e56ff6bbcfdf21e5848288dfaf1b",
+        "README.md": "84aecc5338e1a1c354b1b06555c0b3af67c2b11708ec661c1e7728a6c98fbadf"
+      }
+    },
+    "manifest_sha256": "ef69b9d837f054d4341f27e7098fddc0c88b82372cdcc52cccb813463ced42ca"
+  },
+  "code": {
+    "git_commit": "688efe2beb99ab57cbb9483f9fe37ef7c24d41ad",
+    "git_dirty": false,
+    "pipeline_version": "modelset-coverage/1",
+    "profile_id": "modelsync-ecore-structural-profile/1",
+    "code_identity_sha256": "3b70369815b62d7411e220ef11389ecdb0a5e776d86e08499b6493653c95069f",
+    "run_identity_sha256": "19d54c609f90d3f8769465d08b3948d0a89759adf2b23fe932947f311a9d7d78"
+  },
+  "environment": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "architecture": "X64",
+    "runtime": ".NET 10.0.15",
+    "logical_processors": 4,
+    "workers": 4,
+    "timeout_ms_per_file": 60000,
+    "seed": 42,
+    "wall_seconds": 10.8,
+    "files_taken_from_resume_checkpoint": 0,
+    "sum_of_per_file_ms": 21170
+  },
+  "inventory": {
+    "raw_ecore_files": 5475,
+    "metadata_available": true,
+    "models_table_rows_not_a_denominator": 17694,
+    "metadata_table_rows": 5475,
+    "annotated_join_rows": 5475,
+    "raw_without_metadata": 0,
+    "metadata_without_raw": 0,
+    "raw_without_models_row": 0,
+    "repo_filename_mismatches": 0,
+    "invalid_annotation_json": 0,
+    "id_mismatches_total": 0,
+    "pinned_expected_count": 5475,
+    "identity_verified": true,
+    "distinct_content_hashes": 5475,
+    "files_with_duplicate_content": 0,
+    "distinct_file_names": 2627,
+    "mismatch_examples": {
+      "raw_without_metadata": [],
+      "metadata_without_raw": [],
+      "raw_without_models_row": [],
+      "repo_filename_mismatches": []
+    }
+  },
+  "denominators": {
+    "corpus_files": 5475,
+    "files_in_this_run": 200,
+    "note": "pilot: a seeded sample of 200 files (seed 42); rates below are for the sample, not the corpus"
+  },
+  "stages": {
+    "discovered": {
+      "status_counts": {
+        "PASS": 200
+      },
+      "pass": 200,
+      "full_denominator": 200,
+      "pass_rate_full": 1,
+      "conditional_denominator": 200,
+      "conditional_basis": "all files in this run",
+      "pass_rate_conditional": 1,
+      "sum_ms": 468
+    },
+    "xml_parsed": {
+      "status_counts": {
+        "PASS": 200
+      },
+      "pass": 200,
+      "full_denominator": 200,
+      "pass_rate_full": 1,
+      "conditional_denominator": 200,
+      "conditional_basis": "discovered PASS",
+      "pass_rate_conditional": 1,
+      "sum_ms": 274
+    },
+    "ecore_loaded": {
+      "status_counts": {
+        "PASS": 200
+      },
+      "pass": 200,
+      "full_denominator": 200,
+      "pass_rate_full": 1,
+      "conditional_denominator": 200,
+      "conditional_basis": "xml_parsed PASS",
+      "pass_rate_conditional": 1,
+      "sum_ms": 597
+    },
+    "references_resolved": {
+      "status_counts": {
+        "PARTIAL": 14,
+        "PASS": 186
+      },
+      "pass": 186,
+      "full_denominator": 200,
+      "pass_rate_full": 0.93,
+      "conditional_denominator": 200,
+      "conditional_basis": "ecore_loaded PASS",
+      "pass_rate_conditional": 0.93,
+      "sum_ms": 751
+    },
+    "mapped": {
+      "status_counts": {
+        "PASS": 200
+      },
+      "pass": 200,
+      "full_denominator": 200,
+      "pass_rate_full": 1,
+      "conditional_denominator": 200,
+      "conditional_basis": "ecore_loaded PASS",
+      "pass_rate_conditional": 1,
+      "sum_ms": 2204
+    },
+    "fidelity_checked": {
+      "status_counts": {
+        "PASS": 200
+      },
+      "pass": 200,
+      "full_denominator": 200,
+      "pass_rate_full": 1,
+      "conditional_denominator": 200,
+      "conditional_basis": "mapped PASS",
+      "pass_rate_conditional": 1,
+      "sum_ms": 1244
+    },
+    "instance_construction": {
+      "status_counts": {
+        "NOT_APPLICABLE": 4,
+        "NOT_FEASIBLE": 4,
+        "PARTIAL": 18,
+        "PASS": 174
+      },
+      "pass": 174,
+      "full_denominator": 200,
+      "pass_rate_full": 0.87,
+      "conditional_denominator": 196,
+      "conditional_basis": "mapped PASS and at least one concrete EClass",
+      "pass_rate_conditional": 0.8878,
+      "sum_ms": 5032
+    },
+    "native_edit_replay": {
+      "status_counts": {
+        "NOT_APPLICABLE": 4,
+        "NOT_ATTEMPTED": 4,
+        "PASS": 192
+      },
+      "pass": 192,
+      "full_denominator": 200,
+      "pass_rate_full": 0.96,
+      "conditional_denominator": 192,
+      "conditional_basis": "instance_construction PASS or PARTIAL",
+      "pass_rate_conditional": 1,
+      "sum_ms": 10587
+    },
+    "constraints_checked": {
+      "status_counts": {
+        "NOT_RUN": 200
+      },
+      "pass": 0,
+      "full_denominator": 200,
+      "pass_rate_full": 0,
+      "conditional_denominator": 0,
+      "conditional_basis": "not run for any file",
+      "pass_rate_conditional": null,
+      "sum_ms": 0
+    }
+  },
+  "fidelity_check": {
+    "what": "native model after replay, compared with an independent streaming scan of the source bytes (metamodel-as-model layer)",
+    "files_checked": 200,
+    "files_passed": 200,
+    "objects_compared": 28148,
+    "attribute_values_compared": 169797,
+    "references_compared": 16053,
+    "resolved_targets_confirmed_by_name": 15574,
+    "resolved_targets_not_independently_checkable": 0,
+    "references_compared_as_unresolved_literals_or_superseded": 479,
+    "mismatches": 0,
+    "native_import_operations": 129005
+  },
+  "slowest_files_timing_varies_between_runs": [
+    {
+      "model_id": "repo-ecore-all/data/xxxmen/ModelDriven-SIMF--/EMF/smif.ecore",
+      "total_ms": 8437
+    },
+    {
+      "model_id": "repo-ecore-all/data/davidediruscio/evoss/bundles/mancoosi-simulator/modelTypes/mancoosimm.ecore",
+      "total_ms": 1020
+    },
+    {
+      "model_id": "repo-ecore-all/data/LearnPAd/learnpad/lp-model-transformer/src/main/resources/metamodels/learnpad/bpmn2.0/BPMN20.ecore",
+      "total_ms": 686
+    }
+  ],
+  "verdicts": {
+    "strict_whole_file_exact": {
+      "definition": "fidelity check passed, every reference resolved, no construct outside the profile, every construct EXACT on the representation layer",
+      "count": 18,
+      "rate_full": 0.09,
+      "full_denominator": 200,
+      "rate_of_ecore_loaded": 0.09,
+      "ecore_loaded_denominator": 200,
+      "rate_of_fidelity_passed": 0.09,
+      "fidelity_passed_denominator": 200
+    },
+    "strict_whole_file_exact_including_enforcement": {
+      "definition": "strict whole-file exact and every construct EXACT or not applicable on the runtime-enforcement layer",
+      "count": 9,
+      "rate_full": 0.045,
+      "full_denominator": 200,
+      "rate_of_ecore_loaded": 0.045,
+      "ecore_loaded_denominator": 200,
+      "rate_of_fidelity_passed": 0.045,
+      "fidelity_passed_denominator": 200
+    },
+    "declared_profile_exact": {
+      "definition": "fidelity check passed, every reference resolved, every in-profile construct EXACT on the representation layer; out-of-profile constructs are listed, not judged",
+      "count": 23,
+      "rate_full": 0.115,
+      "full_denominator": 200,
+      "rate_of_ecore_loaded": 0.115,
+      "ecore_loaded_denominator": 200,
+      "rate_of_fidelity_passed": 0.115,
+      "fidelity_passed_denominator": 200
+    },
+    "declared_profile_supported": {
+      "definition": "fidelity check passed, every reference resolved, every in-profile construct EXACT or APPROXIMATED as the profile declares (ordered sets held in a native List, opaque literals for custom data types)",
+      "count": 186,
+      "rate_full": 0.93,
+      "full_denominator": 200,
+      "rate_of_ecore_loaded": 0.93,
+      "ecore_loaded_denominator": 200,
+      "rate_of_fidelity_passed": 0.93,
+      "fidelity_passed_denominator": 200
+    },
+    "files_with_out_of_profile_constructs": {
+      "count": 73,
+      "denominator": 200,
+      "rate": 0.365
+    },
+    "file_categories": {
+      "EXACT": 18,
+      "PARTIAL": 154,
+      "UNRESOLVED": 14,
+      "UNSUPPORTED": 14
+    },
+    "category_definitions": {
+      "EXACT": "strict whole-file exact",
+      "PARTIAL": "assessed and resolved; worst representation outcome is APPROXIMATED, or EXACT with out-of-profile constructs present",
+      "UNSUPPORTED": "assessed and resolved; at least one construct has no native representation",
+      "INVALID_CONSTRUCT": "assessed and resolved; contains a construct that is invalid Ecore",
+      "UNRESOLVED": "assessed; at least one reference could not be resolved",
+      "UNASSESSED": "loaded, but the import or the fidelity check did not complete",
+      "ERROR": "not well-formed XML, Ecore load error, import failure or fidelity mismatch"
+    }
+  },
+  "features": {
+    "structural_features_total": 9153,
+    "files_with_features": 189,
+    "by_collection_semantics": {
+      "Bag": 3,
+      "List": 178,
+      "OrderedSet": 2023,
+      "Set": 377,
+      "Single": 6430,
+      "Unspecified": 142
+    },
+    "multi_valued": {
+      "definition": "upperBound > 1 or -1 with valid bounds; classified by the declared (ordered, unique)",
+      "total": 2581,
+      "ordered_set_NOT_native_approximated_by_list": {
+        "count": 2023,
+        "denominator": 2581,
+        "rate": 0.7838
+      },
+      "list_native": {
+        "count": 178,
+        "denominator": 2581,
+        "rate": 0.069
+      },
+      "set_native": {
+        "count": 377,
+        "denominator": 2581,
+        "rate": 0.1461
+      },
+      "bag_NOT_native_unsupported": {
+        "count": 3,
+        "denominator": 2581,
+        "rate": 0.0012
+      }
+    },
+    "single_valued": 6430,
+    "prohibited_upper_bound_0": 0,
+    "unspecified_upper_bound_minus_2": 142,
+    "invalid_multiplicity": 0,
+    "by_kind": {
+      "EAttribute": 3777,
+      "EReference": 5376
+    },
+    "by_native_collection_kind": {
+      "List": 2201,
+      "Single": 6430,
+      "UnorderedSet": 377,
+      "none": 145
+    },
+    "by_value_type_class": {
+      "Class": 5015,
+      "CustomDataType": 64,
+      "EcoreMetaClass": 124,
+      "Enum": 356,
+      "ErasedGeneric": 1,
+      "PrimitiveApproximated": 50,
+      "PrimitiveExact": 3076,
+      "Unresolved": 325,
+      "UnsupportedDataType": 142
+    },
+    "by_representation_outcome": {
+      "APPROXIMATED": 2141,
+      "ERROR": 325,
+      "EXACT": 6530,
+      "UNSUPPORTED": 157
+    },
+    "by_enforcement_outcome": {
+      "EXACT": 47,
+      "UNSUPPORTED": 9106
+    },
+    "by_operations_outcome": {
+      "APPROXIMATED": 4596,
+      "EXACT": 4412,
+      "UNSUPPORTED": 145
+    },
+    "containment_references_declared_non_unique": 0,
+    "files_with_ordered_set_feature": 175,
+    "files_with_bag_feature": 1
+  },
+  "references": {
+    "total": 16053,
+    "resolved_same_document": 11933,
+    "resolved_builtin_package": 3590,
+    "resolved_other_corpus_file": 51,
+    "unresolved": 479,
+    "unresolved_rate": 0.0298,
+    "files_with_unresolved": 14,
+    "files_with_cross_file_references_resolved": 8,
+    "unresolved_by_reason": {
+      "externalNotAvailable": {
+        "references": 130,
+        "files": 2
+      },
+      "missingResource": {
+        "references": 349,
+        "files": 12
+      },
+      "missingFragment": {
+        "references": 0,
+        "files": 0
+      },
+      "unreadableResource": {
+        "references": 0,
+        "files": 0
+      },
+      "outsideCorpus": {
+        "references": 0,
+        "files": 0
+      },
+      "typeMismatch": {
+        "references": 0,
+        "files": 0
+      },
+      "ambiguousId": {
+        "references": 0,
+        "files": 0
+      },
+      "malformed": {
+        "references": 0,
+        "files": 0
+      }
+    }
+  },
+  "constructs": [
+    {
+      "construct": "package",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 265,
+      "files": 200
+    },
+    {
+      "construct": "package.nested",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 62,
+      "files": 15
+    },
+    {
+      "construct": "root.nonPackage",
+      "in_profile": false,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 2,
+      "files": 1
+    },
+    {
+      "construct": "class.concrete",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "EXACT",
+      "occurrences": 4309,
+      "files": 196
+    },
+    {
+      "construct": "class.abstract",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 787,
+      "files": 102
+    },
+    {
+      "construct": "class.interface",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 116,
+      "files": 22
+    },
+    {
+      "construct": "class.supertypes.single",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 3506,
+      "files": 135
+    },
+    {
+      "construct": "class.supertypes.multiple",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 404,
+      "files": 47
+    },
+    {
+      "construct": "class.supertypes.cycle",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "datatype.custom",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 284,
+      "files": 38
+    },
+    {
+      "construct": "enum",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 293,
+      "files": 73
+    },
+    {
+      "construct": "enum.literal",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 1427,
+      "files": 72
+    },
+    {
+      "construct": "attribute",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 3777,
+      "files": 178
+    },
+    {
+      "construct": "reference.cross",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "EXACT",
+      "occurrences": 2108,
+      "files": 160
+    },
+    {
+      "construct": "reference.containment",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "APPROXIMATED",
+      "occurrences": 3268,
+      "files": 176
+    },
+    {
+      "construct": "reference.opposite",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "APPROXIMATED",
+      "occurrences": 1238,
+      "files": 87
+    },
+    {
+      "construct": "reference.keys",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 27,
+      "files": 3
+    },
+    {
+      "construct": "reference.resolveProxies.false",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 628,
+      "files": 21
+    },
+    {
+      "construct": "reference.containment.crossResource",
+      "in_profile": false,
+      "representation": "UNSUPPORTED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "collection.single",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "EXACT",
+      "operations": "EXACT",
+      "occurrences": 6430,
+      "files": 185
+    },
+    {
+      "construct": "collection.list",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "EXACT",
+      "operations": "EXACT",
+      "occurrences": 178,
+      "files": 22
+    },
+    {
+      "construct": "collection.set",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "EXACT",
+      "operations": "EXACT",
+      "occurrences": 377,
+      "files": 23
+    },
+    {
+      "construct": "collection.orderedSet",
+      "in_profile": true,
+      "representation": "APPROXIMATED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "APPROXIMATED",
+      "occurrences": 2023,
+      "files": 175
+    },
+    {
+      "construct": "collection.bag",
+      "in_profile": false,
+      "representation": "UNSUPPORTED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "UNSUPPORTED",
+      "occurrences": 3,
+      "files": 1
+    },
+    {
+      "construct": "collection.prohibited",
+      "in_profile": false,
+      "representation": "UNSUPPORTED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "collection.unspecified",
+      "in_profile": false,
+      "representation": "UNSUPPORTED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 142,
+      "files": 4
+    },
+    {
+      "construct": "collection.invalid",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "bounds.lower.required",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 2487,
+      "files": 132
+    },
+    {
+      "construct": "bounds.upper.finite",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 15,
+      "files": 10
+    },
+    {
+      "construct": "flag.derived",
+      "in_profile": false,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 698,
+      "files": 33
+    },
+    {
+      "construct": "flag.volatile",
+      "in_profile": false,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 688,
+      "files": 28
+    },
+    {
+      "construct": "flag.transient",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 758,
+      "files": 33
+    },
+    {
+      "construct": "flag.unsettable",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "EXACT",
+      "occurrences": 294,
+      "files": 14
+    },
+    {
+      "construct": "flag.unchangeable",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 181,
+      "files": 23
+    },
+    {
+      "construct": "flag.id",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 17,
+      "files": 13
+    },
+    {
+      "construct": "feature.defaultValue",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 380,
+      "files": 47
+    },
+    {
+      "construct": "type.primitive.exact",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "EXACT",
+      "occurrences": 3076,
+      "files": 173
+    },
+    {
+      "construct": "type.primitive.approximated",
+      "in_profile": true,
+      "representation": "APPROXIMATED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "APPROXIMATED",
+      "occurrences": 50,
+      "files": 23
+    },
+    {
+      "construct": "type.enum",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "EXACT",
+      "occurrences": 356,
+      "files": 71
+    },
+    {
+      "construct": "type.datatype.custom",
+      "in_profile": true,
+      "representation": "APPROXIMATED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "APPROXIMATED",
+      "occurrences": 64,
+      "files": 16
+    },
+    {
+      "construct": "type.datatype.unsupported",
+      "in_profile": false,
+      "representation": "UNSUPPORTED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "UNSUPPORTED",
+      "occurrences": 142,
+      "files": 12
+    },
+    {
+      "construct": "type.class",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "EXACT",
+      "occurrences": 4994,
+      "files": 184
+    },
+    {
+      "construct": "type.class.otherCorpusFile",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "EXACT",
+      "occurrences": 21,
+      "files": 7
+    },
+    {
+      "construct": "type.ecoreMetaClass",
+      "in_profile": false,
+      "representation": "APPROXIMATED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 124,
+      "files": 21
+    },
+    {
+      "construct": "type.erased",
+      "in_profile": false,
+      "representation": "APPROXIMATED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "APPROXIMATED",
+      "occurrences": 1,
+      "files": 1
+    },
+    {
+      "construct": "type.none",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "type.kindMismatch",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "type.unresolved",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 325,
+      "files": 11
+    },
+    {
+      "construct": "invalid.opposite",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "invalid.duplicateName",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "invalid.unnamed",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "ref.resolved.sameResource",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 11933,
+      "files": 185
+    },
+    {
+      "construct": "ref.resolved.builtin",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 3590,
+      "files": 170
+    },
+    {
+      "construct": "ref.resolved.corpusFile",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 51,
+      "files": 8
+    },
+    {
+      "construct": "ref.unresolved.externalNotAvailable",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 130,
+      "files": 2
+    },
+    {
+      "construct": "ref.unresolved.missingResource",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 349,
+      "files": 12
+    },
+    {
+      "construct": "ref.unresolved.missingFragment",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "ref.unresolved.unreadableResource",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "ref.unresolved.outsideCorpus",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "ref.unresolved.typeMismatch",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "ref.unresolved.ambiguousId",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "ref.unresolved.malformed",
+      "in_profile": true,
+      "representation": "ERROR",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 0,
+      "files": 0
+    },
+    {
+      "construct": "operation",
+      "in_profile": false,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "UNSUPPORTED",
+      "occurrences": 544,
+      "files": 33
+    },
+    {
+      "construct": "operation.parameter",
+      "in_profile": false,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "UNSUPPORTED",
+      "occurrences": 461,
+      "files": 21
+    },
+    {
+      "construct": "operation.exceptions",
+      "in_profile": false,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "UNSUPPORTED",
+      "occurrences": 7,
+      "files": 2
+    },
+    {
+      "construct": "generics.typeParameter",
+      "in_profile": false,
+      "representation": "UNSUPPORTED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 12,
+      "files": 4
+    },
+    {
+      "construct": "generics.typeArguments",
+      "in_profile": false,
+      "representation": "UNSUPPORTED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 105,
+      "files": 7
+    },
+    {
+      "construct": "generics.typeParameterUse",
+      "in_profile": false,
+      "representation": "UNSUPPORTED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 1,
+      "files": 1
+    },
+    {
+      "construct": "generics.wildcard",
+      "in_profile": false,
+      "representation": "UNSUPPORTED",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 4,
+      "files": 2
+    },
+    {
+      "construct": "annotation",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 4109,
+      "files": 75
+    },
+    {
+      "construct": "annotation.contents",
+      "in_profile": true,
+      "representation": "EXACT",
+      "enforcement": "NOT_APPLICABLE",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 24,
+      "files": 1
+    },
+    {
+      "construct": "annotation.constraints",
+      "in_profile": false,
+      "representation": "EXACT",
+      "enforcement": "UNSUPPORTED",
+      "operations": "NOT_APPLICABLE",
+      "occurrences": 218,
+      "files": 26
+    }
+  ],
+  "instance_level": {
+    "scope": "all files whose import passed (no sampling); one small conforming instance per concrete class, seed-deterministic",
+    "files_exercised": 200,
+    "classes_total": 5096,
+    "classes_concrete": 4309,
+    "classes_constructed": {
+      "count": 3996,
+      "denominator": 4309,
+      "rate": 0.9274
+    },
+    "classes_not_feasible": {
+      "count": 312,
+      "denominator": 4309,
+      "rate": 0.0724
+    },
+    "classes_not_feasible_of_which_builder_gave_up": 85,
+    "classes_unsupported": {
+      "count": 1,
+      "denominator": 4309,
+      "rate": 0.0002
+    },
+    "classes_failed_native_operation": {
+      "count": 0,
+      "denominator": 4309,
+      "rate": 0
+    },
+    "classes_not_attempted": {
+      "count": 0,
+      "denominator": 4309,
+      "rate": 0
+    },
+    "class_reasons": {
+      "BUILDER_BUDGET": 85,
+      "MANDATORY_CONTAINER_CHAIN_UNBOUNDED": 6,
+      "MANDATORY_RECURSIVE_CONTAINMENT": 93,
+      "NO_CONCRETE_TARGET_CLASS": 1,
+      "NO_CONSTRUCTIBLE_REFERENCE_TARGET": 13,
+      "REQUIRED_ECORE_METACLASS_TARGET": 11,
+      "REQUIRED_UNSUPPORTED_DATATYPE": 1,
+      "TWO_MANDATORY_CONTAINERS": 4,
+      "UNAVAILABLE_EXTERNAL_TYPE": 26,
+      "UNRESOLVED_SUPERTYPE": 73
+    },
+    "instances_created": 7850,
+    "feature_edits": {
+      "note": "counted per (constructed class, feature of the class incl. inherited); an inherited feature is exercised once per class",
+      "exercised": 18462,
+      "passed": {
+        "count": 18462,
+        "denominator": 18462,
+        "rate": 1
+      },
+      "failed": {
+        "count": 0,
+        "denominator": 18462,
+        "rate": 0
+      },
+      "not_feasible": 393,
+      "unsupported": 323,
+      "skipped_not_applicable": 3539,
+      "reasons": {
+        "BAG": 15,
+        "BUILDER_BUDGET": 1,
+        "CONTAINER_END_WRITTEN_VIA_OPPOSITE": 1434,
+        "DERIVED_OR_VOLATILE": 2073,
+        "ECORE_METACLASS_TARGET": 59,
+        "ERASED_GENERIC_TYPE": 11,
+        "NO_CONSTRUCTIBLE_TARGET": 151,
+        "UNAVAILABLE_EXTERNAL_TYPE": 182,
+        "UNCHANGEABLE": 32,
+        "UNSPECIFIED_MULTIPLICITY": 1,
+        "UNSUPPORTED_DATATYPE": 296
+      }
+    },
+    "native_operations_applied": 519752,
+    "lifecycle_checks": 3996,
+    "replay_equal_files": {
+      "count": 192,
+      "denominator": 192,
+      "rate": 1
+    },
+    "commit_checkout_equal_files": {
+      "count": 192,
+      "denominator": 192,
+      "rate": 1
+    },
+    "measured_absence_of_enforcement": {
+      "note": "probes executed against the core; an accepted probe is evidence that the core does not enforce the declaration",
+      "ordered_set_duplicate_inserts_accepted": {
+        "count": 631,
+        "denominator": 631,
+        "rate": 1
+      },
+      "edits_above_a_finite_upper_bound_accepted": 6,
+      "unsets_of_a_required_single_feature_accepted": 3144,
+      "instantiations_of_abstract_classes_accepted": 469,
+      "invalid_operations_rejected_by_the_service": 6960
+    }
+  },
+  "errors": {
+    "by_stage_and_category": [
+      {
+        "stage": "references_resolved",
+        "category": "UNRESOLVED_REFERENCE:ExternalNotAvailable",
+        "files": 2,
+        "occurrences": 130,
+        "example": "repo-ecore-all/data/KROKIteam/KROKI-mockup-tool/KrokiMockupTool/libECore/org.eclipse.uml2.uml/model/CMOF24.ecore — http(s) URI (package registry or network; not fetched); e.g. http://www.eclipse.org/uml2/4.0.0/Types#//Boolean ; http://www.eclipse.org/uml2/4.0.0/Types#//Integer ; http://www.eclipse.org/uml2/4.0.0/Types#//Real"
+      },
+      {
+        "stage": "references_resolved",
+        "category": "UNRESOLVED_REFERENCE:MissingResource",
+        "files": 12,
+        "occurrences": 349,
+        "example": "repo-ecore-all/data/FURCAS-dev/FURCAS/DSLEngineering/com.sap.furcas.test/scenarioFixtures/FPath1.ecore — file is not part of the corpus; e.g. FPath.ecore#//Double ; FPath.ecore#//String"
+      }
+    ],
+    "xml_failures": [],
+    "timeouts": 0
+  },
+  "dedup_sensitivity": {
+    "note": "secondary view only: files with identical bytes counted once (a hash counts when any of its files qualifies). The primary denominator stays file-level.",
+    "distinct_content_hashes": 200,
+    "ecore_loaded": {
+      "count": 200,
+      "denominator": 200,
+      "rate": 1
+    },
+    "declared_profile_supported": {
+      "count": 186,
+      "denominator": 200,
+      "rate": 0.93
+    },
+    "strict_whole_file_exact": {
+      "count": 18,
+      "denominator": 200,
+      "rate": 0.09
+    }
+  },
+  "comparison_with_arachne": {
+    "source": "Olivier, Del Fabro, Gérard, Combemale: Automatic Generation of Local-First, Collaborative Modeling Languages, MODELS 2026, Table 2, DOI 10.1145/3822455.3830305",
+    "caveat": "Different pipelines. Arachne parses Ecore with its own front end and generates and compiles code; ModelSync loads Ecore into a generic runtime and generates nothing. The rows are placed side by side for the shared denominator only. No superiority claim follows from them.",
+    "rows": [
+      {
+        "stage": "Ecore files in the corpus",
+        "arachne_published": 5475,
+        "modelsync_measured": 200,
+        "equivalent": true
+      },
+      {
+        "stage": "well-formed XML (XML only; not Arachne's parser stage)",
+        "arachne_published": null,
+        "modelsync_measured": 200,
+        "equivalent": false
+      },
+      {
+        "stage": "parsed (Arachne) / loaded as Ecore without load error (ModelSync)",
+        "arachne_published": 2699,
+        "modelsync_measured": 200,
+        "equivalent": false
+      },
+      {
+        "stage": "all references resolved offline",
+        "arachne_published": null,
+        "modelsync_measured": 186,
+        "equivalent": false
+      },
+      {
+        "stage": "imported as a native model, replay equal, fidelity check passed",
+        "arachne_published": null,
+        "modelsync_measured": 200,
+        "equivalent": false
+      },
+      {
+        "stage": "generated and compiled (Arachne); not applicable to ModelSync, which generates no code",
+        "arachne_published": 2376,
+        "modelsync_measured": null,
+        "equivalent": false
+      },
+      {
+        "stage": "instances constructed for every concrete class (ModelSync)",
+        "arachne_published": null,
+        "modelsync_measured": 174,
+        "equivalent": false
+      },
+      {
+        "stage": "native edit and replay passed (ModelSync)",
+        "arachne_published": null,
+        "modelsync_measured": 192,
+        "equivalent": false
+      },
+      {
+        "stage": "declared profile supported (ModelSync; ordered sets approximated by lists)",
+        "arachne_published": null,
+        "modelsync_measured": 186,
+        "equivalent": false
+      },
+      {
+        "stage": "strict whole-file exact (ModelSync)",
+        "arachne_published": null,
+        "modelsync_measured": 18,
+        "equivalent": false
+      }
+    ]
+  },
+  "limitations": [
+    "The Ecore reader is a C# implementation driven by a hand-written table of the Ecore metamodel. EMF (Java) was not available and was not used; load errors are our reading of EMF's XMLHandler behaviour and were not cross-checked against EMF.",
+    "References are resolved only inside the same document, to the built-in Ecore / XMLType / XML-namespace packages, and through relative paths to other files of the corpus. Registered-package nsURIs, platform:/ URIs and absolute paths are recorded as unresolved; nothing was fetched.",
+    "The built-in Ecore package is generated from the reader's metamodel table; XMLType and XML namespace list classifiers by name only.",
+    "Collection semantics are classified from the declared (ordered, unique, bounds). EMF's own runtime ignores 'ordered' and treats containment lists as unique regardless of the flag; this evaluation follows the declaration.",
+    "Representation, runtime enforcement and operation support are separate layers. The core enforces no bounds, types, containment, opposites or uniqueness of ordered collections; 'declared profile supported' does not mean these are enforced.",
+    "The fidelity checker reads the same bytes with the same XML library; it confirms resolved reference targets by name only and counts positional, annotation and cross-document id targets as not independently checkable.",
+    "Instance construction builds one small conforming instance per concrete class and edits each feature once. It is evidence for representative instances, not a proof for all instances; NOT_FEASIBLE includes cases the deterministic builder could not close (reason codes BUILDER_*).",
+    "EOperation behaviour, generics beyond erasure, feature maps, derived features and OCL or other constraints are outside the profile and were not executed or evaluated.",
+    "ModelSet provides metamodels and labels, not editing histories or conflict ground truth. No merge, conflict detection or LLM result follows from this sweep.",
+    "The per-file timeout is cooperative; wall-clock columns are the only values that differ between two runs."
+  ]
+}

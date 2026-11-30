@@ -343,7 +343,7 @@
       "revisionKind": "release",
       "license": {
         "status": "UNKNOWN",
-        "detail": "Not reviewed. The corpus aggregates models from many repositories with their own terms; nothing from it is redistributed here."
+        "detail": "The dataset package ships a LICENSE.md with the LGPL-3.0 text (sha256 a5681bf9b05db14d86776930017c647ad9e6e56ff6bbcfdf21e5848288dfaf1b). The corpus aggregates models from many repositories with their own terms, which were not reviewed; nothing from it is redistributed here."
       },
       "locateEnv": "MODELSYNC_MODELSET_DIR",
       "hashAuthority": "Local hashes supplied by the repository owner and reproduced on download; not official checksums of the ModelSet project.",

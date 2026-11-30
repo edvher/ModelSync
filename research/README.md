@@ -14,10 +14,11 @@ Conflict Detection and Resolution in Model Versioning*.
 | `results/offline-mock-v2/` | The same 350 runs with the current code and the added metrics; figures identical to v1. |
 | `results/original-mock-v1/`, `results/original-mock-v1-cap32k/` | The ten original cases, mock provider, at the default scoped cap and at 32,768 tokens. |
 | `results/history-mock-v1/` | The three history controls, mock provider. |
+| `results/modelset-v0.9.4/` | Measured Ecore applicability sweep over ModelSet v0.9.4 (profile `modelsync-ecore-structural-profile/1`, seed 42): summary, generated report, construct table, error log, per-file coverage table and manifest; `inventory/` and `pilot/` hold the two earlier runs. Regenerate with `modelsync-research coverage` and `MODELSYNC_MODELSET_DIR`. No file of the dataset is stored here. See [`docs/modelset-applicability.md`](../docs/modelset-applicability.md). |
 | `results/reference-original-v1/` | `reference-original`: prompt sizes and hashes, and the published responses parsed and compared at element level. The arm itself is NOT_RUN. |
 
 Every result here was produced with the **mock provider** or without any
-provider. Nothing in this directory is a model result.
+provider (the ModelSet sweep involves no model at all). Nothing in this directory is a model result.
 
 To work with the original cases, clone the published repository somewhere
 outside this one and point `MODELSYNC_ORIGINAL_CASES` at it; see

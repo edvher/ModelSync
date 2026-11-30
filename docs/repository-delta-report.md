@@ -6,7 +6,8 @@ still open. Baseline: commit `f68cadfe176e8111e42ad23e66f08a7544ea4be6`
 (research kit v2 implemented; 384 tests; synthetic cases only; no upstream
 source acquired).
 
-No model was called in this phase. Every number below comes from a command
+This report covers both delta specifications (repository audit and
+ModelSet). No model was called in this phase. Every number below comes from a command
 listed in section 3, run with the mock provider or with no provider.
 
 ## 1. Baseline, re-run before any change
@@ -80,7 +81,7 @@ Status values: **done**, **partly**, **not done**. Paths are under
 | §5.3 Overflow subdivision | **not done** — over-budget contexts stay `CONTEXT_LIMIT` (never truncated); largest context is measured (`maxCallEstimatedInputTokens`) | – |
 | §6 Schema-aware validator outside the core | done as a report-only reader (seven checks evaluated, three named as not evaluated; baseline vs introduced) | `Validation/UmlProfileValidator.cs`; `StructuralValidationTests` |
 | §6 Resolution safety (gate, mandatory vs semantic, no LLM-authored operations) | unchanged from the baseline; re-verified by the existing tests and on the original cases | – |
-| §7 ModelSet on the real C# branch | not part of this commit — see section 7 | – |
+| §7 ModelSet on the real C# branch | done — all 5,475 files, four separately reported levels, full denominators (section 7) | `src/ModelSync.Research.Corpus/`; `tests/ModelSync.Tests/Corpus/` (80 tests); [modelset-applicability.md](modelset-applicability.md) |
 | §7 Three Olivier et al. case studies | **not done** — source not acquired | `research/sources.lock.json`: `MISSING` |
 
 ### P2
@@ -97,8 +98,9 @@ Status values: **done**, **partly**, **not done**. Paths are under
 | Command | Exit | Result | Output |
 |---|---|---|---|
 | `dotnet build` | 0 | 0 errors | – |
-| `dotnet test` | 0 | 464 passed, 0 failed, 0 skipped | – |
-| `dotnet test` without the checkout | 0 | 460 passed, 4 skipped | – |
+| `dotnet test` | 0 | 546 passed, 0 failed, 0 skipped (both external inputs present) | – |
+| `dotnet test` without the external inputs | 0 | 540 passed, 6 skipped | – |
+| `CLI coverage --output research/results/modelset-v0.9.4 --mode full --seed 42 --timeout-ms 60000 --workers 4` | 0 | 5,475 files, about 90 s; repeated independently after the merge with identical outputs | `research/results/modelset-v0.9.4/` |
 | `CLI smoke` | 0 | 36/36 | – |
 | `CLI sources verify` | 0 | `eisenberg2025` HASH_VERIFIED 52/52, commit matches, licence NONE_FOUND; `modelset` HASH_VERIFIED 2/2; `olivier2026` MISSING (optional) | – |
 | `CLI original verify` | 0 | 10 imported, 0 unresolved, 0 contradictions, 10 round trips | – |
@@ -260,9 +262,50 @@ OV1-OV3 2/2 at both noise levels, OV1-OV3-OV4-V2 1/4 at both noise levels.
 
 ## 7. ModelSet (first delta specification)
 
-Both archives are acquired and hash-verified against the hashes the
-specification gives (`sources verify`: `modelset` HASH_VERIFIED 2/2). The
-applicability evaluation itself is not part of this commit.
+Method, declared profile, all tables and limits:
+[modelset-applicability.md](modelset-applicability.md). Offline,
+deterministic, no model involved. Denominator everywhere: 5,475 files.
+
+| | Files |
+|---|---:|
+| Raw `.ecore` files in the archive = `models JOIN metadata` rows (0 id mismatches) | 5,475 |
+| Well-formed XML | 5,474 |
+| Loaded as Ecore without a load error (C# reader, not EMF) | 5,472 |
+| Imported as a native model, replay equal, independent fidelity check passed | 5,472 |
+| All references resolved offline | 5,026 (446 partial) |
+| Instances built for every concrete class | 4,878 (395 partial, 151 not feasible, 1 unsupported, 47 not applicable) |
+| Native edit and replay passed | 5,273 of 5,273 attempted |
+| Declared-profile supported (ordered sets held in lists) | 5,026 |
+| Declared-profile exact | 592 |
+| **Strict whole-file exact** | **491** |
+| Strict whole-file exact including runtime enforcement | 85 |
+| Timeouts / exceptions | 0 / 0 |
+
+Of 66,962 multi-valued features, 50,744 (75.8 %) are ordered sets — no
+native kind, held in a list, APPROXIMATED; 12,963 are sets (EXACT), 2,907
+lists (EXACT), 348 bags (UNSUPPORTED). Runtime enforcement is EXACT for 914
+of 235,733 features: the core enforces no bound, type, containment or
+opposite, and the sweep shows it accepting 17,307 of 17,307 duplicate inserts
+into ordered-unique features and 82,893 unsets of required features.
+
+The file named in the specification
+(`…/com.kaleidoscope.core.aux.simpletree/model/SimpleTree.ecore`) is rejected
+by the .NET XML parser as well (`'xsi' is an undeclared prefix`); it is
+recorded as `xml_parsed` FAILED with later stages NOT_RUN, counted in every
+denominator, and neither repaired nor dropped. The two load failures are
+files that write content under derived features.
+
+Arachne's published figures for the same corpus (5,475 files, 2,699 parsed,
+2,376 generated and compiled) are theirs. Only the corpus size is a
+comparable row: Arachne generates and compiles a typed implementation per
+language; ModelSync loads a metamodel into one untyped runtime that enforces
+nothing. No superiority claim follows, and if one ModelSync number is ever
+placed next to a code-generation result it is 491, not 5,472.
+
+Not done for ModelSet: cross-check of the reader against EMF; constraint
+evaluation; a repaired-file sensitivity run; concurrent edits or merges on
+imported metamodels; a per-model licence review. The 81 MB per-feature detail
+table is regenerable (`--feature-detail`) and not committed.
 
 ## 8. Decisions and prerequisites that need the owner
 
@@ -281,8 +324,10 @@ applicability evaluation itself is not part of this commit.
 ```bash
 git clone https://github.com/jku-win-se/llm-model-conflict-analysis /path/outside/this/repo
 export MODELSYNC_ORIGINAL_CASES=/path/outside/this/repo
+export MODELSYNC_MODELSET_DIR=/path/to/dir          # modelset.zip and modelset-dataset-0.9.4.zip
 dotnet build && dotnet test
 CLI="dotnet run --project src/ModelSync.Research.Cli --"
+$CLI coverage --output /tmp/out/modelset --mode full --seed 42          # ~90 s
 $CLI sources verify && $CLI smoke && $CLI original verify --verbose
 $CLI original manifest                      # must leave research/original/ unchanged
 $CLI benchmark run --cases all      --experiment offline-mock-v2          --out /tmp/out/offline-mock-v2

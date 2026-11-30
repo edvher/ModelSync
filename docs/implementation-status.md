@@ -17,7 +17,7 @@ matrix of the audit phase is in
 | 4 · Benchmark | done for the offline arms, on synthetic and original cases; scoring, identities, budgets and durable sessions hardened | `Evaluation/`; `research/results/` |
 | 5 · Live pilot | **prepared, not run** | `research/experiments/pilot/` |
 | 6 · Final study | **not started** | needs the pilot and the owner's decisions listed below |
-| 7 · Supplementary corpus | ModelSet archives hash-verified; evaluation not part of this change. Arachne case studies not acquired | `research/sources.lock.json` |
+| 7 · Supplementary corpus | **partly** — ModelSet/Ecore applicability done on all 5,475 files; Arachne case studies not acquired | [modelset-applicability.md](modelset-applicability.md); `research/results/modelset-v0.9.4/` |
 | 8 · Artifact release | partly | README, AGENTS.md, docs, verified source lock, dataset manifest; no archive/DOI |
 
 ## Commands that were run, and their results
@@ -28,8 +28,9 @@ commit `527e9b97ed2788100abd514db879376b75a9ea3d`.
 
 ```text
 dotnet build                                              0 errors
-dotnet test                                               464 passed, 0 failed, 0 skipped
-dotnet test   (without MODELSYNC_ORIGINAL_CASES)          460 passed, 0 failed, 4 skipped (the golden tests on the published cases)
+dotnet test                                               546 passed, 0 failed, 0 skipped (both external inputs present)
+dotnet test   (without the external inputs)               540 passed, 0 failed, 6 skipped (4 golden tests on the published cases,
+                                                                   2 tests on the real ModelSet archive)
 modelsync-research smoke                                  exit 0 — 36/36 selector runs match the kit's smoke-results.json
 modelsync-research sources verify                         exit 0 — eisenberg2025 HASH_VERIFIED 52/52 files, commit matches;
                                                                    modelset HASH_VERIFIED 2/2 archives; olivier2026 MISSING (optional)
@@ -42,7 +43,13 @@ modelsync-research benchmark run --cases original --scoped-token-cap 32768
                                                           exit 0 — 70 runs, 70 merged, 70 converged
 modelsync-research benchmark run --cases history          exit 0 — 21 runs, 21 merged, 21 converged
 modelsync-research benchmark plan  (two pilot experiments) exit 0 — no provider called; plans in research/experiments/pilot/
+modelsync-research coverage --mode full                   exit 0 — 5,475 files in about 90 s: 5,472 imported and fidelity-checked,
+                                                                   5,026 profile-supported, 491 strict exact; 0 timeouts, 0 exceptions
 ```
+
+The ModelSet sweep was run twice independently (once by its author session,
+once after the merge); manifest, construct table and error log are
+byte-identical and the per-file table is identical apart from timing columns.
 
 All benchmark runs used the **mock provider**. The exit code 1 of the
 original cases at the default cap is the tool reporting that five runs did
@@ -85,6 +92,10 @@ the frontend was not changed in this phase and was not re-tested in a browser.
   recall, three coverage figures), structured case and oracle hashes, runner
   with execution statuses and model-identity check, append-only resumable run
   store, offline planner, reports.
+- **Corpus** (`ModelSync.Research.Corpus`): zip/directory ingestion with
+  manifest and identity check, C# Ecore XMI reader, declared Ecore profile,
+  metamodel-as-model import, independent fidelity check, seeded instance
+  construction and native edit/replay, sweep runner with resume.
 - **Structural validator** for the UML class-model profile (host side,
   report-only, seven checks evaluated, three named as not evaluated).
 - CLI `modelsync-research`; server endpoints `/api/research/*`; web frontend.
@@ -111,6 +122,10 @@ the frontend was not changed in this phase and was not re-tested in a browser.
 | Preservation assertion `ELEMENT_ALIVE` does not notice detachment | known; the structural validator covers it. |
 | Cost estimation, concurrency, cache-token accounting | not implemented. |
 | Restoring removed list items | native limitation; `UNSUPPORTED`. |
+| Ordered-set and bag semantics | native limitation: 50,744 ordered-set and 348 bag features in ModelSet; a native kind is a core design decision for the owner. |
+| EMF cross-check of the C# Ecore reader | not done; needs a Java/EMF environment. "Loaded" means none of the implemented load errors, not "EMF accepts it". |
+| Concurrent edits and merges on imported metamodels | not done; the sweep exercises single-branch edit and replay. |
+| Constraint (OCL / invariant) evaluation on ModelSet | not done; outside the declared profile. |
 | Frontend | unchanged; it shows the synthetic cases only. |
 
 ## Claims this repository supports
@@ -127,6 +142,9 @@ the frontend was not changed in this phase and was not re-tested in a browser.
   arm is as documented in [evaluation-protocol.md](evaluation-protocol.md).
 - The published method's input preparation is reproduced byte for byte
   against an independent re-statement of its helper functions.
+- The native representation can store and replay 5,472 of the 5,475 ModelSet
+  Ecore metamodels as data, and build and edit instances for 93.8 % of their
+  concrete classes (113,128 of 120,584).
 
 ## Claims it does not support
 
@@ -142,4 +160,8 @@ the frontend was not changed in this phase and was not re-tested in a browser.
 - Token or cost savings in billed tokens (only character-based estimates
   exist) — and on the original cases the estimated saving of scoped selection
   is about a fifth, not a half.
+- That a ModelSync workspace keeps a model valid against an Ecore metamodel:
+  the core enforces none of the declared bounds, types, containment or
+  opposites, and has no ordered-set or bag kind.
+- Anything comparable to Arachne's generation and compilation figures.
 - The paper's hypotheses H1–H3. No live evaluation has taken place.

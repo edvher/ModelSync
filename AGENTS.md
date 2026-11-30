@@ -6,7 +6,7 @@ Guidance for anyone — human or coding agent — changing this repository.
 
 ```bash
 dotnet build                 # .NET 10 SDK
-dotnet test                  # 464 tests, offline, a few seconds (4 are skipped without the original checkout)
+dotnet test                  # 546 tests, offline, a few seconds (6 are skipped without the external inputs)
 dotnet run --project src/ModelSync.Research.Cli -- smoke          # selector parity with the research kit
 dotnet run --project src/ModelSync.Research.Cli -- benchmark run  # offline mock benchmark (append-only session)
 dotnet run --project src/ModelSync.Server -- --seed-demo          # server + frontend on http://localhost:5000
@@ -21,6 +21,14 @@ dotnet run --project src/ModelSync.Research.Cli -- original verify           # i
 dotnet run --project src/ModelSync.Research.Cli -- benchmark run --cases original --out <new directory>
 ```
 
+With the ModelSet archives (never committed here):
+
+```bash
+export MODELSYNC_MODELSET_DIR=/path/to/dir   # contains modelset.zip and modelset-dataset-0.9.4.zip
+dotnet run --project src/ModelSync.Research.Cli -- coverage --output <dir> --mode inventory   # manifest + identity check
+dotnet run --project src/ModelSync.Research.Cli -- coverage --output <dir> --mode full        # all 5,475 Ecore files, ~90 s
+```
+
 Run `dotnet test` before and after every change. Do not edit an expected value
 to make a test pass; find out which side is wrong.
 
@@ -31,7 +39,8 @@ to make a test pass; find out which side is wrong.
 | `ModelSync.Core` | nothing | LLM, benchmark, HTTP or UI code; schema or validation code for imported models |
 | `ModelSync.Research` | Core | network code, a model SDK, file paths of cases in prompts |
 | `ModelSync.Research.Live` | Research, the model SDK | anything the tests or the server depend on |
-| `ModelSync.Research.Cli` | Research, Live | business logic (it parses arguments and prints) |
+| `ModelSync.Research.Corpus` | Core, Microsoft.Data.Sqlite | LLM or network code; anything `ModelSync.Research`, the server or a prompt depends on; changes to a model other than through `ModelService` |
+| `ModelSync.Research.Cli` | Research, Live, Corpus | business logic (it parses arguments and prints) |
 | `ModelSync.Server` | Core, Research | the live provider |
 | `ModelSync.Sdk`, `ModelSync.Exploration` | Core | – |
 
@@ -67,6 +76,15 @@ See `docs/core-semantics.md`, `docs/list-synchronization.md`, `docs/conflict-cat
 - **Provenances are never mixed.** Mock, recorded and live results are kept apart; synthetic and source-reconstructed cases never share an experiment (the runner refuses); a case that cannot be imported is failed, not replaced by its synthetic analogue; reconstructed histories are called reconstructed.
 - **Results are append-only.** A run directory is a session. Never delete or rewrite `runs.jsonl` / `calls.jsonl` of a session you did not just create; use `--resume` or a new directory. Do not overwrite an archived result set — add a new one (`…-v2`).
 - **Do not invent results.** Numbers in docs must come from a command you ran; say which, with its exit code.
+
+## Corpus evaluation (ModelSet / Ecore)
+
+- `EcoreProfile` is declared before a run. Changing a rule needs a new profile id and a new result directory; never edit a rule to move a number.
+- Representation, runtime enforcement and operation support are three layers. Metadata stored as properties is representation, not enforcement. An ordered set held in a native List is APPROXIMATED; a bag is UNSUPPORTED.
+- A reference resolves only to the same document, a built-in package, or another corpus file by relative path. Everything else is recorded as unresolved; nothing is fetched and no placeholder counts as resolved.
+- Every file is in every denominator. A failed, timed-out or unresolved file is reported with its stage; a stage that did not run is NOT_RUN, never a pass.
+- The archives are untrusted and are only read: no extraction into the repository, no DTD or entity resolution, no execution of anything they contain.
+- The Arachne figures (5,475 / 2,699 / 2,376) are theirs. Only the corpus size is a comparable row. If one ModelSync number is placed next to a code-generation result, it is the strict whole-file figure (491), not the number of files that load.
 
 ## Fixtures and sources
 

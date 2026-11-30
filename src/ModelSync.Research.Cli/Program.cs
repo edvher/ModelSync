@@ -70,7 +70,7 @@ internal static class Cli
 
         Methods: state-full, operations-full, state-scoped, static-only, changed-only, operation-guided
         Live calls need --provider live --live, both per-run budget options, and the owner's approval of the budget.
-        """;
+        """ + "\n\n" + CoverageCommand.Usage;
 
     public static async Task<int> RunAsync(string[] args)
     {
@@ -82,6 +82,7 @@ internal static class Cli
 
         try
         {
+            if (args[0] == "coverage") return CoverageCommand.Run(args); // own option set (flags such as --resume)
             var options = new Args(args);
             return options.Positional(0) switch
             {

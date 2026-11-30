@@ -195,6 +195,30 @@ is reported as a result.
 
 Enforced in the runner, not left to convention.
 
+## D24 — An Ecore reader in C#, not EMF
+
+EMF is Java and not part of the toolchain. The corpus reader is driven by a
+table of the Ecore metamodel, and its load errors follow EMF's `XMLHandler`
+as documented. Consequence: "loaded" is not "validated by EMF". Revisit if a
+JVM becomes available.
+
+## D25 — Corpus code is a project of its own
+
+`ModelSync.Research.Corpus` references Core only, so that neither the server
+nor the LLM pipeline depends on it or on SQLite.
+
+## D26 — Collection semantics are classified from what a metamodel declares
+
+(ordered, unique, bounds) — not from EMF's runtime behaviour. Ordered sets
+are held in native lists and reported as APPROXIMATED; bags are UNSUPPORTED.
+Raising coverage by extending the core was explicitly out of scope: a native
+ordered-set or bag kind is an owner decision about the core's algebra.
+
+## D27 — An invalid or unresolved construct is an error inside the profile
+
+It removes the file from every verdict instead of being ignored as
+out-of-profile.
+
 ## Deviations from the specification
 
 | Specification | Here | Why |
@@ -208,5 +232,7 @@ Enforced in the runner, not left to convention.
 | `operation-guided-global`, `operation-guided-adaptive`, overflow subdivision (delta §5) | not implemented | P1/optional; P0 and original-case fidelity came first. The OV2 miss and the context-limit runs are the evidence that motivates them |
 | genuine incremental footprints (delta §8) | not implemented | P2; the claim is restricted to the incremental join |
 | Arachne case studies (delta §7) | not acquired, not run | supplementary; no revision pinned |
+| EMF as the reference Ecore loader (ModelSet delta) | C# reader, not cross-checked against EMF | D24 |
+| constraint evaluation, repaired-file sensitivity run, per-model licence check (ModelSet delta) | not done | outside the declared profile / no model content is redistributed |
 | cost estimation from pricing, concurrency, cache-token accounting (delta §3.4) | not implemented | runs are sequential; usage fields the provider returns are recorded as they are |
 | `--seed-demo` seeded the small component scenario | now seeds the research scenario; `--seed-components` keeps the old one | the frontend's research pages need a merge with semantic candidates |
