@@ -47,7 +47,7 @@ internal static class Cli
           sources verify [--manifest FILE]        Check the source lock (which upstream artifacts are pinned)
 
         Methods: state-full, operations-full, state-scoped, static-only, changed-only, operation-guided
-        """;
+        """ + "\n\n" + CoverageCommand.Usage;
 
     public static async Task<int> RunAsync(string[] args)
     {
@@ -59,6 +59,7 @@ internal static class Cli
 
         try
         {
+            if (args[0] == "coverage") return CoverageCommand.Run(args); // own option set (flags such as --resume)
             var options = new Args(args);
             return options.Positional(0) switch
             {
