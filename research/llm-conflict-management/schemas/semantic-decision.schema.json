@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "properties": {
+    "groupId": {
+      "type": "string"
+    },
+    "expectedHeads": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "type": "string"
+        },
+        "right": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "left",
+        "right"
+      ],
+      "additionalProperties": false
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "LEFT",
+        "RIGHT",
+        "ABSTAIN"
+      ]
+    },
+    "planId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rationale": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "groupId",
+    "expectedHeads",
+    "decision",
+    "planId",
+    "rationale"
+  ],
+  "additionalProperties": false
+}

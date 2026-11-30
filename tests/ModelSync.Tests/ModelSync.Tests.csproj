@@ -16,5 +16,6 @@
     <ProjectReference Include="../../src/ModelSync.Sdk/ModelSync.Sdk.csproj" />
     <ProjectReference Include="../../src/ModelSync.Server/ModelSync.Server.csproj" />
     <ProjectReference Include="..\..\src\ModelSync.Exploration\ModelSync.Exploration.csproj" />
+    <ProjectReference Include="../../src/ModelSync.Research/ModelSync.Research.csproj" />
   </ItemGroup>
 </Project>

@@ -11,11 +11,46 @@ namespace ModelSync.Server.Services;
 /// </summary>
 public static class DemoDataSeeder
 {
-    public static void Seed(ModelService service)
+    /// <summary>
+    /// Seeds the research scenario: the synthetic Car Power Window model with
+    /// two modellers. "bob" has already committed; "alice" still has to merge
+    /// and faces one native delete/modify conflict plus several natively
+    /// mergeable edits that interact semantically — exactly what the
+    /// frontend's merge workbench and the research pipeline are about.
+    /// </summary>
+    public static bool SeedCarWindow(ModelService service)
     {
         if (service.History(ModelService.PublicWorkspaceId).Count > 0)
         {
-            return;
+            return false;
+        }
+
+        var scenario = ModelSync.Research.Evaluation.SyntheticCaseLibrary.Find("combined-4c-2n")!.Case;
+        void Apply(string workspace, IEnumerable<Operation> operations)
+        {
+            service.Checkout(workspace);
+            foreach (var operation in operations)
+            {
+                // Fresh ids and timestamps: this is live demo data, not a pinned benchmark history.
+                service.Apply(workspace, operation with { Id = Guid.NewGuid(), WorkspaceId = workspace, Timestamp = DateTimeOffset.UtcNow });
+            }
+        }
+
+        Apply("setup", scenario.BaseOperations);
+        service.Commit("setup");
+        service.Checkout("alice");
+        service.Checkout("bob");
+        Apply("alice", scenario.LeftOperations);
+        Apply("bob", scenario.RightOperations);
+        service.Commit("bob");
+        return true;
+    }
+
+    public static bool Seed(ModelService service)
+    {
+        if (service.History(ModelService.PublicWorkspaceId).Count > 0)
+        {
+            return false;
         }
 
         // Public history: a small component model, committed via workspace "Setup".
@@ -46,6 +81,7 @@ public static class DemoDataSeeder
         // so the dashboard's awareness table has something real to show.
         service.Apply("Setup", Set("component-a", "status", "Connected"));
         service.Commit("Setup");
+        return true;
     }
 
     private static Operation Op(OperationType operationType, string elementId, string? type = null) => new()

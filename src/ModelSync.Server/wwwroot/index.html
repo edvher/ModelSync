@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModelSync</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <!--
+    ModelSync web frontend — a static single-page app without a build step.
+    app.js renders every view into #view and talks only to the JSON APIs of
+    this server (/api/... and /api/research/...).
+  -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+        <circle cx="6" cy="16" r="3.5" class="brand-dot"/>
+        <circle cx="17" cy="7" r="3.5" class="brand-dot"/>
+        <circle cx="17" cy="25" r="3.5" class="brand-dot"/>
+        <circle cx="27" cy="16" r="3.5" class="brand-dot"/>
+        <path d="M9 14 L14 9 M9 18 L14 23 M20 9 L25 14 M20 23 L25 18" class="brand-line"/>
+      </svg>
+      <div>
+        <div class="brand-name">ModelSync</div>
+        <div class="brand-sub">operation-based model versioning</div>
+      </div>
+    </div>
+
+    <nav id="nav">
+      <div class="nav-group">Collaboration</div>
+      <a href="#/overview" data-route="overview">Overview</a>
+      <a href="#/tree" data-route="tree">Operation tree</a>
+      <a href="#/models" data-route="models">Models</a>
+      <a href="#/awareness" data-route="awareness">Conflict awareness</a>
+      <a href="#/merge" data-route="merge">Merge workbench</a>
+      <div class="nav-group">Research</div>
+      <a href="#/lab" data-route="lab">Pipeline lab</a>
+      <a href="#/benchmark" data-route="benchmark">Benchmark</a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <button id="theme-toggle" class="ghost" type="button" title="Switch between light and dark">Theme</button>
+      <span id="server-state" class="muted">connecting…</span>
+    </div>
+  </aside>
+
+  <main>
+    <div id="view"></div>
+  </main>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

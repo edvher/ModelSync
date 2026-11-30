@@ -1,0 +1,40 @@
+{
+  "status": "NOT ACQUIRED. No upstream artifact has been downloaded, hashed or license-checked in this repository. Every benchmark case shipped here is self-authored and synthetic. Fill revision, sha256, license, retrievedAt and localPath for each source before claiming any reproduction; `modelsync-research sources verify` fails until then.",
+  "sources": [
+    {
+      "id": "eisenberg2025",
+      "description": "Eisenberg et al., Towards LLM-enhanced Conflict Detection and Resolution in Model Versioning, MODELS 2025 (Car Power Window Controller cases, lexicon, prompts)",
+      "doi": "10.1109/MODELS67397.2025.00032",
+      "url": "https://github.com/jku-win-se/llm-model-conflict-analysis",
+      "revision": null,
+      "sha256": null,
+      "license": null,
+      "retrievedAt": null,
+      "localPath": null,
+      "status": "BLOCKED: not acquired. The session that built this extension had repository access to edvher/ModelSync only."
+    },
+    {
+      "id": "olivier2026",
+      "description": "Olivier et al., Automatic Generation of Local-First, Collaborative Modeling Languages, MODELS 2026 (Behavior Tree, Class Hierarchy, JSON case studies)",
+      "doi": "10.1145/3822455.3830305",
+      "url": "https://github.com/CEA-LIST/Arachne",
+      "revision": null,
+      "sha256": null,
+      "license": null,
+      "retrievedAt": null,
+      "localPath": null,
+      "status": "BLOCKED: not acquired."
+    },
+    {
+      "id": "modelset",
+      "description": "ModelSet v0.9.4 (Ecore corpus)",
+      "url": "https://github.com/modelset/modelset-dataset/releases/tag/v0.9.4",
+      "revision": "v0.9.4",
+      "sha256": null,
+      "license": null,
+      "retrievedAt": null,
+      "localPath": null,
+      "status": "BLOCKED: dataset not acquired; the Ecore coverage sweep is not implemented."
+    }
+  ]
+}

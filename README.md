@@ -37,12 +37,22 @@ resolution):
   chain cloning). Because resolutions replay everywhere, all replicas converge
   to the same state — the invariant the test suite enforces exhaustively.
 
+On top of this engine sits a **research extension** for LLM-assisted conflict
+analysis and resolution: operation-guided candidate selection, compact
+context extraction, a provider abstraction (mock / recorded / live), a
+decision gate with host-generated LEFT/RIGHT plans, an atomic merge
+transaction, and a benchmark with independent oracles — see
+[docs/research-extension.md](docs/research-extension.md).
+
 ## Projects
 
 | Project | Purpose |
 |---|---|
 | `src/ModelSync.Core` | Model state, operations, tree-shaped operation history, conflict detection/resolution, workspace service, conflict awareness. Pure .NET, no I/O. |
-| `src/ModelSync.Server` | gRPC server (checkout/apply/update/commit/subscribe/awareness) plus a live HTML dashboard of the operation tree. |
+| `src/ModelSync.Server` | gRPC server (checkout/apply/update/commit/subscribe/awareness), JSON APIs and the web frontend (operation tree, models, awareness, merge workbench, pipeline lab, benchmark). |
+| `src/ModelSync.Research` | Research extension: frozen merges, candidate selection (batch + incremental), context extraction, analysis and decision contracts, plan generation, decision gate, reconciler, benchmark cases, scorer and reports. References Core only. |
+| `src/ModelSync.Research.Live` | The opt-in live model provider (official Anthropic SDK). Referenced by the CLI only. |
+| `src/ModelSync.Research.Cli` | `modelsync-research`: inspect cases, run the pipeline, run and report benchmarks, contract checks. Offline by default. |
 | `src/ModelSync.Sdk` | Client SDK: low-level `ModelSyncClient` and high-level `WorkspaceSession` with a local replica reconstructed purely by operation replay. |
 | `src/ModelSync.Exploration` | Reusable state-space explorer plus a CLI that generates the full state/transition graphs (Graphviz DOT + Mermaid) for docs and paper figures. |
 | `tests/ModelSync.Tests` | xUnit suite: unit tests, the full conflict catalog, synchronization scenarios, exhaustive and randomized state-space oracles, and end-to-end tests with two clients against the real server. |
@@ -55,6 +65,17 @@ resolution):
 - [docs/conflict-catalog.md](docs/conflict-catalog.md) — every possible conflict and its outcome per winning side.
 - [docs/figures/](docs/figures/) — generated state-space graphs (DOT + Mermaid).
 
+Research extension:
+
+- [docs/research-extension.md](docs/research-extension.md) — architecture, pipeline, how to run it, the frontend.
+- [docs/modelsync-integration.md](docs/modelsync-integration.md) — contract → code mapping and acceptance criteria → tests.
+- [docs/context-selection.md](docs/context-selection.md) — the selection algorithm, footprints, hubs, incremental index, known misses.
+- [docs/core-semantics.md](docs/core-semantics.md) — native operations, compensation, the merge transaction.
+- [docs/evaluation-protocol.md](docs/evaluation-protocol.md) — cases, arms, metrics, the archived offline run and how to read it.
+- [docs/decisions.md](docs/decisions.md) · [docs/implementation-status.md](docs/implementation-status.md) — decisions, deviations, what is done and what is blocked.
+- [AGENTS.md](AGENTS.md) — rules for changing this repository.
+- [research/](research/) — the research kit (specification, prompts, schemas, fixtures), lexicon, source lock, archived results.
+
 ## Running the server
 
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/).
@@ -64,15 +85,44 @@ dotnet run --project src/ModelSync.Server/ModelSync.Server.csproj
 ```
 
 - gRPC endpoint: `http://localhost:5001` (HTTP/2 without TLS)
-- Dashboard: `http://localhost:5000` — live operation tree (one branch per
-  workspace, resolution operations highlighted) and pairwise conflict
-  awareness, auto-refreshing.
-- JSON APIs: `/api/tree`, `/api/workspaces`, `/api/model/{workspace}`,
-  `/api/conflicts?a=P&b=A`, `/health`.
-- Optional demo scenario: start with `--seed-demo` (or `MODELSYNC_SEED_DEMO=1`)
-  to populate a fresh server with a public model, two diverging workspaces and
-  a brewing conflict — seeded through the regular workspace API at startup, so
-  it behaves exactly like real client activity.
+- Web frontend: `http://localhost:5000` — a static single-page app (no build
+  step) with seven pages:
+
+  | Page | Shows |
+  |---|---|
+  | Overview | workspaces with ahead/behind state, operation counts, the analysis pipeline at a glance |
+  | Operation tree | the tree as one lane per workspace; resolution operations as diamonds |
+  | Models | a workspace's model compared element by element with another; tombstones on demand |
+  | Conflict awareness | pairwise conflict matrix across all workspaces, before anyone merges |
+  | Merge workbench | merge a workspace deciding conflict by conflict, confirm semantic candidates, preview, publish atomically |
+  | Pipeline lab | one built-in case in a sandbox: interaction graph, candidates, context payloads, findings, plans, transaction, oracle and score |
+  | Benchmark | the offline experiment with coverage/token charts, outcome breakdown and per-run tables |
+
+- JSON APIs: `/api/overview`, `/api/tree`, `/api/workspaces`,
+  `/api/model/{workspace}`, `/api/conflicts?a=P&b=A`, `/api/awareness`,
+  `POST /api/workspaces/{workspace}/update|commit`, `/api/research/*`, `/health`.
+- Demo data (opt-in, seeded through the regular workspace API, only into an
+  empty server): `--seed-demo` (or `MODELSYNC_SEED_DEMO=1`) loads the research
+  scenario — a Car Power Window class model where "bob" has committed and
+  "alice" still has to merge; `--seed-components` loads the earlier small
+  component scenario. Both can also be loaded from the Overview page.
+
+## Research CLI
+
+```bash
+alias msr='dotnet run --project src/ModelSync.Research.Cli --'
+msr cases                                  # built-in synthetic cases
+msr resolve ov4 --decider abstain          # whole pipeline on one case
+msr context ov4 --radius 1 --payload       # candidates and the exact context payload
+msr benchmark run --cases all --out results/offline-mock
+msr smoke                                  # selector parity with the research kit
+```
+
+Everything is offline and uses a mock provider unless `--provider live --live`
+and an explicit budget are given. The built-in cases are self-authored and
+synthetic; no published benchmark data is included and no live model call has
+been made in this repository. See
+[docs/evaluation-protocol.md](docs/evaluation-protocol.md).
 
 ## Using the SDK
 
@@ -146,7 +196,10 @@ it with its retained properties. For list items, delete always wins.
 dotnet test
 ```
 
-The suite (223 tests) covers:
+The suite (384 tests) covers the synchronization engine (223 tests) and the
+research extension (161 tests, see
+[docs/modelsync-integration.md](docs/modelsync-integration.md)). For the
+engine:
 
 - model/state semantics incl. tombstoned lists and resurrect behavior,
 - operation tree branching, LCA, path computation and re-attachment,
@@ -184,6 +237,24 @@ The suite (223 tests) covers:
   multiple competing inserts at one anchor, moved anchors, delete-then-
   resurrect nets, superseded-operation classification, awareness cache
   invalidation, and resurrect-after-divergent-tombstone-edits rounds.
+
+For the research extension (`tests/ModelSync.Tests/Research/`):
+
+- ports of the research kit's reference tests for selector, decision gate and
+  scorer on the kit's own fixtures, including all 36 rows of its smoke report,
+- selection and context on the native engine: static seeds, same-owner
+  candidates without a native conflict, ownership/inheritance traversal, hubs,
+  dependency distance, locality limits, state-based baselines, byte-stable
+  payloads, external-reference marking, budget overflow, oracle isolation,
+- batch = incremental candidate selection at every prefix and under random edits,
+- the native integration acceptance criteria: side choices for rename/rename,
+  delete/modify and competing list inserts; compensation and abstention for
+  semantic groups; mixed groups; nine distinct failure paths that change
+  nothing; stale and duplicate publishes; history retention; equality with the
+  native update for all-LEFT / all-RIGHT; convergence of every merge,
+- the offline benchmark end to end, the seeded generator, reports and the
+  recorded-provider replay,
+- the core extension point (`Freeze`, `ApplyMergeTransaction`).
 
 ## State-space graphs
 

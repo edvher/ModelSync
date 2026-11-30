@@ -29,7 +29,7 @@ public sealed record CommitResult(
 /// per workspace, and performs update/commit with incremental conflict
 /// detection and deterministic resolution.
 /// </summary>
-public sealed class ModelService
+public sealed partial class ModelService
 {
     public const string PublicWorkspaceId = OperationTree.PublicWorkspaceId;
 
@@ -154,19 +154,9 @@ public sealed class ModelService
             //    Without this, slots edited on both sides that no resolution
             //    re-asserts (e.g. edits governed by an element-existence
             //    conflict) would diverge between the live model and a replay.
-            model.ApplyAll(publicDelta);
-            model.ApplyAll(childDelta);
-
             // 2) Re-attach the private branch onto the public head so the branch
             //    path replays as: public history, then private delta.
-            if (childDelta.Count > 0)
-            {
-                Tree.Reattach(childDelta[0].Id, publicHead);
-            }
-            else
-            {
-                Tree.SetHead(workspaceId, publicHead);
-            }
+            RebaseOntoPublic(workspaceId, model, publicDelta, childDelta, publicHead);
 
             // 3) Resolve: append one resolution operation per non-commutative
             //    conflict; re-execution makes every replica converge.

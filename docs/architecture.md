@@ -27,7 +27,7 @@ flowchart LR
 
   subgraph Server["ModelSync.Server"]
     G["gRPC ModelSyncService — h2c :5001<br/>Checkout · Apply · Update · Commit<br/>Subscribe (replay + live) · Awareness"]:::server
-    DASH["Live dashboard + JSON APIs — :5000<br/>operation tree, per-workspace heads,<br/>resolutions highlighted, awareness table"]:::ui
+    DASH["Web frontend + JSON APIs — :5000<br/>operation tree, models, awareness,<br/>merge workbench, pipeline lab, benchmark"]:::ui
 
     subgraph Core["ModelSync.Core"]
       MS["ModelService<br/>the central ordering mechanism:<br/>all operations of all workspaces<br/>run through it (one global order)"]:::core
@@ -93,8 +93,21 @@ outcome.
 | Project | Role |
 |---|---|
 | `src/ModelSync.Core` | Model state, operations, operation tree, conflict detection/resolution, awareness — no I/O. |
-| `src/ModelSync.Server` | gRPC service (:5001) + live dashboard and JSON APIs (:5000); opt-in demo seeder. |
+| `src/ModelSync.Server` | gRPC service (:5001) + web frontend and JSON APIs (:5000); opt-in demo seeder. |
+| `src/ModelSync.Research` | Research extension around the engine: selection, context, analysis, plans, decision gate, reconciler, evaluation. See [research-extension.md](research-extension.md). |
+| `src/ModelSync.Research.Live` | Opt-in live model provider; referenced by the CLI only. |
+| `src/ModelSync.Research.Cli` | `modelsync-research` command line. |
 | `src/ModelSync.Sdk` | `ModelSyncClient` + `WorkspaceSession`: typed incremental edit API over a replayed local replica. |
 | `src/ModelSync.Exploration` | Reusable state-space explorer + DOT/Mermaid graph generator for docs and paper figures. |
 | `tests/ModelSync.Tests` | Unit, scenario, E2E, exhaustive DFS exploration and randomized property tests. |
 | `benchmarks/ModelSync.Benchmarks` | BenchmarkDotNet suites: detection, sync round, replay scalability. |
+
+## Research extension
+
+The engine above is deliberately free of analysis policy. Everything that
+selects what to analyse, talks to a model, or decides between alternatives
+lives in `ModelSync.Research` and reaches the engine through two additive
+members of `ModelService`: `Freeze` (a read-only snapshot of a pending merge)
+and `ApplyMergeTransaction` (an atomic, head-pinned, idempotent publish of
+host-composed resolution operations). The full design is in
+[research-extension.md](research-extension.md).

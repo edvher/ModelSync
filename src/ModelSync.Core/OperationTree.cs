@@ -52,6 +52,15 @@ public sealed class OperationTree
         }
     }
 
+    /// <summary>True when an operation with this id is stored anywhere in the tree.</summary>
+    public bool Contains(Guid operationId)
+    {
+        lock (_gate)
+        {
+            return _nodes.ContainsKey(operationId);
+        }
+    }
+
     public bool HasWorkspace(string workspaceId)
     {
         lock (_gate)

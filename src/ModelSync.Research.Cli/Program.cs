@@ -1,0 +1,515 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using ModelSync.Research;
+using ModelSync.Research.Analysis;
+using ModelSync.Research.Context;
+using ModelSync.Research.Evaluation;
+using ModelSync.Research.Live;
+using ModelSync.Research.Pipeline;
+using ModelSync.Research.Resolution;
+using ModelSync.Research.Selection;
+
+// modelsync-research — the scriptable entry point of the research extension.
+//
+// Every command is offline by default. Live model calls require BOTH
+// `--provider live` and the explicit `--live` switch, plus a budget.
+// Exit codes: 0 success, 1 a check or run did not fully succeed, 2 usage error.
+
+return await Cli.RunAsync(args);
+
+internal static class Cli
+{
+    private const string Usage = """
+        modelsync-research <command> [options]
+
+        Cases and inspection (offline)
+          cases                                   List the built-in synthetic cases
+          inspect <case> [--show-operations]      Show a case's histories and native conflicts
+          detect <case>                           Native syntactic conflicts of a case
+          context <case> [--method M] [--radius N] [--payload]
+                                                  Candidate selection and context tasks
+          resolve <case> [--method M] [--radius N] [--analyst flag|none|insufficient]
+                         [--decider left|right|abstain] [--no-publish]
+                                                  Run the whole pipeline on one case
+
+        Benchmark
+          benchmark run [--out DIR] [--experiment ID] [--cases all|isolated|combined|controls|generated]
+                        [--methods a,b,..] [--repetitions N] [--seed N] [--radius N] [--static-hints]
+                        [--analyst ..] [--decider ..] [--skip-semantic-on-error]
+                        [--provider mock|recorded|live] [--recording FILE] [--record FILE]
+                        [--model ID] [--effort LEVEL] [--max-calls N] [--max-tokens N] [--live]
+          benchmark report <DIR>                  Rebuild and print the summary from runs.jsonl
+          benchmark export-cases --out DIR [--cases ..] [--seed N]
+                                                  Write cases in the fixture layout (oracle kept separate)
+
+        Contract checks
+          smoke [--kit DIR]                       Selector parity with the research kit's smoke results
+          sources verify [--manifest FILE]        Check the source lock (which upstream artifacts are pinned)
+
+        Methods: state-full, operations-full, state-scoped, static-only, changed-only, operation-guided
+        """;
+
+    public static async Task<int> RunAsync(string[] args)
+    {
+        if (args.Length == 0 || args[0] is "-h" or "--help" or "help")
+        {
+            Console.WriteLine(Usage);
+            return args.Length == 0 ? 2 : 0;
+        }
+
+        try
+        {
+            var options = new Args(args);
+            return options.Positional(0) switch
+            {
+                "cases" => Cases(),
+                "inspect" => Inspect(options),
+                "detect" => Detect(options),
+                "context" => Context(options),
+                "resolve" => await Resolve(options),
+                "benchmark" => options.Positional(1) switch
+                {
+                    "run" => await BenchmarkRun(options),
+                    "report" => BenchmarkReport(options),
+                    "export-cases" => ExportCases(options),
+                    _ => Fail("benchmark needs: run | report | export-cases")
+                },
+                "smoke" => Smoke(options),
+                "sources" when options.Positional(1) == "verify" => SourcesVerify(options),
+                _ => Fail($"Unknown command '{args[0]}'.")
+            };
+        }
+        catch (ArgumentException ex)
+        {
+            return Fail(ex.Message);
+        }
+    }
+
+    private static int Fail(string message)
+    {
+        Console.Error.WriteLine(message);
+        Console.Error.WriteLine("Run 'modelsync-research --help' for usage.");
+        return 2;
+    }
+
+    // ------------------------------------------------------------------ cases
+
+    private static int Cases()
+    {
+        Console.WriteLine($"{"id",-28} {"family",-15} {"provenance",-20} title");
+        foreach (var definition in SyntheticCaseLibrary.All())
+        {
+            var c = definition.Case;
+            Console.WriteLine($"{c.Id,-28} {c.Family,-15} {c.Provenance,-20} {c.Title}");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("All cases are self-authored and synthetic. They are not the published MODELS 2025 artifacts.");
+        return 0;
+    }
+
+    private static CaseDefinition RequireCase(Args options, int position = 1)
+    {
+        var id = options.Positional(position) ?? throw new ArgumentException("A case id is required (see 'cases').");
+        return SyntheticCaseLibrary.Find(id) ?? throw new ArgumentException($"Unknown case '{id}'.");
+    }
+
+    private static int Inspect(Args options)
+    {
+        var definition = RequireCase(options);
+        var c = definition.Case;
+        var frozen = CaseRuntime.Materialize(c).Freeze();
+        Console.WriteLine($"{c.Id} — {c.Title}");
+        Console.WriteLine(c.Description);
+        Console.WriteLine($"family {c.Family} · provenance {c.Provenance} · hash {c.ContentHash}");
+        Console.WriteLine($"base {c.BaseOperations.Count} ops · left {frozen.LeftOps.Count} ops · right {frozen.RightOps.Count} ops · native conflicts {frozen.NativeConflicts.Count}");
+        foreach (var requirement in c.Requirements)
+        {
+            Console.WriteLine($"requirement: {requirement}");
+        }
+
+        if (options.Flag("show-operations"))
+        {
+            foreach (var op in frozen.AllOps)
+            {
+                Console.WriteLine($"  {op.Id}  {op.Native}");
+            }
+        }
+
+        return 0;
+    }
+
+    private static int Detect(Args options)
+    {
+        var frozen = CaseRuntime.Materialize(RequireCase(options).Case).Freeze();
+        if (frozen.NativeConflicts.Count == 0)
+        {
+            Console.WriteLine("No native syntactic conflicts.");
+        }
+
+        foreach (var conflict in frozen.NativeConflicts)
+        {
+            Console.WriteLine($"{conflict.Id}  {conflict.NativeType,-34} need={conflict.Need,-9} {conflict.LeftOperationId} × {conflict.RightOperationId}  key={conflict.Native.ConflictKey}");
+        }
+
+        return 0;
+    }
+
+    private static int Context(Args options)
+    {
+        var definition = RequireCase(options);
+        var frozen = CaseRuntime.Materialize(definition.Case).Freeze();
+        var method = options.Value("method") ?? SelectionMethods.OperationGuided;
+        var selection = NativeSelector.Select(frozen, method, new SelectionPolicy { Radius = options.Int("radius", 1) });
+        var tasks = new ContextBuilder(frozen, selection, new ContextPolicy { Requirements = definition.Case.Requirements }).BuildAll();
+
+        Console.WriteLine($"method {method} · radius {selection.Policy.Radius} · hubs [{string.Join(", ", selection.Hubs)}] · candidates {selection.Candidates.Count}");
+        foreach (var message in selection.Events)
+        {
+            Console.WriteLine($"  event: {message}");
+        }
+
+        foreach (var (candidate, task) in selection.Candidates.Zip(tasks))
+        {
+            Console.WriteLine($"candidate {candidate.Id}  reasons [{string.Join(", ", candidate.Reasons)}]  ~{task.EstimatedInputTokens} tokens  {task.Status}");
+            Console.WriteLine($"  left  [{string.Join(", ", candidate.Left)}]");
+            Console.WriteLine($"  right [{string.Join(", ", candidate.Right)}]");
+            Console.WriteLine($"  elements [{string.Join(", ", task.ElementIds)}]");
+            if (options.Flag("payload"))
+            {
+                Console.WriteLine(JsonNode.Parse(task.PayloadJson)!.ToJsonString(Canonical.JsonIndented));
+            }
+        }
+
+        return 0;
+    }
+
+    private static async Task<int> Resolve(Args options)
+    {
+        var definition = RequireCase(options);
+        var runtime = CaseRuntime.Materialize(definition.Case);
+        var pipelineOptions = BuildOptions(options) with
+        {
+            Method = options.Value("method") ?? SelectionMethods.OperationGuided,
+            Publish = !options.Flag("no-publish"),
+            Context = new ContextPolicy { Requirements = definition.Case.Requirements, IncludeStaticHints = options.Flag("static-hints") }
+        };
+        var trace = await new ResearchPipeline(MockFrom(options)).RunAsync(runtime.Service, CaseRuntime.LeftWorkspace, pipelineOptions);
+
+        Console.WriteLine($"candidates {trace.Selection.Candidates.Count} · findings {trace.Findings.Count} · groups {trace.Groups.Count} · calls {trace.Calls.Count} (provider: mock)");
+        foreach (var group in trace.Groups)
+        {
+            var decision = trace.Decisions.First(d => d.GroupId == group.Id);
+            Console.WriteLine($"group {group.Id}  {group.KindLabel,-9} decision={decision.Decision ?? "-",-7} status={decision.Status}");
+            foreach (var plan in trace.Plans[group.Id])
+            {
+                Console.WriteLine($"  plan {plan.Id} {plan.Side,-5} {plan.Status,-11} {plan.ResolutionOperations.Count} op(s) {plan.StatusDetail}");
+                foreach (var effect in plan.Effects)
+                {
+                    Console.WriteLine($"      {effect}");
+                }
+            }
+        }
+
+        Console.WriteLine($"transaction {trace.Transaction.Status} · {trace.Transaction.Operations.Count} resolution op(s) · unresolved findings {trace.Transaction.UnresolvedFindingIds.Count}");
+        foreach (var issue in trace.Transaction.Issues)
+        {
+            Console.WriteLine($"  issue: {issue}");
+        }
+
+        if (trace.Apply is not null)
+        {
+            Console.WriteLine($"apply {trace.Apply.Status} {trace.Apply.Detail}");
+        }
+
+        return trace.Transaction.Status == TransactionStatuses.Ready ? 0 : 1;
+    }
+
+    // ------------------------------------------------------------------ benchmark
+
+    private static async Task<int> BenchmarkRun(Args options)
+    {
+        var providerName = options.Value("provider") ?? ProviderModes.Mock;
+        Func<ILlmProvider> factory;
+        switch (providerName)
+        {
+            case ProviderModes.Mock:
+                factory = () => MockFrom(options);
+                break;
+            case ProviderModes.Recorded:
+            {
+                var path = options.Value("recording") ?? throw new ArgumentException("--provider recorded needs --recording FILE.");
+                factory = () => new RecordedProvider(path);
+                break;
+            }
+            case ProviderModes.Live:
+            {
+                // Two independent gates: the switch and an explicit budget.
+                if (!options.Flag("live"))
+                {
+                    throw new ArgumentException("Live calls are disabled. Add --live to enable them explicitly.");
+                }
+
+                if (options.Value("max-calls") is null || options.Value("max-tokens") is null)
+                {
+                    throw new ArgumentException("A live run needs an explicit budget: --max-calls N and --max-tokens N (per scenario run).");
+                }
+
+                var live = new AnthropicProviderOptions(
+                    options.Value("model") ?? new AnthropicProviderOptions().Model,
+                    options.Value("effort") ?? "medium");
+                var record = options.Value("record");
+                factory = () =>
+                {
+                    ILlmProvider provider = new AnthropicProvider(live, liveApproved: true);
+                    return record is null ? provider : new RecordingProvider(provider, record);
+                };
+                break;
+            }
+            default:
+                throw new ArgumentException($"Unknown provider '{providerName}'.");
+        }
+
+        var seed = options.Int("seed", 42);
+        var cases = SelectCases(options.Value("cases") ?? "all", seed);
+        var config = new ExperimentConfig
+        {
+            ExperimentId = options.Value("experiment") ?? $"offline-{providerName}",
+            Methods = options.Value("methods")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                      ?? SelectionMethods.All.ToArray(),
+            Repetitions = options.Int("repetitions", 1),
+            Seed = seed,
+            Options = BuildOptions(options) with
+            {
+                Context = new ContextPolicy { IncludeStaticHints = options.Flag("static-hints") }
+            }
+        };
+
+        foreach (var method in config.Methods)
+        {
+            if (!SelectionMethods.All.Contains(method))
+            {
+                throw new ArgumentException($"Unknown method '{method}'.");
+            }
+        }
+
+        var result = await new BenchmarkRunner(factory).RunExperimentAsync(config, cases);
+        var directory = options.Value("out") ?? Path.Combine("results", config.ExperimentId);
+        var summary = ReportWriter.Write(directory, result);
+        PrintSummary(summary);
+        Console.WriteLine($"\nWrote runs.jsonl, calls.jsonl, metrics.csv, coverage.csv, summary.json, manifest.json to {directory}");
+
+        // Non-zero when any run did not complete its merge: nothing is hidden behind a green exit code.
+        return result.Runs.All(r => r.Status == "MERGED") ? 0 : 1;
+    }
+
+    private static int BenchmarkReport(Args options)
+    {
+        var directory = options.Positional(2) ?? throw new ArgumentException("benchmark report needs a results directory.");
+        var runs = File.ReadLines(Path.Combine(directory, "runs.jsonl")).Where(l => l.Length > 0)
+            .Select(l => JsonSerializer.Deserialize<RunRecord>(l, Canonical.Json)!).ToList();
+        if (runs.Count == 0)
+        {
+            Console.Error.WriteLine("No run records found.");
+            return 1;
+        }
+
+        var mode = runs.Select(r => r.ProviderMode).FirstOrDefault(m => m != "none") ?? ProviderModes.Mock;
+        PrintSummary(ReportWriter.Summarize(runs[0].ExperimentId, mode, runs.Select(r => r.Model).FirstOrDefault(m => m is not null), runs));
+        return 0;
+    }
+
+    private static int ExportCases(Args options)
+    {
+        var directory = options.Value("out") ?? throw new ArgumentException("export-cases needs --out DIR.");
+        foreach (var definition in SelectCases(options.Value("cases") ?? "all", options.Int("seed", 42)))
+        {
+            var c = definition.Case;
+            var target = Path.Combine(directory, c.Id);
+            Directory.CreateDirectory(target);
+            static object Ops(IEnumerable<ModelSync.Core.Operation> operations, string prefix) => operations.Select((o, i) => new
+            {
+                id = $"{prefix}-{i + 1:D4}",
+                nativeId = o.Id.ToString("N"),
+                kind = o.Type.ToString(),
+                elementId = o.ElementId,
+                typeId = o.ElementTypeId,
+                property = o.PropertyName,
+                value = o.Value?.Content,
+                valueKind = o.Value?.Kind.ToString(),
+                itemId = o.ItemId,
+                afterItemId = o.AfterItemId,
+                mapKey = o.MapKey,
+                provenance = "GENERATED"
+            });
+
+            void Write(string name, object value) =>
+                File.WriteAllText(Path.Combine(target, name), JsonSerializer.Serialize(value, Canonical.JsonIndented));
+
+            Write("manifest.json", new { c.Id, c.Family, c.Title, c.Description, hash = c.ContentHash, c.Factors, c.Requirements });
+            Write("provenance.json", new { provenance = c.Provenance, note = "Self-authored synthetic case; not an upstream artifact." });
+            Write("base.operations.json", Ops(c.BaseOperations, "B"));
+            Write("left.operations.json", Ops(c.LeftOperations, "L"));
+            Write("right.operations.json", Ops(c.RightOperations, "R"));
+            // The oracle is written last and separately; no pipeline component ever reads this file.
+            Write("oracle.json", definition.Oracle);
+        }
+
+        Console.WriteLine($"Exported cases to {directory}");
+        return 0;
+    }
+
+    private static IReadOnlyList<CaseDefinition> SelectCases(string selector, int seed) => selector switch
+    {
+        "all" => SyntheticCaseLibrary.All().Concat(CaseGenerator.Matrix(seed)).ToList(),
+        "library" => SyntheticCaseLibrary.All(),
+        "isolated" => SyntheticCaseLibrary.Isolated(),
+        "combined" => SyntheticCaseLibrary.Combined(),
+        "controls" => SyntheticCaseLibrary.Controls(),
+        "generated" => CaseGenerator.Matrix(seed),
+        _ => selector.Split(',').Select(id => SyntheticCaseLibrary.Find(id.Trim()) ?? throw new ArgumentException($"Unknown case '{id}'.")).ToList()
+    };
+
+    private static void PrintSummary(ExperimentSummary summary)
+    {
+        static string Pct(double? value) => value is null ? "   n/a" : $"{value.Value * 100,5:F1}%";
+        Console.WriteLine($"experiment {summary.ExperimentId} · provider {summary.ProviderMode}{(summary.Model is null ? "" : " " + summary.Model)} · {summary.Cases} cases · {summary.Runs} runs");
+        Console.WriteLine(summary.Notice);
+        Console.WriteLine();
+        Console.WriteLine($"{"method",-17} {"runs",4} {"merged",6} {"conv",5} {"coverage",9} {"recall",7} {"prec",7} {"FP(neg)",7} {"mand ok",8} {"sem L/R",8} {"abst",5} {"calls",6} {"est.in tok",10} {"saving",7}");
+        foreach (var m in summary.Methods)
+        {
+            Console.WriteLine(
+                $"{m.Method,-17} {m.Runs,4} {m.Merged,6} {m.Converged,5} {Pct(m.CandidateCoverage),9} {Pct(m.DetectionCombined.Recall),7} {Pct(m.DetectionCombined.Precision),7} " +
+                $"{m.FalsePositivesOnNegatives,7} {m.MandatoryAccepted + "/" + m.MandatoryExpected,8} {m.SemanticExecuted + "/" + m.SemanticGroups,8} {m.SemanticAbstained,5} " +
+                $"{m.Calls,6} {m.EstimatedInputTokens,10} {Pct(m.EstimatedInputSavingsVsOperationsFull),7}");
+        }
+    }
+
+    // ------------------------------------------------------------------ contract checks
+
+    private static int Smoke(Args options)
+    {
+        var kit = options.Value("kit") ?? KitFixtures.LocateKit()
+            ?? throw new ArgumentException("Research kit not found; pass --kit DIR.");
+        var rows = KitFixtures.Smoke(kit);
+        var reference = JsonNode.Parse(File.ReadAllText(Path.Combine(kit, "smoke-results.json")))!["results"]!.AsArray();
+
+        var mismatches = 0;
+        foreach (var expected in reference)
+        {
+            var row = rows.FirstOrDefault(r => r.Case == expected!["case"]!.GetValue<string>() &&
+                                               r.Method == expected["method"]!.GetValue<string>() &&
+                                               r.Radius == expected["radius"]!.GetValue<int>());
+            var coverage = expected!["coverage"]!;
+            var same = row is not null && row.CandidateCount == expected["candidate_count"]!.GetValue<int>() &&
+                       row.Covered == coverage["covered"]!.GetValue<int>() && row.Expected == coverage["expected"]!.GetValue<int>();
+            if (!same)
+            {
+                mismatches++;
+                Console.WriteLine($"MISMATCH {expected["case"]} {expected["method"]} r={expected["radius"]}");
+            }
+        }
+
+        Console.WriteLine($"{rows.Count} selector runs; {reference.Count - mismatches}/{reference.Count} match the kit's reference smoke results.");
+        return mismatches == 0 && rows.Count == reference.Count ? 0 : 1;
+    }
+
+    private static int SourcesVerify(Args options)
+    {
+        var path = options.Value("manifest") ?? Path.Combine("research", "sources.lock.json");
+        if (!File.Exists(path))
+        {
+            Console.Error.WriteLine($"Source lock '{path}' not found.");
+            return 1;
+        }
+
+        var sources = JsonNode.Parse(File.ReadAllText(path))!["sources"]!.AsArray();
+        var unverified = 0;
+        foreach (var source in sources)
+        {
+            var pinned = source!["revision"] is not null && source["sha256"] is not null && source["license"] is not null;
+            unverified += pinned ? 0 : 1;
+            Console.WriteLine($"{(pinned ? "PINNED    " : "NOT PINNED")}  {source["id"]!.GetValue<string>(),-16} {source["status"]?.GetValue<string>()}");
+        }
+
+        Console.WriteLine(unverified == 0
+            ? "All sources are pinned."
+            : $"{unverified} source(s) are not acquired/pinned. Results on the built-in cases are synthetic, not reproductions.");
+        return unverified == 0 ? 0 : 1;
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private static PipelineOptions BuildOptions(Args options) => new()
+    {
+        Selection = new SelectionPolicy { Radius = options.Int("radius", 1) },
+        Budget = new LlmBudget(options.Int("max-calls", 100), options.Int("max-tokens", 500_000)),
+        Reconciler = new ReconcilerOptions(SemanticFailurePolicy: options.Flag("skip-semantic-on-error")
+            ? SemanticFailurePolicy.SkipSemanticOnError
+            : SemanticFailurePolicy.Block)
+    };
+
+    private static MockProvider MockFrom(Args options) => new(
+        (options.Value("analyst") ?? "flag") switch
+        {
+            "flag" => MockAnalyst.FlagEveryCandidate,
+            "none" => MockAnalyst.NoConflict,
+            "insufficient" => MockAnalyst.InsufficientContext,
+            var other => throw new ArgumentException($"Unknown analyst policy '{other}'.")
+        },
+        (options.Value("decider") ?? "left") switch
+        {
+            "left" => MockDecider.PreferLeft,
+            "right" => MockDecider.PreferRight,
+            "abstain" => MockDecider.AbstainWhenAllowed,
+            var other => throw new ArgumentException($"Unknown decider policy '{other}'.")
+        });
+}
+
+/// <summary>Minimal argument parser: positionals, <c>--name value</c> options and <c>--flag</c> switches.</summary>
+internal sealed class Args
+{
+    private static readonly HashSet<string> Flags = new(StringComparer.Ordinal)
+    {
+        "show-operations", "payload", "no-publish", "static-hints", "skip-semantic-on-error", "live"
+    };
+
+    private readonly List<string> _positional = new();
+    private readonly Dictionary<string, string> _values = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _flags = new(StringComparer.Ordinal);
+
+    public Args(string[] args)
+    {
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (!args[i].StartsWith("--", StringComparison.Ordinal))
+            {
+                _positional.Add(args[i]);
+                continue;
+            }
+
+            var name = args[i][2..];
+            if (Flags.Contains(name))
+            {
+                _flags.Add(name);
+            }
+            else if (i + 1 < args.Length)
+            {
+                _values[name] = args[++i];
+            }
+            else
+            {
+                throw new ArgumentException($"Option --{name} needs a value.");
+            }
+        }
+    }
+
+    public string? Positional(int index) => index < _positional.Count ? _positional[index] : null;
+    public string? Value(string name) => _values.GetValueOrDefault(name);
+    public bool Flag(string name) => _flags.Contains(name);
+
+    public int Int(string name, int fallback) => Value(name) is { } text
+        ? int.TryParse(text, out var value) ? value : throw new ArgumentException($"--{name} must be an integer.")
+        : fallback;
+}

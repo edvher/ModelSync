@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../ModelSync.Core/ModelSync.Core.csproj" />
+    <ProjectReference Include="../ModelSync.Research/ModelSync.Research.csproj" />
   </ItemGroup>
 </Project>

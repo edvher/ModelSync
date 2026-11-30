@@ -1,0 +1,33 @@
+{
+  "provenance": "self-authored synthetic contract test; not original MODELS artifact",
+  "left": [
+    {
+      "id": "l1",
+      "footprint": [
+        "volts",
+        "device"
+      ]
+    }
+  ],
+  "right": [
+    {
+      "id": "r1",
+      "footprint": [
+        "serial",
+        "device"
+      ]
+    }
+  ],
+  "edges": [
+    [
+      "volts",
+      "device"
+    ],
+    [
+      "serial",
+      "device"
+    ]
+  ],
+  "static_pairs": [],
+  "hubs": []
+}

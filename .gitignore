@@ -59,3 +59,12 @@ BenchmarkDotNet.Artifacts/
 # Large generated figures (regenerate with src/ModelSync.Exploration; only the paper-sized figure is committed)
 docs/figures/state-space-list.*
 docs/figures/state-space-mixed.*
+
+# Research extension: raw run output is regenerated deterministically (offline, mock);
+# only the small summary and manifest of the archived mock run are committed.
+results/
+research/results/**/runs.jsonl
+research/results/**/calls.jsonl
+research/results/**/*.csv
+__pycache__/
+.env

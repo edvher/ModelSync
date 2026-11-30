@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.FileProviders;
 using ModelSync.Core;
 using ModelSync.Server.Services;
 
@@ -25,16 +26,43 @@ var app = builder.Build();
 // Instantiate the hub eagerly so it observes operations from the start.
 _ = app.Services.GetRequiredService<OperationHub>();
 
+// The web frontend is a static single-page app in wwwroot (no build step);
+// it talks to the JSON APIs mapped below.
+// It is located explicitly so the server also works when started from another
+// directory (e.g. `dotnet path/to/ModelSync.Server.dll`): prefer the content
+// root, otherwise walk up from the binaries to the project's wwwroot.
+var webRoot = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+for (var directory = new DirectoryInfo(AppContext.BaseDirectory);
+     !File.Exists(Path.Combine(webRoot, "index.html")) && directory is not null;
+     directory = directory.Parent)
+{
+    webRoot = Path.Combine(directory.FullName, "wwwroot");
+}
+
+if (File.Exists(Path.Combine(webRoot, "index.html")))
+{
+    var files = new PhysicalFileProvider(webRoot);
+    app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
+}
+
 app.MapGrpcService<ModelSyncGrpcService>();
 app.MapDashboard();
+app.MapResearch();
 
-// Optional demo scenario so a fresh server shows a meaningful operation tree.
-// Opt-in only (never triggered by dashboard rendering) and seeded through the
-// regular checkout/apply/commit API so branch heads stay consistent.
-if (args.Contains("--seed-demo") ||
-    Environment.GetEnvironmentVariable("MODELSYNC_SEED_DEMO") is "1" or "true")
+// Optional demo scenarios so a fresh server shows meaningful content.
+// Opt-in only and seeded through the regular checkout/apply/commit API so
+// branch heads stay consistent:
+//   --seed-demo        the research scenario (Car Power Window, alice vs. bob)
+//   --seed-components  the original small component scenario
+var seed = Environment.GetEnvironmentVariable("MODELSYNC_SEED_DEMO");
+if (args.Contains("--seed-components") || seed == "components")
 {
     DemoDataSeeder.Seed(app.Services.GetRequiredService<ModelService>());
+}
+else if (args.Contains("--seed-demo") || seed is "1" or "true")
+{
+    DemoDataSeeder.SeedCarWindow(app.Services.GetRequiredService<ModelService>());
 }
 
 app.Run();
