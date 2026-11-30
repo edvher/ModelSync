@@ -36,6 +36,21 @@ public sealed record RunRecord
     public required string ExperimentId { get; init; }
     public required string CaseId { get; init; }
     public required string CaseHash { get; init; }
+    /// <summary>Structured case identity (full SHA-256); see <see cref="BenchmarkCase.ContentHashV2"/>.</summary>
+    public string? CaseHashV2 { get; init; }
+    /// <summary>Hash of the oracle the run was scored against (never part of the case hash).</summary>
+    public string? OracleHash { get; init; }
+    /// <summary>Commit of the code that produced the record, when known.</summary>
+    public string? CodeCommit { get; init; }
+    /// <summary>Position of the run in the (seeded, shuffled) execution order of its session.</summary>
+    public int ExecutionIndex { get; init; }
+    /// <summary>
+    /// Execution outcome, independent of the merge result: COMPLETE (the pipeline ran to its end
+    /// and the merge was published), BLOCKED (ran to its end, the merge was not published),
+    /// FAILED (an error ended the run), NOT_RUN_BUDGET (the experiment budget was spent before the
+    /// run started) or INTERRUPTED (the session ended while the run was in progress).
+    /// </summary>
+    public string Execution { get; init; } = ExecutionStatuses.Complete;
     public required string Family { get; init; }
     public required string SourceProvenance { get; init; }
     public required IReadOnlyDictionary<string, string> Factors { get; init; }
@@ -45,6 +60,12 @@ public sealed record RunRecord
     public required string ConfigHash { get; init; }
     public required string ProviderMode { get; init; }
     public string? Model { get; init; }
+    /// <summary>Reasoning effort the provider was configured with (null for providers without such a setting).</summary>
+    public string? Effort { get; init; }
+    /// <summary>Distinct model identifiers the provider returned for this run's calls.</summary>
+    public IReadOnlyList<string> ReturnedModels { get; init; } = Array.Empty<string>();
+    /// <summary>Whether every returned identifier equals the requested one; null when nothing was returned.</summary>
+    public bool? ModelIdentityConfirmed { get; init; }
     public MergeHeads? Heads { get; init; }
 
     /// <summary>MERGED, BLOCKED, REJECTED, STALE or ERROR.</summary>
@@ -54,6 +75,10 @@ public sealed record RunRecord
     // ---- native detection and selection
     public int NativeConflicts { get; init; }
     public int NativeMandatory { get; init; }
+    /// <summary>Native conflicts the engine resolves by itself with a defined rule.</summary>
+    public int NativeAutomatic { get; init; }
+    /// <summary>Native pseudo conflicts (both sides agree; nothing to decide).</summary>
+    public int NativePseudo { get; init; }
     public int CandidateCount { get; init; }
     public int TotalEvidenceUnits { get; init; }
     public int SelectedEvidenceUnits { get; init; }
@@ -63,9 +88,29 @@ public sealed record RunRecord
     public IReadOnlyList<string> SelectionEvents { get; init; } = Array.Empty<string>();
 
     // ---- scoring against the independent oracle
+    /// <summary>Expected conflicts of the case, and how many of them are artifact-observed rather than a published family.</summary>
+    public int ExpectedConflicts { get; init; }
+    public int ExpectedArtifactObserved { get; init; }
+    /// <summary>Coverage by tasks whose context was built and fitted the budget (ready to send).</summary>
     public CoverageScore? Coverage { get; init; }
+    /// <summary>Coverage by every selected candidate, whether or not its context fitted (what selection attempted).</summary>
+    public CoverageScore? CoverageAttempted { get; init; }
+    /// <summary>Coverage by tasks the analyst actually answered (what was served).</summary>
+    public CoverageScore? CoverageServed { get; init; }
     /// <summary>Raw analyst findings only.</summary>
     public DetectionScore? DetectionLlm { get; init; }
+    /// <summary>Raw analyst findings under exact evidence matching (no additional operations cited).</summary>
+    public DetectionScore? DetectionLlmExact { get; init; }
+    /// <summary>The combined system under exact evidence matching.</summary>
+    public DetectionScore? DetectionCombinedExact { get; init; }
+    /// <summary>How precisely matched analyst findings localize their conflicts.</summary>
+    public LocalizationScore? LocalizationLlm { get; init; }
+    /// <summary>How precisely matched observations of the combined system localize their conflicts.</summary>
+    public LocalizationScore? LocalizationCombined { get; init; }
+    /// <summary>Expected semantic conflicts, and how many the analyst alone / the combined system recalled.</summary>
+    public int SemanticExpected { get; init; }
+    public int? SemanticRecalledLlm { get; init; }
+    public int? SemanticRecalledCombined { get; init; }
     /// <summary>Native syntactic detector only.</summary>
     public DetectionScore? DetectionNative { get; init; }
     /// <summary>The combined system (native conflicts plus analyst findings).</summary>
@@ -98,6 +143,14 @@ public sealed record RunRecord
     public int? PreservationChecked { get; init; }
     public int? PreservationHeld { get; init; }
     public IReadOnlyList<string> PreservationFailures { get; init; } = Array.Empty<string>();
+    /// <summary>
+    /// Host-side structural checks of the merged model (UML class-model profile; a stated subset,
+    /// report-only). Violations the base model already had are kept apart from those the merge
+    /// introduced; checks that were not evaluated are named. Null when nothing was merged.
+    /// </summary>
+    public IReadOnlyList<string>? StructuralBaselineViolations { get; init; }
+    public IReadOnlyList<string>? StructuralIntroducedViolations { get; init; }
+    public IReadOnlyList<string>? StructuralNotEvaluated { get; init; }
     public bool? Converged { get; init; }
     public bool? HistoryHashEqual { get; init; }
     public IReadOnlyDictionary<string, string>? FinalStateHashes { get; init; }
@@ -115,6 +168,26 @@ public sealed record RunRecord
     public DateTimeOffset FinishedAt { get; init; }
 }
 
+/// <summary>Values of <see cref="RunRecord.Execution"/>.</summary>
+public static class ExecutionStatuses
+{
+    public const string Complete = "COMPLETE";
+    public const string Blocked = "BLOCKED";
+    public const string Failed = "FAILED";
+    public const string NotRunBudget = "NOT_RUN_BUDGET";
+    public const string Interrupted = "INTERRUPTED";
+
+    /// <summary>The execution status implied by a finished run's merge status.</summary>
+    public static string Of(string mergeStatus) => mergeStatus switch
+    {
+        "MERGED" => Complete,
+        "ERROR" => Failed,
+        "NOT_RUN" => NotRunBudget,
+        "INTERRUPTED" => Interrupted,
+        _ => Blocked
+    };
+}
+
 /// <summary>A provider call tagged with the run it belongs to (one line of <c>calls.jsonl</c>).</summary>
 public sealed record RunCall(string RunId, CallRecord Call);
 
@@ -128,6 +201,42 @@ public sealed record ExperimentConfig
     public int Repetitions { get; init; } = 1;
     public int Seed { get; init; } = 42;
     public PipelineOptions Options { get; init; } = new();
+
+    /// <summary>
+    /// Limits for the whole experiment (all cases, arms, repetitions, and resumed sessions).
+    /// Null means only the per-run budget applies. A run that would start after the
+    /// experiment budget is spent is recorded as NOT_RUN_BUDGET — it stays in the denominator.
+    /// </summary>
+    public LlmBudget? ExperimentBudget { get; init; }
+
+    /// <summary>Commit of the code under test, recorded with every run when known.</summary>
+    public string? CodeCommit { get; init; }
+
+    /// <summary>
+    /// Identity of the experiment definition: methods, repetitions, seed, per-run and
+    /// experiment budgets and the pipeline configuration. Together with the case hashes it
+    /// decides whether a stored session may be resumed.
+    /// </summary>
+    public string DefinitionHash => Canonical.ShortHash(new
+    {
+        ExperimentId,
+        methods = Methods,
+        IncludeDeterministicBaseline,
+        Repetitions,
+        Seed,
+        config = Options.ConfigHash,
+        ExperimentBudget
+    }, 32);
+}
+
+/// <summary>Receives run records as they are produced, so that a session survives its own interruption.</summary>
+public interface IRunSink
+{
+    /// <summary>Called immediately before a run starts.</summary>
+    void Started(string runId);
+
+    /// <summary>Called when a run has produced its record (whatever its status).</summary>
+    void Finished(RunRecord record, IReadOnlyList<CallRecord> calls);
 }
 
 /// <summary>The outcome of an experiment: run records, call records and the frozen configuration.</summary>
@@ -139,7 +248,18 @@ public sealed record ExperimentResult(
     IReadOnlyList<RunCall> Calls,
     IReadOnlyList<(string Id, string Hash, string Provenance)> Cases,
     DateTimeOffset StartedAt,
-    DateTimeOffset FinishedAt);
+    DateTimeOffset FinishedAt)
+{
+    /// <summary>Number of runs the experiment definition calls for (cases × arms × repetitions).</summary>
+    public int PlannedRuns { get; init; }
+
+    /// <summary>Runs taken over from an earlier session instead of being executed again.</summary>
+    public int ResumedRuns { get; init; }
+
+    /// <summary>Structured identities of the cases: id → (v2 case hash, oracle hash).</summary>
+    public IReadOnlyDictionary<string, (string CaseHashV2, string OracleHash)> CaseIdentities { get; init; } =
+        new Dictionary<string, (string, string)>();
+}
 
 /// <summary>
 /// Runs benchmark cases end to end on the real native engine and scores them
@@ -166,10 +286,29 @@ public sealed class BenchmarkRunner
         _lexicon = lexicon ?? Lexicon.Default();
     }
 
-    /// <summary>Runs every case × method × repetition. Execution order is shuffled by the seed to spread provider drift.</summary>
+    /// <summary>
+    /// Runs every case × method × repetition. Execution order is shuffled by the seed to spread provider drift.
+    /// </summary>
+    /// <param name="config">The experiment definition.</param>
+    /// <param name="cases">The cases, with their oracles.</param>
+    /// <param name="cancellationToken">Cancelling records the run in progress as INTERRUPTED and stops the session.</param>
+    /// <param name="sink">Optional durable sink; told about every run before it starts and when it has a record.</param>
+    /// <param name="completed">
+    /// Records of an earlier session of the same experiment, by run id. A run found here is not
+    /// executed again unless it was interrupted or not run for lack of budget.
+    /// </param>
+    /// <param name="carriedCalls">Calls already made by the earlier session (count towards the experiment budget).</param>
+    /// <param name="carriedTokens">Tokens already used by the earlier session.</param>
     public async Task<ExperimentResult> RunExperimentAsync(
-        ExperimentConfig config, IReadOnlyList<CaseDefinition> cases, CancellationToken cancellationToken = default)
+        ExperimentConfig config, IReadOnlyList<CaseDefinition> cases, CancellationToken cancellationToken = default,
+        IRunSink? sink = null, IReadOnlyDictionary<string, RunRecord>? completed = null, int carriedCalls = 0, long carriedTokens = 0)
     {
+        if (cases.Any(c => c.Case.Provenance == CaseProvenance.SourceReconstructed) && cases.Any(c => CaseProvenance.IsSynthetic(c.Case.Provenance)))
+        {
+            throw new ArgumentException(
+                "An experiment must not mix source-reconstructed and synthetic cases: their results are reported separately. Run them as two experiments.");
+        }
+
         var started = DateTimeOffset.UtcNow;
         var methods = config.Methods.ToList();
         if (config.IncludeDeterministicBaseline)
@@ -184,26 +323,128 @@ public sealed class BenchmarkRunner
         var random = new Random(config.Seed);
         var order = plan.OrderBy(_ => random.Next()).ToList();
 
+        SharedBudget? shared = null;
+        if (config.ExperimentBudget is not null)
+        {
+            shared = new SharedBudget(config.ExperimentBudget);
+            shared.CarryOver(carriedCalls, carriedTokens);
+            config = config with { Options = config.Options with { ExperimentBudget = shared } };
+        }
+
         var runs = new List<RunRecord>();
         var calls = new List<RunCall>();
         string mode = ProviderModes.Mock;
         string? model = null;
+        var resumed = 0;
+        var index = 0;
         foreach (var (definition, method, repetition) in order)
         {
-            var (record, runCalls, provider) = await RunAsync(definition, method, config, repetition, cancellationToken).ConfigureAwait(false);
+            index++;
+            var runId = RunId(config, definition.Case, method, repetition);
+            if (completed is not null && completed.TryGetValue(runId, out var earlier) &&
+                earlier.Execution is not (ExecutionStatuses.Interrupted or ExecutionStatuses.NotRunBudget) &&
+                earlier.CaseHashV2 == definition.Case.ContentHashV2)
+            {
+                runs.Add(earlier);
+                resumed++;
+                if (earlier.ProviderMode != "none")
+                {
+                    (mode, model) = (earlier.ProviderMode, earlier.Model);
+                }
+
+                continue;
+            }
+
+            RunRecord record;
+            IReadOnlyList<CallRecord> runCalls = Array.Empty<CallRecord>();
+            sink?.Started(runId);
+            if (method != DeterministicMethod && shared is { Exhausted: true })
+            {
+                // The study's budget is spent: the run is recorded, not silently skipped.
+                record = Header(definition, method, config, repetition, "NOT_RUN", "none", null, DateTimeOffset.UtcNow) with
+                {
+                    ErrorCode = $"experiment budget spent (calls {shared.Calls}/{shared.Limits.MaxCalls}, tokens {shared.Tokens}/{shared.Limits.MaxTotalTokens})"
+                };
+            }
+            else
+            {
+                try
+                {
+                    ILlmProvider? provider;
+                    (record, runCalls, provider) = await RunAsync(definition, method, config, repetition, cancellationToken).ConfigureAwait(false);
+                    if (provider is not null)
+                    {
+                        (mode, model) = (provider.Mode, provider.Model);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    record = Header(definition, method, config, repetition, "INTERRUPTED", "none", null, DateTimeOffset.UtcNow);
+                    record = record with { ExecutionIndex = index, Execution = ExecutionStatuses.Interrupted };
+                    runs.Add(record);
+                    sink?.Finished(record, runCalls);
+                    break;
+                }
+            }
+
+            record = record with { ExecutionIndex = index, Execution = ExecutionStatuses.Of(record.Status) };
             runs.Add(record);
             calls.AddRange(runCalls.Select(c => new RunCall(record.RunId, c)));
-            if (provider is not null)
-            {
-                (mode, model) = (provider.Mode, provider.Model);
-            }
+            sink?.Finished(record, runCalls);
         }
 
         // Records are stored in a stable order, independent of the execution order.
         var ordered = runs.OrderBy(r => r.CaseId, StringComparer.Ordinal).ThenBy(r => r.Method, StringComparer.Ordinal)
             .ThenBy(r => r.Repetition).ToList();
         return new ExperimentResult(config, mode, model, ordered, calls,
-            cases.Select(c => (c.Case.Id, c.Case.ContentHash, c.Case.Provenance)).ToList(), started, DateTimeOffset.UtcNow);
+            cases.Select(c => (c.Case.Id, c.Case.ContentHash, c.Case.Provenance)).ToList(), started, DateTimeOffset.UtcNow)
+        {
+            PlannedRuns = plan.Count,
+            ResumedRuns = resumed,
+            CaseIdentities = cases.ToDictionary(c => c.Case.Id, c => (c.Case.ContentHashV2, c.Oracle.Hash), StringComparer.Ordinal)
+        };
+    }
+
+    /// <summary>The id of one scenario × arm × repetition within an experiment.</summary>
+    public static string RunId(ExperimentConfig config, BenchmarkCase @case, string method, int repetition) =>
+        $"{config.ExperimentId}/{@case.Id}/{method}/r{repetition}";
+
+    private static PipelineOptions OptionsFor(ExperimentConfig config, BenchmarkCase @case, string method) => config.Options with
+    {
+        Method = method == DeterministicMethod ? SelectionMethods.StaticOnly : method,
+        Context = config.Options.Context with { Requirements = @case.Requirements }
+    };
+
+    private static RunRecord Header(CaseDefinition definition, string method, ExperimentConfig config, int repetition,
+        string status, string providerMode, string? model, DateTimeOffset started)
+    {
+        var @case = definition.Case;
+        return new RunRecord
+        {
+            RunId = RunId(config, @case, method, repetition),
+            ExperimentId = config.ExperimentId,
+            CaseId = @case.Id,
+            CaseHash = @case.ContentHash,
+            CaseHashV2 = @case.ContentHashV2,
+            OracleHash = definition.Oracle.Hash,
+            CodeCommit = config.CodeCommit,
+            Family = @case.Family,
+            SourceProvenance = @case.Provenance,
+            Factors = @case.Factors,
+            Method = method,
+            Repetition = repetition,
+            Seed = config.Seed,
+            ConfigHash = OptionsFor(config, @case, method).ConfigHash,
+            ProviderMode = providerMode,
+            Model = model,
+            Status = status,
+            Execution = ExecutionStatuses.Of(status),
+            ExpectedConflicts = definition.Oracle.Conflicts.Count,
+            ExpectedArtifactObserved = definition.Oracle.Conflicts.Count(c => c.Origin == "ARTIFACT_OBSERVED"),
+            SemanticExpected = definition.Oracle.Conflicts.Count(c => c.Kind == "SEMANTIC"),
+            StartedAt = started,
+            FinishedAt = DateTimeOffset.UtcNow
+        };
     }
 
     /// <summary>Runs one case with one method.</summary>
@@ -224,32 +465,9 @@ public sealed class BenchmarkRunner
     {
         var started = DateTimeOffset.UtcNow;
         var @case = definition.Case;
-        var runId = $"{config.ExperimentId}/{@case.Id}/{method}/r{repetition}";
-        var options = config.Options with
-        {
-            Method = method == DeterministicMethod ? SelectionMethods.StaticOnly : method,
-            Context = config.Options.Context with { Requirements = @case.Requirements }
-        };
-
-        RunRecord Header(string status, string providerMode, string? model) => new()
-        {
-            RunId = runId,
-            ExperimentId = config.ExperimentId,
-            CaseId = @case.Id,
-            CaseHash = @case.ContentHash,
-            Family = @case.Family,
-            SourceProvenance = @case.Provenance,
-            Factors = @case.Factors,
-            Method = method,
-            Repetition = repetition,
-            Seed = config.Seed,
-            ConfigHash = options.ConfigHash,
-            ProviderMode = providerMode,
-            Model = model,
-            Status = status,
-            StartedAt = started,
-            FinishedAt = DateTimeOffset.UtcNow
-        };
+        var options = OptionsFor(config, @case, method);
+        RunRecord Header(string status, string providerMode, string? model) =>
+            BenchmarkRunner.Header(definition, method, config, repetition, status, providerMode, model, started);
 
         try
         {
@@ -264,7 +482,16 @@ public sealed class BenchmarkRunner
             var trace = await pipeline.RunAsync(runtime.Service, CaseRuntime.LeftWorkspace, options, Provenance.Generated, cancellationToken)
                 .ConfigureAwait(false);
             var record = Score(definition, runtime, trace, Header("", provider.Mode, provider.Model));
-            return (record with { FinishedAt = DateTimeOffset.UtcNow }, trace, provider);
+            var returned = trace.Calls.Where(c => c.Error is null && c.Model is not null).Select(c => c.Model!)
+                .Distinct(StringComparer.Ordinal).OrderBy(m => m, StringComparer.Ordinal).ToList();
+            return (record with
+            {
+                Execution = ExecutionStatuses.Of(record.Status),
+                Effort = provider.Effort,
+                ReturnedModels = returned,
+                ModelIdentityConfirmed = returned.Count == 0 || provider.Model is null ? null : returned.All(m => m == provider.Model),
+                FinishedAt = DateTimeOffset.UtcNow
+            }, trace, provider);
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException)
         {
@@ -284,14 +511,23 @@ public sealed class BenchmarkRunner
         var expected = definition.Oracle.Conflicts.Select(c => c.ToEvidence()).ToList();
         var native = NativeObservations(frozen);
         var (held, failures) = Preservation(definition, final);
+        var structure = Validation.UmlProfileValidator.Compare(frozen.Base, final);
         return header with
         {
+            StructuralBaselineViolations = structure.Baseline,
+            StructuralIntroducedViolations = structure.Introduced,
+            StructuralNotEvaluated = structure.NotEvaluated,
             Heads = frozen.Heads,
             NativeConflicts = frozen.NativeConflicts.Count,
             NativeMandatory = frozen.NativeConflicts.Count(c => c.Need == NativeDecisionNeed.Mandatory),
+            NativeAutomatic = frozen.NativeConflicts.Count(c => c.Need == NativeDecisionNeed.Automatic),
+            NativePseudo = frozen.NativeConflicts.Count(c => c.Need == NativeDecisionNeed.None),
             DetectionNative = EvidenceScorer.Score(expected, native),
             DetectionCombined = EvidenceScorer.Score(expected, native),
+            DetectionCombinedExact = EvidenceScorer.Score(expected, native, exact: true),
             DetectionClassAware = EvidenceScorer.Score(expected, native, classAware: true),
+            LocalizationCombined = EvidenceScorer.Localization(expected, native, EvidenceScorer.ScoreWithMatches(expected, native).Matches),
+            SemanticRecalledCombined = SemanticRecalled(expected, native),
             MandatoryExpected = definition.Oracle.ExpectedMandatoryGroups,
             MandatoryDetected = frozen.NativeConflicts.Count(c => c.Need == NativeDecisionNeed.Mandatory),
             OutcomeChecks = definition.Oracle.Conflicts.Select(c => new OutcomeCheck(c.Id, null, null, null, "NOT_DECIDED")).ToList(),
@@ -320,6 +556,13 @@ public sealed class BenchmarkRunner
         var llm = trace.Findings.Select(f => new EvidenceItem(f.Kind, f.LexiconType, f.LeftOperationIds, f.RightOperationIds, f.ElementIds, f.Id)).ToList();
         var native = NativeObservations(frozen);
         var combined = native.Concat(llm).ToList();
+        var attempted = trace.Tasks
+            .Select(t => new EvidenceItem("", null, t.LeftSourceOperationIds, t.RightSourceOperationIds, t.ElementIds, t.CandidateId)).ToList();
+        var answered = trace.Analyses.Where(a => a.Status is AnalysisStatus.Analyzed or AnalysisStatus.InsufficientContext)
+            .Select(a => a.CandidateId).ToHashSet(StringComparer.Ordinal);
+        var served = taskEvidence.Where(t => answered.Contains(t.Id!)).ToList();
+        var llmMatches = EvidenceScorer.ScoreWithMatches(expected, llm);
+        var combinedMatches = EvidenceScorer.ScoreWithMatches(expected, combined);
 
         var published = trace.Apply?.Published == true || trace.Apply?.Status == "UP_TO_DATE";
         var status = published ? "MERGED" : trace.Apply?.Status == "STALE" ? "STALE" : trace.Transaction.Status;
@@ -329,8 +572,10 @@ public sealed class BenchmarkRunner
         bool? converged = null, historyEqual = null;
         int? preservationHeld = null;
         IReadOnlyList<string> preservationFailures = Array.Empty<string>();
+        Validation.StructuralComparison? structure = null;
         if (published)
         {
+            structure = Validation.UmlProfileValidator.Compare(frozen.Base, final, trace.Options.Selection);
             var hashes = runtime.Synchronize();
             logical = hashes.Logical;
             converged = hashes.Logical.Values.Distinct().Count() == 1;
@@ -344,8 +589,8 @@ public sealed class BenchmarkRunner
         foreach (var conflict in oracle.Conflicts)
         {
             var allowed = oracle.AllowedOutcomes.First(o => o.ConflictId == conflict.Id);
-            var group = trace.Groups.FirstOrDefault(g =>
-                conflict.Left.All(g.LeftOperationIds.Contains) && conflict.Right.All(g.RightOperationIds.Contains));
+            var group = trace.Groups.FirstOrDefault(g => conflict.ToEvidence().EvidenceSets().Any(set =>
+                set.Left.All(g.LeftOperationIds.Contains) && set.Right.All(g.RightOperationIds.Contains)));
             var decision = group is null ? null : decisionByGroup.GetValueOrDefault(group.Id);
             string verification;
             bool? isAllowed = null;
@@ -386,6 +631,8 @@ public sealed class BenchmarkRunner
             Heads = frozen.Heads,
             NativeConflicts = frozen.NativeConflicts.Count,
             NativeMandatory = frozen.NativeConflicts.Count(c => c.Need == NativeDecisionNeed.Mandatory),
+            NativeAutomatic = frozen.NativeConflicts.Count(c => c.Need == NativeDecisionNeed.Automatic),
+            NativePseudo = frozen.NativeConflicts.Count(c => c.Need == NativeDecisionNeed.None),
             CandidateCount = trace.Selection.Candidates.Count,
             TotalEvidenceUnits = trace.Selection.Units.Count,
             SelectedEvidenceUnits = trace.Tasks.SelectMany(t => t.LeftEvidenceIds.Concat(t.RightEvidenceIds)).Distinct(StringComparer.Ordinal).Count(),
@@ -397,9 +644,17 @@ public sealed class BenchmarkRunner
                 analysisByCandidate[pair.First.Id].Status.ToString(), analysisByCandidate[pair.First.Id].Findings.Count)).ToList(),
             SelectionEvents = trace.Selection.Events,
             Coverage = EvidenceScorer.Coverage(expected, taskEvidence),
-            DetectionLlm = EvidenceScorer.Score(expected, llm),
+            CoverageAttempted = EvidenceScorer.Coverage(expected, attempted),
+            CoverageServed = EvidenceScorer.Coverage(expected, served),
+            DetectionLlm = llmMatches.Score,
+            DetectionLlmExact = EvidenceScorer.Score(expected, llm, exact: true),
             DetectionNative = EvidenceScorer.Score(expected, native),
-            DetectionCombined = EvidenceScorer.Score(expected, combined),
+            DetectionCombined = combinedMatches.Score,
+            DetectionCombinedExact = EvidenceScorer.Score(expected, combined, exact: true),
+            LocalizationLlm = EvidenceScorer.Localization(expected, llm, llmMatches.Matches),
+            LocalizationCombined = EvidenceScorer.Localization(expected, combined, combinedMatches.Matches),
+            SemanticRecalledLlm = SemanticRecalled(expected, llm),
+            SemanticRecalledCombined = SemanticRecalled(expected, combined),
             DetectionClassAware = EvidenceScorer.Score(expected, combined, classAware: true),
             Findings = trace.Findings,
             AnalysisStatusCounts = trace.Analyses.GroupBy(a => a.Status.ToString()).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal),
@@ -425,6 +680,9 @@ public sealed class BenchmarkRunner
             PreservationChecked = published ? oracle.Preserve.Count : null,
             PreservationHeld = preservationHeld,
             PreservationFailures = preservationFailures,
+            StructuralBaselineViolations = structure?.Baseline,
+            StructuralIntroducedViolations = structure?.Introduced,
+            StructuralNotEvaluated = structure?.NotEvaluated,
             Converged = converged,
             HistoryHashEqual = historyEqual,
             FinalStateHashes = logical,
@@ -444,6 +702,10 @@ public sealed class BenchmarkRunner
         .Where(c => c.Need != NativeDecisionNeed.None)
         .Select(c => new EvidenceItem("SYNTACTIC", "CONTRADICTING_CHANGE",
             new[] { c.LeftOperationId }, new[] { c.RightOperationId }, c.ElementIds, c.Id)).ToList();
+
+    /// <summary>How many expected semantic conflicts a set of observations recalls (matching restricted to semantic items).</summary>
+    private static int SemanticRecalled(IReadOnlyList<EvidenceItem> expected, IReadOnlyList<EvidenceItem> observed) =>
+        EvidenceScorer.Score(expected.Where(e => e.Kind == "SEMANTIC").ToList(), observed).Tp;
 
     private static (int Held, IReadOnlyList<string> Failures) Preservation(CaseDefinition definition, ModelState final)
     {

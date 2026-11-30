@@ -1,0 +1,65 @@
+{
+  "schema": "modelsync-pilot/1",
+  "status": "PREPARED_NOT_RUN",
+  "purpose": "Check, on a small scale and before any study, that the provider accepts the response schemas, that findings map to the supplied evidence, and what real token usage looks like. The pilot is not an evaluation and supports no claim about detection or decision quality.",
+  "approval": {
+    "required": true,
+    "by": "repository owner",
+    "items": [
+      "the model identifier (checked against the identifier the provider returns; a mismatch is recorded, not pooled)",
+      "the reasoning effort",
+      "the budgets below",
+      "that the published lexicon is NOT used in the controlled arms (they use the placeholder lexicon)"
+    ]
+  },
+  "provider": {
+    "name": "live",
+    "model": "<OWNER-CONFIRMED-MODEL-ID>",
+    "effort": "medium",
+    "credentials": "ANTHROPIC_API_KEY from the environment; never in a file, a log or a result"
+  },
+  "common": {
+    "arms": ["operations-full", "state-full", "operation-guided", "state-scoped", "changed-only", "static-only"],
+    "nativeBaseline": true,
+    "repetitions": 1,
+    "seed": 42,
+    "radius": 1,
+    "staticHints": false,
+    "semanticFailurePolicy": "Block",
+    "perRunBudget": { "maxCalls": 12, "maxTotalTokens": 200000 }
+  },
+  "experiments": [
+    {
+      "id": "pilot-original-isolated",
+      "cases": "original-isolated",
+      "provenance": "SOURCE_RECONSTRUCTED",
+      "needs": "MODELSYNC_ORIGINAL_CASES pointing at a hash-verified checkout (modelsync-research sources verify)",
+      "scopedTokenCap": 32768,
+      "experimentBudget": { "maxCalls": 160, "maxTotalTokens": 1000000 },
+      "plan": "original-isolated/plan.json",
+      "plannedRuns": 42,
+      "runsWithCalls": 36,
+      "plannedCalls": { "min": 46, "max": 160 },
+      "estimatedDetectionInputTokens": 219559
+    },
+    {
+      "id": "pilot-synthetic-controls",
+      "cases": "controls",
+      "provenance": "SYNTHETIC_CONTROL",
+      "needs": "nothing external",
+      "scopedTokenCap": 8192,
+      "experimentBudget": { "maxCalls": 172, "maxTotalTokens": 600000 },
+      "plan": "synthetic-controls/plan.json",
+      "plannedRuns": 70,
+      "runsWithCalls": 60,
+      "plannedCalls": { "min": 49, "max": 172 },
+      "estimatedDetectionInputTokens": 116004
+    }
+  ],
+  "totalCeiling": { "maxCalls": 332, "maxTotalTokens": 1600000 },
+  "notes": [
+    "The two experiments are separate on purpose: source-reconstructed and synthetic cases are never mixed in one experiment.",
+    "Token figures in the plans are character-based estimates (characters / 4), not provider counts. The experiment budgets are hard limits enforced at run time; they are deliberately below the plans' loose upper bounds, which assume a full-size context for every decision call. A run that would start after a budget is spent is recorded as NOT_RUN_BUDGET.",
+    "reference-original is not part of the pilot."
+  ]
+}

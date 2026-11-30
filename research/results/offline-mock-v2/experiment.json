@@ -1,0 +1,8 @@
+{
+  "experimentId": "offline-mock-v2",
+  "definitionHash": "7b6ee61acf72008d8c062530d8673297",
+  "casesHash": "ed82a1d991773e7926ab60c92a8aa127",
+  "providerMode": "mock",
+  "model": null,
+  "codeCommit": "f68cadfe176e8111e42ad23e66f08a7544ea4be6"
+}

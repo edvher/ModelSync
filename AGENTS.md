@@ -6,10 +6,19 @@ Guidance for anyone — human or coding agent — changing this repository.
 
 ```bash
 dotnet build                 # .NET 10 SDK
-dotnet test                  # 384 tests, offline, a few seconds
+dotnet test                  # 464 tests, offline, a few seconds (4 are skipped without the original checkout)
 dotnet run --project src/ModelSync.Research.Cli -- smoke          # selector parity with the research kit
-dotnet run --project src/ModelSync.Research.Cli -- benchmark run  # offline mock benchmark
+dotnet run --project src/ModelSync.Research.Cli -- benchmark run  # offline mock benchmark (append-only session)
 dotnet run --project src/ModelSync.Server -- --seed-demo          # server + frontend on http://localhost:5000
+```
+
+With a local clone of the published MODELS 2025 benchmark (never committed here):
+
+```bash
+export MODELSYNC_ORIGINAL_CASES=/path/to/llm-model-conflict-analysis
+dotnet run --project src/ModelSync.Research.Cli -- sources verify            # recomputes hashes against research/sources.lock.json
+dotnet run --project src/ModelSync.Research.Cli -- original verify           # imports the ten cases, checks the round trip
+dotnet run --project src/ModelSync.Research.Cli -- benchmark run --cases original --out <new directory>
 ```
 
 Run `dotnet test` before and after every change. Do not edit an expected value
@@ -19,7 +28,7 @@ to make a test pass; find out which side is wrong.
 
 | Project | May reference | Must not contain |
 |---|---|---|
-| `ModelSync.Core` | nothing | LLM, benchmark, HTTP or UI code |
+| `ModelSync.Core` | nothing | LLM, benchmark, HTTP or UI code; schema or validation code for imported models |
 | `ModelSync.Research` | Core | network code, a model SDK, file paths of cases in prompts |
 | `ModelSync.Research.Live` | Research, the model SDK | anything the tests or the server depend on |
 | `ModelSync.Research.Cli` | Research, Live | business logic (it parses arguments and prints) |
@@ -28,7 +37,9 @@ to make a test pass; find out which side is wrong.
 
 The only component that changes a model is `ModelService`. Research code
 reads snapshots and hands the service a list of resolution operations through
-`ApplyMergeTransaction`.
+`ApplyMergeTransaction`. Source adapters (`Original/`), the structural
+validator (`Validation/`) and the run store are readers and writers of files
+and snapshots; they never touch a model.
 
 ## Native semantics you must not break
 
@@ -39,33 +50,41 @@ reads snapshots and hands the service a list of resolution operations through
 - A merged branch replays as: public history, re-executed private delta, resolution operations.
 - Update re-attaches a branch; commit is fast-forward only. Do not add a second merge path.
 - Do not rewrite `ConflictDetector`, `ConflictResolver`, `OperationTree`, `Update` or `Commit` to serve the research layer. Extend around them and add a characterization test first.
+- The core has four collection kinds (single, unordered set, list, map) and no schema. Do not add ordered sets, bags, multiplicity or containment enforcement to the core to raise a coverage number; that is a design change for the owner to approve.
 
 See `docs/core-semantics.md`, `docs/list-synchronization.md`, `docs/conflict-catalog.md`.
 
 ## Research rules
 
-- **No oracle leakage.** `CaseOracle` is read only in `BenchmarkRunner` scoring and in tests. Nothing derived from it, and no case id, family, title or file path, may reach selection, context building, a prompt or a provider. `OracleAndCaseLabels_NeverAppearInAnyPrompt` guards this; extend it when you add a prompt field.
+- **No oracle leakage.** `CaseOracle` is read only in `BenchmarkRunner` scoring, in the offline reports of `Original/` and in tests. Nothing derived from it, and no case id, family, title, file path, source hash or published response, may reach selection, context building, a prompt or a provider. `OracleAndCaseLabels_NeverAppearInAnyPrompt` and `NoPrompt_OfAnyArm_ContainsCaseLabelsPathsHashesOrOracleContent` guard this; extend them when you add a prompt field or an arm.
+- **Published responses are not labels.** Oracles of the original cases are authored by hand in `OriginalOracles.cs`. Do not adjust them to what a model, published or new, answered. Alternative evidence sets are frozen before a model is run.
 - **The analyst never supplies operations.** Its influence is a plan id or a valid abstention. Resolution operations come from `TransactionComposer` only.
 - **Mandatory groups cannot abstain.** Group kind is assigned by the host from native conflicts.
 - **A failure is not an answer.** Malformed output, timeout, refusal, stale heads, budget exhaustion and context limit are distinct statuses; none of them is "no conflict" or "abstain".
-- **Nothing is dropped silently.** Over-budget context is `CONTEXT_LIMIT`; unsupported compensation is `UNSUPPORTED`; excluded hubs are logged.
-- **Denominators are complete.** Failed and blocked runs stay in the records; undefined ratios are `null`, unknown usage is `null`.
-- **Mock, recorded and live results are never mixed**, and synthetic cases are never called reproductions.
-- **Do not invent results.** Numbers in docs must come from a command you ran; say which.
+- **Nothing is dropped silently.** Over-budget context is `CONTEXT_LIMIT`; unsupported compensation is `UNSUPPORTED`; excluded hubs are logged; a change-report record is interpreted, excluded under a named rule, reported as loss, or unresolved.
+- **Never guess an identity.** Source elements are matched by GUID. A record that cannot be attributed by GUID is unresolved; do not join by display name.
+- **Denominators are complete.** Failed, blocked, interrupted and not-run-for-budget runs stay in the records; undefined ratios are `null`, unknown usage is `null`.
+- **Provenances are never mixed.** Mock, recorded and live results are kept apart; synthetic and source-reconstructed cases never share an experiment (the runner refuses); a case that cannot be imported is failed, not replaced by its synthetic analogue; reconstructed histories are called reconstructed.
+- **Results are append-only.** A run directory is a session. Never delete or rewrite `runs.jsonl` / `calls.jsonl` of a session you did not just create; use `--resume` or a new directory. Do not overwrite an archived result set — add a new one (`…-v2`).
+- **Do not invent results.** Numbers in docs must come from a command you ran; say which, with its exit code.
 
 ## Fixtures and sources
 
 - `research/llm-conflict-management/` is the research kit as delivered. Its schemas and prompts are embedded verbatim into `ModelSync.Research`; treat the directory as read-only. If a contract must change, version it rather than editing in place.
-- Built-in cases live in `SyntheticCaseLibrary` with deterministic operation ids. Changing a case changes its hash; that is intended and visible in manifests.
-- `research/sources.lock.json` lists upstream sources. None is pinned. Do not mark a source as verified without a revision, a hash and a licence check.
+- Built-in cases live in `SyntheticCaseLibrary` with deterministic operation ids. Changing a case changes its hashes; that is intended and visible in manifests. `All()` is the set the archived experiments are defined over — add new groups (as `History()` was) instead of extending it.
+- `research/sources.lock.json` pins upstream sources by revision and per-file SHA-256. `sources verify` recomputes the hashes; a status is never read from the file. Re-pin with `sources pin` only from a copy you inspected, and review the diff. A licence that is not known is `UNKNOWN` or `NONE_FOUND` — never a guessed name.
+- **The MODELS 2025 benchmark repository has no licence.** Do not commit its model files, change reports, lexicon, notebook text or published responses, or anything that contains their content (preprocessed prompts included). Hashes, counts and this repository's own findings may be committed. Tests on the adapter use self-authored inputs; tests on the ten published cases are `[OriginalSourceFact]` and skip without a checkout.
+- `research/original/manifest.json` is the golden description of the import. If a change to the adapter alters it, bump `OriginalCaseLibrary.AdapterVersion`, regenerate it with `original manifest`, and explain the difference.
+- Downloaded archives and cloned repositories are untrusted input: read them with the safe XML loader (no DTD, no resolver), never execute their code or notebooks, and keep them outside this repository.
 
 ## Secrets and live calls
 
 - No API key in code, config, tests, logs or result files. The live provider reads credentials from the environment.
-- No live call in tests, in CI or in the server. A live run needs `--provider live --live` and an explicit `--max-calls` / `--max-tokens`, and the repository owner's approval of the budget.
+- No live call in tests, in CI or in the server. A live run needs `--provider live --live`, an explicit per-run budget (`--max-calls` / `--max-tokens`), and the repository owner's approval of model and budget. For anything larger than one case also set the experiment budget (`--experiment-max-calls` / `--experiment-max-tokens`) and run `benchmark plan` first.
+- The prepared pilot is in `research/experiments/pilot/`. It has not been run. Do not run it, or the `reference-original` arm, without that approval.
 
 ## Conventions
 
 - C#, nullable enabled, file-scoped namespaces. Public types and non-obvious algorithms carry XML documentation that explains *why*.
 - Deterministic output: sort before serializing; ids are hashes of content, not random.
-- Keep `docs/implementation-status.md` and `docs/decisions.md` current when you change behaviour or scope.
+- Keep `docs/implementation-status.md` and `docs/decisions.md` current when you change behaviour or scope; record what was not done as plainly as what was.

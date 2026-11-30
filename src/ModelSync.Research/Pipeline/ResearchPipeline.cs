@@ -19,6 +19,14 @@ public sealed record PipelineOptions
     public ReconcilerOptions Reconciler { get; init; } = new();
     public LlmBudget Budget { get; init; } = new();
 
+    /// <summary>
+    /// Experiment-wide budget shared by all runs, if any. Runtime state, not
+    /// configuration: its limits are part of the experiment identity, the
+    /// instance itself is not hashed or serialized.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public SharedBudget? ExperimentBudget { get; init; }
+
     /// <summary>When false the pipeline stops after composing the transaction (preview only, nothing is published).</summary>
     public bool Publish { get; init; } = true;
 
@@ -31,6 +39,8 @@ public sealed record PipelineOptions
         Selection.ExcludeNamespaceRoots,
         Selection.HubDegreeThreshold,
         Selection.TraverseTypeEdges,
+        containers = Selection.ContainerProperties.OrderBy(c => c, StringComparer.Ordinal),
+        owners = Selection.OwnerProperties.OrderBy(c => c, StringComparer.Ordinal),
         Context.MaxScopedInputTokens,
         Context.MaxFullInputTokens,
         Context.IncludeStaticHints,
@@ -116,7 +126,7 @@ public sealed class ResearchPipeline
         var selection = Timed("select", () => NativeSelector.Select(frozen, options.Method, options.Selection));
         var tasks = Timed("context", () => new ContextBuilder(frozen, selection, options.Context).BuildAll());
 
-        var ledger = new CallLedger(_provider, options.Budget);
+        var ledger = new CallLedger(_provider, options.Budget, options.ExperimentBudget);
         var analyzer = new SemanticAnalyzer(ledger, _lexicon, options.Analyzer);
         var analyses = new List<AnalysisOutcome>();
         var analysisStart = watch.ElapsedMilliseconds;

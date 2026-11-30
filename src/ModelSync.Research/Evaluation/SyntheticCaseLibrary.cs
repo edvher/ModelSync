@@ -26,8 +26,64 @@ public static class SyntheticCaseLibrary
     /// <summary>All hand-written cases, in a stable order.</summary>
     public static IReadOnlyList<CaseDefinition> All() => Isolated().Concat(Combined()).Concat(Controls()).ToList();
 
-    /// <summary>Looks a case up by id (hand-written cases only).</summary>
-    public static CaseDefinition? Find(string id) => All().FirstOrDefault(c => c.Case.Id == id);
+    /// <summary>Looks a case up by id (hand-written cases only, history controls included).</summary>
+    public static CaseDefinition? Find(string id) => All().Concat(History()).FirstOrDefault(c => c.Case.Id == id);
+
+    /// <summary>
+    /// History controls: cases that differ in their operation histories where the branch-end
+    /// states do not, so that the operation-based and the state-based arms can be compared on
+    /// exactly the question they differ in. They are kept out of <see cref="All"/> — the earlier
+    /// experiments are defined over that set and stay comparable.
+    ///
+    /// The expectations are deliberately modest. A semantic conflict is a property of the merged
+    /// final state; an edit that was undone inside a branch is not a conflict, and a detour on
+    /// the way to the same end state does not create one. These cases therefore measure what a
+    /// history adds to candidate selection (evidence, elements, tokens, and candidates for
+    /// conflicts that do not exist) — they do not presuppose that it adds detections.
+    /// </summary>
+    public static IReadOnlyList<CaseDefinition> History()
+    {
+        var cases = new List<CaseDefinition>();
+
+        // A matched pair with identical branch-end states: the attribute is added where it belongs,
+        // or added elsewhere first and then moved there (a move is a detach and an attach).
+        var direct = Start("hist-direct", "HISTORY_PAIR", "Direct addition",
+            "Left adds volts to ElectricalDevice; right adds powerRating to ElectricalDevice.", CaseProvenance.SyntheticControl);
+        var volts = direct.Left.Attribute("attr-volts", "volts", "Integer", "device");
+        var rating = direct.Right.Attribute("attr-power", "powerRating", "Integer", "device");
+        direct.Expect("truth-hist-pair", "SEMANTIC", "EQUIVALENT_DOMAIN_KNOWLEDGE", new[] { volts[3] }, new[] { rating[3] }, new[] { "device" },
+            note: "No executable constraint: outcome UNVERIFIED.");
+        direct.Factor("pair", "hist-pair").Factor("history", "direct");
+        cases.Add(direct.Build());
+
+        var detour = Start("hist-detour", "HISTORY_PAIR", "Addition by way of another owner",
+            "Left adds volts to Vendor, then moves it to ElectricalDevice; right adds powerRating to ElectricalDevice. Same branch-end states as hist-direct.",
+            CaseProvenance.SyntheticControl);
+        detour.Left.Attribute("attr-volts", "volts", "Integer", "vendor");
+        detour.Left.RemoveRef("vendor", "ownedAttributes", "attr-volts");
+        var moved = detour.Left.AddRef("device", "ownedAttributes", "attr-volts");
+        var rating2 = detour.Right.Attribute("attr-power", "powerRating", "Integer", "device");
+        detour.Expect("truth-hist-pair", "SEMANTIC", "EQUIVALENT_DOMAIN_KNOWLEDGE", new[] { moved }, new[] { rating2[3] }, new[] { "device" },
+            note: "The same final-state conflict as hist-direct; the detour is not a conflict of its own.");
+        detour.Factor("pair", "hist-pair").Factor("history", "detour");
+        cases.Add(detour.Build());
+
+        // A reference that is redirected and restored: the branch-end state equals the base, so
+        // nothing in the final state can conflict with the other side's deletion.
+        var roundTrip = Start("hist-reference-roundtrip", "NO_NET_EFFECT", "Reference redirected and restored",
+            "Left points the 'drives' association at ElectricHeater and back at ElectricMotor; right removes ElectricHeater.",
+            CaseProvenance.SyntheticControl);
+        roundTrip.Left.SetRef("assoc-drive", "target", "heater");
+        roundTrip.Left.SetRef("assoc-drive", "target", "motor");
+        roundTrip.Right.RemoveRef(Pkg, "ownedElements", "heater");
+        roundTrip.Right.Delete("heater");
+        roundTrip.Preserve(new OracleAssertion("PROPERTY_EQUALS", "the association still targets ElectricMotor", "assoc-drive", "target", "motor"));
+        roundTrip.Preserve(new OracleAssertion("ELEMENT_ABSENT", "right's removal of ElectricHeater survives", "heater"));
+        roundTrip.Factor("history", "round-trip");
+        cases.Add(roundTrip.Build());
+
+        return cases;
+    }
 
     /// <summary>The six isolated scenario-family analogues.</summary>
     public static IReadOnlyList<CaseDefinition> Isolated() => new[]

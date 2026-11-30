@@ -11,7 +11,55 @@ public sealed record EvidenceItem(
     IReadOnlyList<string> Left,
     IReadOnlyList<string> Right,
     IReadOnlyList<string> Elements,
-    string? Id = null);
+    string? Id = null)
+{
+    /// <summary>
+    /// Further evidence sets that identify the same expected conflict (oracle
+    /// items only). A conflict can often be pinned down by more than one
+    /// minimal set of operations; an observation that contains any one of the
+    /// declared sets is credited — once.
+    /// </summary>
+    public IReadOnlyList<EvidenceAlternative> Alternatives { get; init; } = Array.Empty<EvidenceAlternative>();
+
+    /// <summary>The primary evidence set followed by the declared alternatives.</summary>
+    public IEnumerable<EvidenceAlternative> EvidenceSets() =>
+        new[] { new EvidenceAlternative(Left, Right, Elements) }.Concat(Alternatives);
+}
+
+/// <summary>One sufficient evidence set of an expected conflict.</summary>
+public sealed record EvidenceAlternative(IReadOnlyList<string> Left, IReadOnlyList<string> Right, IReadOnlyList<string> Elements);
+
+/// <summary>
+/// How precisely matched observations localize their conflicts, micro-averaged
+/// over matched pairs. Operation sets are the union of left and right
+/// operations; for an oracle item with alternatives the evidence set with the
+/// highest Jaccard index is used. All ratios are null when nothing matched.
+/// </summary>
+/// <param name="MatchedPairs">Number of matched (expected, observed) pairs the figures are computed over.</param>
+/// <param name="Precision">Shared operations / operations cited by the observations.</param>
+/// <param name="Recall">Shared operations / operations of the chosen expected evidence sets (1 under the containment rule).</param>
+/// <param name="Jaccard">Mean per-pair Jaccard index of the operation sets.</param>
+/// <param name="ExactMatches">Pairs whose observation cites exactly the expected operations and nothing else.</param>
+/// <param name="SharedOperations">Raw count behind the ratios: operations both cited and expected.</param>
+/// <param name="CitedOperations">Raw count: operations cited by the matched observations.</param>
+/// <param name="ExpectedOperations">Raw count: operations of the chosen expected evidence sets.</param>
+/// <param name="JaccardSum">Sum of the per-pair Jaccard indices (so that records can be aggregated).</param>
+public sealed record LocalizationScore(
+    int MatchedPairs, double? Precision, double? Recall, double? Jaccard, int ExactMatches,
+    long SharedOperations = 0, long CitedOperations = 0, long ExpectedOperations = 0, double JaccardSum = 0)
+{
+    /// <summary>Micro-aggregates localization scores of several runs.</summary>
+    public static LocalizationScore Sum(IEnumerable<LocalizationScore?> scores)
+    {
+        var list = scores.Where(s => s is not null).Select(s => s!).ToList();
+        static double? Div(double a, double b) => b == 0 ? null : a / b;
+        long shared = list.Sum(s => s.SharedOperations), cited = list.Sum(s => s.CitedOperations), expected = list.Sum(s => s.ExpectedOperations);
+        var pairs = list.Sum(s => s.MatchedPairs);
+        var jaccard = list.Sum(s => s.JaccardSum);
+        return new LocalizationScore(pairs, Div(shared, cited), Div(shared, expected), pairs == 0 ? null : jaccard / pairs,
+            list.Sum(s => s.ExactMatches), shared, cited, expected, jaccard);
+    }
+}
 
 /// <summary>Detection score. Undefined ratios are null — never zero.</summary>
 public sealed record DetectionScore(int Tp, int Fp, int Fn, double? Precision, double? Recall, double? F1)
@@ -43,8 +91,12 @@ public sealed record CoverageScore(int Covered, int Expected, double? Recall, IR
 /// </summary>
 public static class EvidenceScorer
 {
-    /// <summary>The evidence-containment rule.</summary>
-    public static bool Matches(EvidenceItem expected, EvidenceItem observed, bool classAware = false)
+    /// <summary>
+    /// The evidence-containment rule. With <paramref name="exact"/> the
+    /// observation must cite exactly the operations of an expected evidence
+    /// set (the stricter sensitivity variant: no additional operations).
+    /// </summary>
+    public static bool Matches(EvidenceItem expected, EvidenceItem observed, bool classAware = false, bool exact = false)
     {
         if (expected.Kind != observed.Kind)
         {
@@ -56,20 +108,21 @@ public static class EvidenceScorer
             return false;
         }
 
-        return Contains(observed.Left, expected.Left) && Contains(observed.Right, expected.Right) &&
-               Contains(observed.Elements, expected.Elements);
+        return expected.EvidenceSets().Any(set =>
+            Contains(observed.Left, set.Left) && Contains(observed.Right, set.Right) && Contains(observed.Elements, set.Elements) &&
+            (!exact || (Contains(set.Left, observed.Left) && Contains(set.Right, observed.Right))));
     }
 
     /// <summary>One-to-one maximum matching of observations to expected conflicts.</summary>
-    public static DetectionScore Score(IReadOnlyList<EvidenceItem> expected, IReadOnlyList<EvidenceItem> observed, bool classAware = false) =>
-        ScoreWithMatches(expected, observed, classAware).Score;
+    public static DetectionScore Score(IReadOnlyList<EvidenceItem> expected, IReadOnlyList<EvidenceItem> observed, bool classAware = false, bool exact = false) =>
+        ScoreWithMatches(expected, observed, classAware, exact).Score;
 
     /// <summary>As <see cref="Score"/>, also returning which observation was matched to which expected conflict (observed index → expected index).</summary>
     public static (DetectionScore Score, IReadOnlyDictionary<int, int> Matches) ScoreWithMatches(
-        IReadOnlyList<EvidenceItem> expected, IReadOnlyList<EvidenceItem> observed, bool classAware = false)
+        IReadOnlyList<EvidenceItem> expected, IReadOnlyList<EvidenceItem> observed, bool classAware = false, bool exact = false)
     {
         var adjacency = expected.Select(e => Enumerable.Range(0, observed.Count)
-            .Where(j => Matches(e, observed[j], classAware)).ToList()).ToList();
+            .Where(j => Matches(e, observed[j], classAware, exact)).ToList()).ToList();
 
         var matches = new Dictionary<int, int>(); // observed index -> expected index
         bool Augment(int i, HashSet<int> seen)
@@ -113,7 +166,8 @@ public static class EvidenceScorer
         for (var i = 0; i < expected.Count; i++)
         {
             var e = expected[i];
-            if (candidates.Any(c => Contains(c.Left, e.Left) && Contains(c.Right, e.Right) && Contains(c.Elements, e.Elements)))
+            if (candidates.Any(c => e.EvidenceSets().Any(set =>
+                    Contains(c.Left, set.Left) && Contains(c.Right, set.Right) && Contains(c.Elements, set.Elements))))
             {
                 covered++;
             }
@@ -124,6 +178,41 @@ public static class EvidenceScorer
         }
 
         return new CoverageScore(covered, expected.Count, expected.Count == 0 ? null : (double)covered / expected.Count, missed);
+    }
+
+    /// <summary>
+    /// Localization quality of a set of matched pairs (observed index → expected
+    /// index, as returned by <see cref="ScoreWithMatches"/>). Reported next to
+    /// detection so that an arm cannot win by citing everything it was shown.
+    /// </summary>
+    public static LocalizationScore Localization(
+        IReadOnlyList<EvidenceItem> expected, IReadOnlyList<EvidenceItem> observed, IReadOnlyDictionary<int, int> matches)
+    {
+        long shared = 0, cited = 0, required = 0;
+        double jaccard = 0;
+        var exact = 0;
+        foreach (var (observedIndex, expectedIndex) in matches.OrderBy(m => m.Key))
+        {
+            var o = observed[observedIndex].Left.Concat(observed[observedIndex].Right).ToHashSet(StringComparer.Ordinal);
+            var best = expected[expectedIndex].EvidenceSets()
+                .Select(set => set.Left.Concat(set.Right).ToHashSet(StringComparer.Ordinal))
+                .Select(e => (Set: e, Shared: e.Count(o.Contains)))
+                .Select(x => (x.Set, x.Shared, Union: x.Set.Count + o.Count - x.Shared))
+                .OrderByDescending(x => x.Union == 0 ? 1.0 : (double)x.Shared / x.Union)
+                .First();
+            shared += best.Shared;
+            cited += o.Count;
+            required += best.Set.Count;
+            jaccard += best.Union == 0 ? 1.0 : (double)best.Shared / best.Union;
+            if (best.Shared == o.Count && best.Shared == best.Set.Count)
+            {
+                exact++;
+            }
+        }
+
+        static double? Div(double a, double b) => b == 0 ? null : a / b;
+        return new LocalizationScore(matches.Count, Div(shared, cited), Div(shared, required),
+            matches.Count == 0 ? null : jaccard / matches.Count, exact, shared, cited, required, jaccard);
     }
 
     private static bool Contains(IReadOnlyList<string> haystack, IReadOnlyList<string> needles)

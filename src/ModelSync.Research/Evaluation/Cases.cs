@@ -13,6 +13,15 @@ public static class CaseProvenance
     public const string SyntheticControl = "SYNTHETIC_CONTROL";
     /// <summary>Produced by the seeded scaling generator.</summary>
     public const string Generated = "GENERATED_VARIANT";
+    /// <summary>
+    /// Reconstructed from a published source artifact (base model + change
+    /// reports) through a documented, loss-aware adapter. The inputs are the
+    /// source's; the operation history is reconstructed, not recorded.
+    /// </summary>
+    public const string SourceReconstructed = "SOURCE_RECONSTRUCTED";
+
+    /// <summary>True for labels that denote self-authored material.</summary>
+    public static bool IsSynthetic(string provenance) => provenance is SyntheticAnalogue or SyntheticControl or Generated;
 }
 
 /// <summary>
@@ -33,13 +42,53 @@ public sealed record BenchmarkCase(
     IReadOnlyList<string> Requirements,
     IReadOnlyDictionary<string, string> Factors)
 {
-    /// <summary>Content hash of the case input (operations and requirements; ids are deterministic).</summary>
+    /// <summary>
+    /// Legacy content hash (v1): 64 bits over one concatenated list of rendered operations. Kept
+    /// unchanged so that results recorded before <see cref="ContentHashV2"/> stay comparable.
+    /// It does not separate the three histories and does not cover provenance or factors —
+    /// use <see cref="ContentHashV2"/> for identity.
+    /// </summary>
     public string ContentHash => Canonical.ShortHash(new
     {
         Id,
         ops = BaseOperations.Concat(LeftOperations).Concat(RightOperations).Select(o => $"{o.Id:N}|{o}").ToList(),
         Requirements
     }, 16);
+
+    /// <summary>
+    /// Case identity (v2): the full SHA-256 of a canonical, structured serialization — the base,
+    /// left and right histories as three distinct arrays of field-wise operations, the
+    /// requirements, the provenance label and the factors (which, for a source-derived case,
+    /// carry the source revision, the per-file source hashes and the adapter version).
+    /// Title and description are presentation and are not part of the identity; the oracle is
+    /// hashed separately (<see cref="CaseOracle.Hash"/>) because it is not case input.
+    /// </summary>
+    public string ContentHashV2 => Canonical.Sha256(Canonical.Serialize(new
+    {
+        schema = "modelsync-case/2",
+        id = Id,
+        provenance = Provenance,
+        @base = BaseOperations.Select(Describe).ToList(),
+        left = LeftOperations.Select(Describe).ToList(),
+        right = RightOperations.Select(Describe).ToList(),
+        requirements = Requirements,
+        factors = Factors.OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => new[] { f.Key, f.Value }).ToList()
+    }));
+
+    /// <summary>Field-wise, order-stable rendering of one operation (no workspace, no timestamp).</summary>
+    private static object Describe(Operation o) => new
+    {
+        id = o.Id.ToString("N"),
+        type = o.Type.ToString(),
+        element = o.ElementId,
+        elementType = o.ElementTypeId,
+        property = o.PropertyName,
+        valueKind = o.Value?.Kind.ToString(),
+        value = o.Value?.Content,
+        item = o.ItemId,
+        after = o.AfterItemId,
+        mapKey = o.MapKey
+    };
 }
 
 /// <summary>An expected conflict instance with the evidence a detection must cite.</summary>
@@ -51,7 +100,17 @@ public sealed record OracleConflict(
     IReadOnlyList<string> Right,
     IReadOnlyList<string> Elements)
 {
-    public EvidenceItem ToEvidence() => new(Kind, Type, Left, Right, Elements, Id);
+    /// <summary>Further sufficient evidence sets for the same conflict (see <see cref="EvidenceItem.Alternatives"/>).</summary>
+    public IReadOnlyList<EvidenceAlternative> Alternatives { get; init; } = Array.Empty<EvidenceAlternative>();
+
+    /// <summary>
+    /// Where the expectation comes from: <c>PUBLISHED_FAMILY</c> (the scenario family the source
+    /// was published for), <c>ARTIFACT_OBSERVED</c> (visible in the source artifact but not
+    /// labelled by its authors) or <c>AUTHORED</c> (self-authored case).
+    /// </summary>
+    public string Origin { get; init; } = "AUTHORED";
+
+    public EvidenceItem ToEvidence() => new(Kind, Type, Left, Right, Elements, Id) { Alternatives = Alternatives };
 }
 
 /// <summary>
@@ -82,7 +141,19 @@ public sealed record CaseOracle(
     IReadOnlyList<AllowedOutcome> AllowedOutcomes,
     IReadOnlyList<OracleAssertion> Preserve,
     IReadOnlyList<OracleAssertion> SemanticConstraints,
-    int ExpectedMandatoryGroups);
+    int ExpectedMandatoryGroups)
+{
+    /// <summary>Full SHA-256 of the oracle. Recorded with every run; never part of the case hash.</summary>
+    public string Hash => Canonical.Sha256(Canonical.Serialize(new
+    {
+        schema = "modelsync-oracle/1",
+        conflicts = Conflicts,
+        outcomes = AllowedOutcomes,
+        preserve = Preserve,
+        constraints = SemanticConstraints,
+        mandatory = ExpectedMandatoryGroups
+    }));
+}
 
 /// <summary>A case together with its oracle. Pipelines receive <see cref="Case"/> only.</summary>
 public sealed record CaseDefinition(BenchmarkCase Case, CaseOracle Oracle);
@@ -127,6 +198,10 @@ public sealed class ModelWriter
 
     public string Set(string id, string property, string value) =>
         Emit(OperationType.SetProperty, id, o => o with { PropertyName = property, Value = PropertyValue.String(value) });
+
+    /// <summary>Clears a single-valued property.</summary>
+    public string Unset(string id, string property) =>
+        Emit(OperationType.UnsetProperty, id, o => o with { PropertyName = property });
 
     public string SetRef(string id, string property, string target) =>
         Emit(OperationType.SetProperty, id, o => o with { PropertyName = property, Value = PropertyValue.Reference(target) });
@@ -239,6 +314,24 @@ public sealed class CaseBuilder
     {
         _conflicts.Add(new OracleConflict(id, kind, type, left.ToList(), right.ToList(), elements.ToList()));
         _outcomes.Add(new AllowedOutcome(id, (allowedSides ?? new[] { "LEFT", "RIGHT" }).ToList(), verifiable, note));
+        return this;
+    }
+
+    /// <summary>Declares a further sufficient evidence set for the most recently expected conflict.</summary>
+    public CaseBuilder OrEvidence(IEnumerable<string> left, IEnumerable<string> right, IEnumerable<string> elements)
+    {
+        var last = _conflicts[^1];
+        _conflicts[^1] = last with
+        {
+            Alternatives = last.Alternatives.Append(new EvidenceAlternative(left.ToList(), right.ToList(), elements.ToList())).ToList()
+        };
+        return this;
+    }
+
+    /// <summary>Sets the origin label of the most recently expected conflict.</summary>
+    public CaseBuilder Origin(string origin)
+    {
+        _conflicts[^1] = _conflicts[^1] with { Origin = origin };
         return this;
     }
 

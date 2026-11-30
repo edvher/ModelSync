@@ -104,11 +104,78 @@ public interface ILlmProvider
     /// <summary>The pinned model identifier, or null for mock providers.</summary>
     string? Model { get; }
 
+    /// <summary>The reasoning effort requests are sent with, when the provider has such a setting; recorded with every run.</summary>
+    string? Effort => null;
+
     Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Hard limits for one scenario run (spec §4.4). Checked before every call.</summary>
 public sealed record LlmBudget(int MaxCalls = 100, int MaxTotalTokens = 500_000);
+
+/// <summary>
+/// A budget shared by every run of one experiment. The per-run
+/// <see cref="LlmBudget"/> bounds a single scenario; this one bounds the
+/// whole study, across arms, repetitions and resumed sessions. It is checked
+/// before every call, after the per-run budget; a call it refuses is recorded
+/// as BUDGET_EXHAUSTED and never sent.
+/// </summary>
+public sealed class SharedBudget
+{
+    private readonly object _gate = new();
+
+    public SharedBudget(LlmBudget limits) => Limits = limits;
+
+    public LlmBudget Limits { get; }
+    public int Calls { get; private set; }
+    public long Tokens { get; private set; }
+
+    /// <summary>True when no further call can be admitted.</summary>
+    public bool Exhausted
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return Calls >= Limits.MaxCalls || Tokens >= Limits.MaxTotalTokens;
+            }
+        }
+    }
+
+    /// <summary>Admits a call of the estimated size, or refuses it without changing anything.</summary>
+    public bool TryAdmit(int estimatedInputTokens)
+    {
+        lock (_gate)
+        {
+            if (Calls >= Limits.MaxCalls || Tokens + estimatedInputTokens > Limits.MaxTotalTokens)
+            {
+                return false;
+            }
+
+            Calls++;
+            return true;
+        }
+    }
+
+    /// <summary>Books the tokens of an admitted call (provider-reported where known, else the estimate).</summary>
+    public void Book(long tokens)
+    {
+        lock (_gate)
+        {
+            Tokens += tokens;
+        }
+    }
+
+    /// <summary>Carries usage over from an earlier session of the same experiment (resume).</summary>
+    public void CarryOver(int calls, long tokens)
+    {
+        lock (_gate)
+        {
+            Calls += calls;
+            Tokens += tokens;
+        }
+    }
+}
 
 /// <summary>One line of <c>calls.jsonl</c>: everything about a single provider call, secrets excluded.</summary>
 public sealed record CallRecord(
@@ -143,12 +210,17 @@ public sealed class CallLedger
     private readonly ILlmProvider _provider;
     private readonly LlmBudget _budget;
     private readonly List<CallRecord> _calls = new();
+    private readonly SharedBudget? _shared;
     private int _budgetTokens;
 
-    public CallLedger(ILlmProvider provider, LlmBudget? budget = null)
+    /// <param name="provider">The provider calls go to.</param>
+    /// <param name="budget">Per-run limits.</param>
+    /// <param name="shared">Optional experiment-wide limits, shared with other runs.</param>
+    public CallLedger(ILlmProvider provider, LlmBudget? budget = null, SharedBudget? shared = null)
     {
         _provider = provider;
         _budget = budget ?? new LlmBudget();
+        _shared = shared;
     }
 
     public ILlmProvider Provider => _provider;
@@ -175,6 +247,11 @@ public sealed class CallLedger
             response = LlmResponse.Fail(LlmErrors.BudgetExhausted,
                 $"Budget exhausted (calls {_calls.Count}/{_budget.MaxCalls}, tokens {_budgetTokens}/{_budget.MaxTotalTokens}).");
         }
+        else if (_shared is not null && !_shared.TryAdmit(estimate))
+        {
+            response = LlmResponse.Fail(LlmErrors.BudgetExhausted,
+                $"Experiment budget exhausted (calls {_shared.Calls}/{_shared.Limits.MaxCalls}, tokens {_shared.Tokens}/{_shared.Limits.MaxTotalTokens}).");
+        }
         else
         {
             var watch = Stopwatch.StartNew();
@@ -191,7 +268,9 @@ public sealed class CallLedger
                 response = LlmResponse.Fail(LlmErrors.Timeout, ex.Message, _provider.Model, watch.ElapsedMilliseconds);
             }
 
-            _budgetTokens += (response.Usage.InputTokens ?? estimate) + (response.Usage.OutputTokens ?? 0);
+            var tokens = (response.Usage.InputTokens ?? estimate) + (response.Usage.OutputTokens ?? 0);
+            _budgetTokens += tokens;
+            _shared?.Book(tokens);
         }
 
         _calls.Add(new CallRecord(
@@ -436,6 +515,7 @@ public sealed class RecordingProvider : ILlmProvider
 
     public string Mode => _inner.Mode;
     public string? Model => _inner.Model;
+    public string? Effort => _inner.Effort;
 
     public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
     {

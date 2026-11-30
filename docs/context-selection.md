@@ -197,9 +197,32 @@ semantic candidate generator, and the cases are built to show where it stops:
 | `net-zero-history` | A create-then-delete history: a candidate for operation arms, invisible to state arms. |
 | `neg-hub-only` | Two additions joined only through the package: correctly not a candidate — unless hub exclusion is switched off. |
 
+| `hist-detour` (vs `hist-direct`) | The same end states reached by a detour: both scoped arms cover the conflict; the operation arm selects more evidence and elements for the detour. |
+| `hist-reference-roundtrip` | A reference redirected and restored: a candidate for operation arms for a conflict that does not exist; no candidate for state arms. |
+| `orig-ov2` (original case) | The association-class branch's new class is connected to nothing but the package after the documented conversion loss: its conflict is missed by both scoped arms at every cap. |
+| `orig-ov1-ov3-ov4-v2-*` (original cases) | The published model is small and dense: radius 1 yields one component with almost everything, which exceeds the default scoped cap (`CONTEXT_LIMIT`, run blocked). With a 32k cap the runs complete. |
+
 Larger radii and disabled hub rules raise coverage and cost together; the
 benchmark reports both. A missed candidate is a false negative in the
 end-to-end score and stays in every denominator.
+
+### What the histories add — as measured so far
+
+Three comparisons now exist between the operation-based scoped arm and the
+state-based scoped arm: the synthetic set, the history controls and the ten
+original cases. In none of them does the operation-based arm cover a conflict
+the state-based arm misses. What a history does add is evidence for edits
+that left no trace in the end state — a wider scope on a detour, and
+candidates (hence potential false positives) for round trips. That is the
+honest state of the evidence: the contribution that the data supports is the
+native, operation-based integration and the bounded context, not a detection
+advantage of histories over state differences.
+
+The containment vocabulary of `SelectionPolicy` is: `ownedElements`,
+`ownedAttributes`, `ownedOperations`, `ownedLiterals`, `ownedEnds`,
+`ownedGeneralizations` (the last one added for the original cases, whose
+generalizations are elements of their own). It is part of the configuration
+hash.
 
 ## Acceptance tests (specification §12, "New context module")
 

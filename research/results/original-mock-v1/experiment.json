@@ -1,0 +1,8 @@
+{
+  "experimentId": "original-mock-v1",
+  "definitionHash": "d5f41cd22df4df5eabafb878b087f68f",
+  "casesHash": "899ea4e67045718abd302da08ed60c52",
+  "providerMode": "mock",
+  "model": null,
+  "codeCommit": "f68cadfe176e8111e42ad23e66f08a7544ea4be6"
+}

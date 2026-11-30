@@ -68,3 +68,6 @@ research/results/**/calls.jsonl
 research/results/**/*.csv
 __pycache__/
 .env
+
+# Agent worktrees (local tooling state)
+.claude/worktrees/

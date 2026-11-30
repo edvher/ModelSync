@@ -177,16 +177,183 @@ Radius ablation on the 20 hand-written cases (operation-guided): coverage
 20/23 at radius 0, 21/23 at radius 1, 22/23 at radius 2 — the remaining miss
 is the disconnected alias, which no radius reaches.
 
+## Additions of the repository-audit phase
+
+The six arms, their prompts and the continuity metrics above are unchanged;
+`research/results/offline-mock-v1/` is untouched. A re-run of the same 350
+runs with the current code (`offline-mock-v2`) reproduces every figure of the
+table above. What was added:
+
+### Case sets and provenance
+
+| Selector | Cases | Provenance | Needs |
+|---|---|---|---|
+| `all` | 20 hand-written + 30 generated | `SYNTHETIC_ANALOGUE`, `SYNTHETIC_CONTROL`, `GENERATED_VARIANT` | – |
+| `history` | 3 history controls | `SYNTHETIC_CONTROL` | – |
+| `original`, `original-isolated`, `original-combined` | the 10 / 6 / 4 published cases | `SOURCE_RECONSTRUCTED` | local checkout, see [original-cases.md](original-cases.md) |
+
+Source-reconstructed and synthetic cases are never put into one experiment:
+the runner refuses the mix, and every summary names the provenances behind
+its numbers. A case that cannot be imported is reported as failed; it is not
+replaced by its synthetic analogue.
+
+### Scoring
+
+The containment rule and the one-to-one maximum matching are kept as the
+continuity metric. Added, and reported next to it:
+
+- **Alternative evidence sets.** An expected conflict may declare further
+  sufficient evidence sets; a finding that contains any one of them is
+  credited, once. They are part of the oracle hash and are frozen before a
+  model is run.
+- **Exact-evidence matching** (`detectionLlmExact`, `detectionCombinedExact`):
+  the stricter sensitivity variant — a finding must cite exactly an expected
+  evidence set, nothing more.
+- **Localization** of matched findings (`localizationLlm`,
+  `localizationCombined`): operation precision, recall and Jaccard index,
+  micro-averaged from raw counts, and the number of exact matches. Undefined
+  when nothing matched.
+- **Separate sources.** `detectionLlm` is computed from analyst findings
+  alone, `detectionNative` from the native detector alone, `detectionCombined`
+  from both. A native detection is never an analyst success. Native conflicts
+  are counted as mandatory, automatic and pseudo.
+- **Semantic-only recall** (`semanticRecalledLlm` / `semanticRecalledCombined`
+  over `semanticExpected`).
+- **Three coverage figures.** `coverageAttempted`: evidence inside any
+  selected candidate; `coverage`: inside a task whose context fitted;
+  `coverageServed`: inside a task the analyst actually answered. A conflict
+  that was selected but never served is an end-to-end false negative.
+- **Origin of an expectation**: `PUBLISHED_FAMILY`, `ARTIFACT_OBSERVED` or
+  `AUTHORED`; artifact-observed expectations are counted separately.
+- **Structural checks** of the merged model (host side, report-only, a stated
+  subset; see [modelsync-integration.md](modelsync-integration.md)):
+  violations the base already had are kept apart from those a merge
+  introduced.
+
+With the mock analyst, which cites everything it is shown, the exact variant
+and the localization figures are low by construction (for example 1 exact
+match in 37 for `operations-full` on the synthetic set, operation precision
+8 %). That is the point of having them: an arm cannot look good by being
+broad.
+
+### Identities
+
+Every run record carries: the legacy case hash (unchanged, so earlier results
+stay comparable), `caseHashV2` — the full SHA-256 of a structured
+serialization with base, left and right histories as three distinct arrays,
+requirements, provenance and factors (for original cases the factors hold
+source revision, per-file source hashes and adapter version) —, the separate
+`oracleHash`, the configuration hash, the code commit, seed, repetition,
+execution index, requested model and the model identifiers the provider
+returned (`modelIdentityConfirmed` is null when nothing was returned and
+false on a mismatch). The manifest lists both hashes per case and the
+contract hashes of prompts and schemas. Note: the configuration hash now
+also covers the containment vocabulary, so it differs from the one recorded
+in `offline-mock-v1`.
+
+### Budgets and durable sessions
+
+- `--max-calls` / `--max-tokens` bound **one scenario run**.
+- `--experiment-max-calls` / `--experiment-max-tokens` bound **the whole
+  experiment**, across cases, arms, repetitions and resumed sessions. A call
+  the experiment budget refuses is recorded and never sent; a run that would
+  start after the budget is spent is recorded as `NOT_RUN_BUDGET` and stays
+  in the denominator.
+- `benchmark plan` computes, without any provider call, the candidates, ready
+  tasks, context-limit tasks and call and token bounds of an experiment, and
+  says whether they fit the budgets.
+- `benchmark run` writes an append-only session: `experiment.json` (identity:
+  definition hash, case-set hash, provider mode, model), `journal.jsonl`
+  (started / finished / interrupted), `runs.jsonl`, `calls.jsonl`. An existing
+  session is never overwritten. `--resume` continues it if and only if the
+  identity matches; finished runs are taken over, interrupted and
+  not-run-for-budget runs are executed again, and their earlier records
+  remain in the file. Reports take the last record per run id.
+- Execution status per run: `COMPLETE`, `BLOCKED`, `FAILED`,
+  `NOT_RUN_BUDGET`, `INTERRUPTED`. The CLI exits non-zero unless every planned
+  run was recorded and merged.
+
+Not implemented: cache-token accounting beyond what the provider record
+already holds, cost estimation from pricing, and concurrency (runs are
+sequential).
+
+### Result sets of this phase
+
+All with the mock provider (flag every candidate, prefer LEFT), seed 42,
+radius 1, one repetition, seven arms including the native baseline.
+
+| Directory | Command (after `benchmark run`) | Runs | Outcome | Exit |
+|---|---|---|---|---|
+| `research/results/offline-mock-v2` | `--cases all` | 350 | 350 merged and converged; all figures equal `offline-mock-v1` | 0 |
+| `research/results/original-mock-v1` | `--cases original` | 70 | 65 complete, 5 `BLOCKED` by `CONTEXT_LIMIT` | 1 |
+| `research/results/original-mock-v1-cap32k` | `--cases original --scoped-token-cap 32768` | 70 | 70 merged and converged | 0 |
+| `research/results/history-mock-v1` | `--cases history` | 21 | 21 merged and converged | 0 |
+| `research/results/reference-original-v1` | `original reference --out …` | – | 20 prompts built, 16 published responses parsed; arm `NOT_RUN` | 0 |
+
+Original cases, candidate coverage of 19 expected conflicts (18 published
+family + 1 artifact-observed):
+
+| Arm | Default cap (8,192): complete / blocked | covered | Cap 32,768: complete | covered | Est. input tokens (32k) | vs operations-full |
+|---|---|---|---|---|---|---|
+| operations-full | 10 / 0 | 19 | 10 | 19 | 118 064 | – |
+| state-full | 10 / 0 | 19 | 10 | 19 | 119 327 | −1.1 % |
+| changed-only | 10 / 0 | 19 | 10 | 19 | 83 138 | 29.6 % |
+| operation-guided | 8 / 2 | 10 | 10 | 18 | 92 815 | 21.4 % |
+| state-scoped | 7 / 3 | 8 | 10 | 18 | 91 046 | 22.9 % |
+| static-only | 10 / 0 | 6 | 10 | 6 | 32 013 | 72.9 % |
+
+Reading: see the findings in [original-cases.md](original-cases.md). In
+short — the scoped arms need a larger cap than the default on the combined
+cases; with it they miss one conflict whose evidence the conversion could not
+connect; the state-based scoped arm does as well as the operation-based one;
+and the saving on a 31-node model is about a fifth. The "recall" and
+"precision" columns of the summaries remain properties of the mock.
+
+History controls (`history-mock-v1`): on a matched pair with identical
+branch-end states and different histories both scoped arms cover the
+conflict; the operation-based arm selects more evidence for the history with
+a detour. On a reference that one branch redirects and restores, the
+operation-based arms build a candidate for a conflict that does not exist
+(one false positive each with this mock, and — because the mock decider acts
+on it — one of two independent effects lost), while the state-based arms
+build none. These cases contain no situation in which a history reveals a
+final-state conflict that state differences miss, and none was found.
+
+Structural checks on the synthetic set: the native fixed policy and
+`static-only` leave orphaned or doubly-owned elements in 16 of 50 runs each;
+`state-scoped` leaves 66 orphaned elements over 24 runs (its compensation
+detaches an added element without deleting it, which the `ELEMENT_ALIVE`
+preservation assertion counts as preserved); the other arms introduce none.
+
 ## Before a real experiment
 
-Frozen in advance, per the kit's protocol:
+Frozen in advance, per the kit's protocol. Status after this phase:
 
-1. Acquire and pin the upstream cases, lexicon and prompts
-   (`research/sources.lock.json`); import them with verified branch end states;
-   label reconstructed histories as reconstructed.
-2. Replace the placeholder lexicon.
-3. Pilot on the six isolated cases with an explicit budget; check that the
-   provider accepts the response schemas; inspect real token usage.
+1. ~~Acquire and pin the upstream cases, lexicon and prompts~~ — done for the
+   MODELS 2025 source (hash-verified, licence: none found); branch end states
+   are not published, so the import is verified by round trip and by the
+   reports' own old values, and labelled reconstructed.
+2. Replace the placeholder lexicon — **open**. The six controlled arms still
+   use the placeholder; the published lexicon is read only by
+   `reference-original`. Using it in the controlled arms means embedding or
+   loading text from a source without a licence: an owner decision.
+3. Pilot — **prepared, not run**: `research/experiments/pilot/`. Six isolated
+   original cases and the ten synthetic controls, as two experiments, each
+   with a per-run and an experiment budget. Purpose: check that the provider
+   accepts the response schemas, inspect evidence mapping and real token
+   usage. It needs the owner's approval of model and budget.
 4. Freeze case list, arms, model, prompt/lexicon hashes, seeds, radius, hub
-   rule, budgets and matching rules; then run and report every run, failures
-   included, with mock, recorded and live results kept apart.
+   rule, caps, budgets, matching rules and alternative evidence sets; then run
+   and report every run, failures included, with mock, recorded and live
+   results kept apart.
+
+Planned comparisons (unchanged): `operation-guided` vs `operations-full`
+(selection effect), `operation-guided` vs `state-scoped` (history effect),
+`operations-full` vs `state-full` (representation effect); `static-only` and
+`changed-only` as ablations; `reference-original` reported separately as an
+external-method comparison with a different prompt and representation.
+Pair by case and repetition; report totals and medians over all calls
+including retries and decisions, detection-stage and resolution-stage tokens
+separately, context-limit runs explicitly, and scenario-level bootstrap
+intervals. With ten source cases the study is descriptive; a non-inferiority
+margin for recall has to be declared before the final run, not after.

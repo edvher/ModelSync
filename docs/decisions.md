@@ -120,6 +120,81 @@ adds no dependency, and the server uses the mock provider only. The merge
 workbench lets a person take the analyst's place; their choices pass through
 the same gate and transaction (`Reconciler.GateExternalDecision`).
 
+## D15 — Original cases are reconstructed, and say so
+
+The published cases consist of a base model and two change reports that
+state net effects. There is no edit history and no branch-end model. The
+adapter therefore *reconstructs* a native history per branch and labels the
+case `SOURCE_RECONSTRUCTED` — not "recorded", and not synthetic. The order of
+operations within a branch is the adapter's (a fixed phase order), which is
+stated wherever the cases are described. Rejected: importing the reports as
+state snapshots only (the study is about operation histories on a native
+engine), and presenting the reconstructed order as the authors' history.
+
+## D16 — Nothing from a source without a licence is committed
+
+The source repository has no licence file. Hashes, counts and the adapter's
+findings are committed; model files, change reports, the lexicon, the
+notebook's instructions and the published responses are not. The
+`reference-original` arm reads its instructions from the pinned notebook at
+run time for the same reason. A consequence: the golden tests on the ten
+cases need a local checkout and are reported as *skipped* without one; the
+adapter itself is tested on self-authored inputs in the same two formats.
+
+## D17 — Unresolved beats approximated
+
+A change-report record that cannot be attributed by GUID is reported as
+unresolved and makes the conversion `PARTIAL`; model information outside the
+projection is reported as loss (`CONVERTED_WITH_LOSS`); a contradiction
+between a report's old value and the base model is reported. None of these
+occurs silently, and none is repaired. The association-class encoding of the
+OV2 case is the one place where this costs something measurable (a conflict
+the scoped arms cannot reach); it is reported rather than patched with a
+name-based join.
+
+## D18 — An oracle entry the publication does not have
+
+OV2's change reports contain a delete/modify on an association that the
+paper's taxonomy does not list. Leaving it out would make the native
+detector's correct report a false positive; adding it silently would inflate
+the expected set. It is in the oracle with origin `ARTIFACT_OBSERVED`, counted
+separately everywhere.
+
+## D19 — Scoring is extended, not replaced
+
+The containment rule credits broad findings. Rather than change it (and lose
+comparability with earlier results and with the kit's reference scorer), the
+exact-evidence variant, localization figures, alternative evidence sets,
+semantic-only recall and three coverage figures are reported next to it.
+
+## D20 — A second, structured case hash next to the first
+
+`ContentHash` (64 bits over one concatenated list) is kept unchanged so the
+archived results stay comparable — a test pins it against the archived
+manifest. `ContentHashV2` (SHA-256 over three distinct arrays, requirements,
+provenance, factors) is the identity. The oracle has its own hash and is
+never part of a case hash.
+
+## D21 — Results are append-only
+
+A run directory is a session with an identity. It is never overwritten;
+`--resume` continues it only if definition, case set, provider mode and
+model are the same. This changes the CLI's earlier behaviour (re-running into
+an existing directory used to replace its files) on purpose.
+
+## D22 — The structural validator reports; it does not gate
+
+Type, multiplicity and containment checks live outside the core and are
+computed for every merged run. They do not block a merge: the checked subset
+is not complete enough to be a correctness criterion, and gating would change
+what the arms are compared on. The finding it produced on its first run —
+orphans left by the native fixed policy and by state-scoped compensation —
+is reported as a result.
+
+## D23 — Synthetic and source-derived cases never share an experiment
+
+Enforced in the runner, not left to convention.
+
 ## Deviations from the specification
 
 | Specification | Here | Why |
@@ -129,6 +204,9 @@ the same gate and transaction (`Reconciler.GateExternalDecision`).
 | fixture directories under `benchmarks/cases/` | cases in code, exported on demand | D12 |
 | `temperature: 0`, seed | not sent | rejected by current models (D11) |
 | context subdivision / expansion / agent tools | not implemented; over-budget is `CONTEXT_LIMIT` | scope; reported, not silently truncated |
-| original cases, lexicon, prompts for arm R0 | not available | upstream sources not acquired |
-| Ecore/ModelSet coverage, Arachne case studies | not implemented | supplementary; main pipeline prioritized as the kit advises |
+| published lexicon in the controlled arms | placeholder lexicon; the published one only in `reference-original` | no licence on the source (D16) — owner decision |
+| `operation-guided-global`, `operation-guided-adaptive`, overflow subdivision (delta §5) | not implemented | P1/optional; P0 and original-case fidelity came first. The OV2 miss and the context-limit runs are the evidence that motivates them |
+| genuine incremental footprints (delta §8) | not implemented | P2; the claim is restricted to the incremental join |
+| Arachne case studies (delta §7) | not acquired, not run | supplementary; no revision pinned |
+| cost estimation from pricing, concurrency, cache-token accounting (delta §3.4) | not implemented | runs are sequential; usage fields the provider returns are recorded as they are |
 | `--seed-demo` seeded the small component scenario | now seeds the research scenario; `--seed-components` keeps the old one | the frontend's research pages need a merge with semantic candidates |

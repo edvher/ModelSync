@@ -5,9 +5,11 @@ using ModelSync.Research.Analysis;
 using ModelSync.Research.Context;
 using ModelSync.Research.Evaluation;
 using ModelSync.Research.Live;
+using ModelSync.Research.Original;
 using ModelSync.Research.Pipeline;
 using ModelSync.Research.Resolution;
 using ModelSync.Research.Selection;
+using ModelSync.Research.Sources;
 
 // modelsync-research — the scriptable entry point of the research extension.
 //
@@ -23,7 +25,7 @@ internal static class Cli
         modelsync-research <command> [options]
 
         Cases and inspection (offline)
-          cases                                   List the built-in synthetic cases
+          cases [--source DIR]                    List the built-in synthetic cases and, with a checkout, the original ones
           inspect <case> [--show-operations]      Show a case's histories and native conflicts
           detect <case>                           Native syntactic conflicts of a case
           context <case> [--method M] [--radius N] [--payload]
@@ -32,21 +34,42 @@ internal static class Cli
                          [--decider left|right|abstain] [--no-publish]
                                                   Run the whole pipeline on one case
 
+        Original MODELS 2025 cases (offline; need --source DIR or MODELSYNC_ORIGINAL_CASES)
+          original verify [--verbose]             Import all ten published cases; show edits, exclusions, losses, round trip
+          original manifest [--out DIR]           Write manifest.json and conversion-report.md (hashes and findings, no source content)
+          original reference [--out DIR] [--dump DIR]
+                                                  reference-original arm: published prompt sizes and published responses (NOT_RUN: no call)
+
         Benchmark
-          benchmark run [--out DIR] [--experiment ID] [--cases all|isolated|combined|controls|generated]
+          benchmark plan  [same options as run] [--out DIR]
+                                                  Dry run: what the experiment would send at most. No provider is called.
+          benchmark run [--out DIR] [--experiment ID] [--resume]
+                        [--cases all|library|isolated|combined|controls|generated|history
+                                |original|original-isolated|original-combined|id,id,..]
                         [--methods a,b,..] [--repetitions N] [--seed N] [--radius N] [--static-hints]
+                        [--scoped-token-cap N] [--full-token-cap N]
                         [--analyst ..] [--decider ..] [--skip-semantic-on-error]
                         [--provider mock|recorded|live] [--recording FILE] [--record FILE]
-                        [--model ID] [--effort LEVEL] [--max-calls N] [--max-tokens N] [--live]
-          benchmark report <DIR>                  Rebuild and print the summary from runs.jsonl
+                        [--model ID] [--effort LEVEL] [--live]
+                        [--max-calls N] [--max-tokens N]                        budget of one scenario run
+                        [--experiment-max-calls N] [--experiment-max-tokens N]  budget of the whole experiment
+          benchmark report <DIR>                  Rebuild and print the summary from runs.jsonl (last record per run)
+          benchmark table <DIR> [<DIR> ..]        Paper table (Markdown) per experiment, case group and arm, from run records
           benchmark export-cases --out DIR [--cases ..] [--seed N]
                                                   Write cases in the fixture layout (oracle kept separate)
 
+          A run writes an append-only session (experiment.json, journal.jsonl, runs.jsonl, calls.jsonl).
+          An existing session is never overwritten: continue it with --resume or choose another --out.
+          Synthetic and original cases cannot be mixed in one experiment.
+
         Contract checks
           smoke [--kit DIR]                       Selector parity with the research kit's smoke results
-          sources verify [--manifest FILE]        Check the source lock (which upstream artifacts are pinned)
+          sources verify [--manifest FILE] [--source DIR] [--modelset DIR] [--arachne DIR]
+                                                  Recompute SHA-256 of local upstream copies against the source lock
+          sources pin --id SOURCE [--source DIR]  Rewrite a source's pinned file hashes from an inspected local copy
 
         Methods: state-full, operations-full, state-scoped, static-only, changed-only, operation-guided
+        Live calls need --provider live --live, both per-run budget options, and the owner's approval of the budget.
         """;
 
     public static async Task<int> RunAsync(string[] args)
@@ -62,7 +85,7 @@ internal static class Cli
             var options = new Args(args);
             return options.Positional(0) switch
             {
-                "cases" => Cases(),
+                "cases" => Cases(options),
                 "inspect" => Inspect(options),
                 "detect" => Detect(options),
                 "context" => Context(options),
@@ -70,12 +93,16 @@ internal static class Cli
                 "benchmark" => options.Positional(1) switch
                 {
                     "run" => await BenchmarkRun(options),
+                    "plan" => BenchmarkPlan(options),
                     "report" => BenchmarkReport(options),
+                    "table" => BenchmarkTable(options),
                     "export-cases" => ExportCases(options),
-                    _ => Fail("benchmark needs: run | report | export-cases")
+                    _ => Fail("benchmark needs: run | plan | report | table | export-cases")
                 },
+                "original" => OriginalCommand.Run(options),
                 "smoke" => Smoke(options),
                 "sources" when options.Positional(1) == "verify" => SourcesVerify(options),
+                "sources" when options.Positional(1) == "pin" => SourcesPin(options),
                 _ => Fail($"Unknown command '{args[0]}'.")
             };
         }
@@ -94,7 +121,7 @@ internal static class Cli
 
     // ------------------------------------------------------------------ cases
 
-    private static int Cases()
+    private static int Cases(Args options)
     {
         Console.WriteLine($"{"id",-28} {"family",-15} {"provenance",-20} title");
         foreach (var definition in SyntheticCaseLibrary.All())
@@ -104,13 +131,53 @@ internal static class Cli
         }
 
         Console.WriteLine();
-        Console.WriteLine("All cases are self-authored and synthetic. They are not the published MODELS 2025 artifacts.");
+        Console.WriteLine("The cases above are self-authored and synthetic. They are not the published MODELS 2025 artifacts.");
+        if (OriginalSource.Locate(options.Value("source")) is { } source)
+        {
+            Console.WriteLine();
+            foreach (var import in OriginalCaseLibrary.ImportAll(source))
+            {
+                Console.WriteLine($"{import.Id,-28} {string.Join("+", import.Families),-15} {CaseProvenance.SourceReconstructed,-20} {import.SourcePath}  [{import.Status}, oracle {import.OracleStatus}]");
+            }
+
+            Console.WriteLine();
+            Console.WriteLine($"The orig-* cases are reconstructed from the published inputs at {source.Root} (revision {source.Revision ?? "UNKNOWN"}).");
+        }
+        else
+        {
+            Console.WriteLine($"The original cases (orig-*) need a local checkout: --source DIR or {OriginalSource.EnvironmentVariable}.");
+        }
+
         return 0;
+    }
+
+    private static IReadOnlyList<CaseDefinition> OriginalCases(Args options)
+    {
+        var source = OriginalSource.Locate(options.Value("source")) ?? throw new ArgumentException(
+            $"The original cases need a local checkout of {OriginalSource.RepositoryUrl}: pass --source DIR or set {OriginalSource.EnvironmentVariable}.");
+        var imports = OriginalCaseLibrary.ImportAll(source);
+        foreach (var failed in imports.Where(i => i.Definition is null))
+        {
+            // A case that cannot be imported is reported; it is never replaced by a synthetic analogue.
+            Console.Error.WriteLine($"NOT IMPORTED {failed.Id}: {failed.Error}");
+        }
+
+        foreach (var incomplete in imports.Where(i => i.Definition is not null && i.OracleStatus != "AUTHORED"))
+        {
+            Console.Error.WriteLine($"ORACLE {incomplete.Id}: {incomplete.OracleStatus}");
+        }
+
+        return imports.Where(i => i.Definition is not null).Select(i => i.Definition!).ToList();
     }
 
     private static CaseDefinition RequireCase(Args options, int position = 1)
     {
         var id = options.Positional(position) ?? throw new ArgumentException("A case id is required (see 'cases').");
+        if (id.StartsWith("orig-", StringComparison.Ordinal))
+        {
+            return OriginalCases(options).FirstOrDefault(c => c.Case.Id == id) ?? throw new ArgumentException($"Unknown or not importable case '{id}'.");
+        }
+
         return SyntheticCaseLibrary.Find(id) ?? throw new ArgumentException($"Unknown case '{id}'.");
     }
 
@@ -270,8 +337,58 @@ internal static class Cli
                 throw new ArgumentException($"Unknown provider '{providerName}'.");
         }
 
+        var (config, cases) = BuildExperiment(options, providerName);
+        var directory = options.Value("out") ?? Path.Combine("results", config.ExperimentId);
+
+        // Durable session: records are appended as they are produced and never overwritten.
+        var probe = factory();
+        RunStore store;
+        try
+        {
+            store = RunStore.Open(directory, ExperimentIdentity.Of(config, cases, probe.Mode, probe.Model), options.Flag("resume"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
+        if (store.Resumed)
+        {
+            Console.WriteLine($"Resuming session in {directory}: {store.Completed.Count} stored run(s), {store.InterruptedRunIds.Count} interrupted, " +
+                              $"{store.CarriedCalls} call(s) and {store.CarriedTokens} token(s) already used.");
+        }
+
+        using var cancellation = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            cancellation.Cancel();
+        };
+
+        var result = await new BenchmarkRunner(factory).RunExperimentAsync(config, cases, cancellation.Token, store, store.Completed,
+            store.CarriedCalls, store.CarriedTokens);
+        var summary = ReportWriter.Write(directory, result, writeRecords: false);
+        PrintSummary(summary);
+        Console.WriteLine($"\nplanned {result.PlannedRuns} · recorded {result.Runs.Count} · resumed {result.ResumedRuns} · " +
+                          string.Join(" · ", result.Runs.GroupBy(r => r.Execution).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key} {g.Count()}")));
+        Console.WriteLine($"Wrote runs.jsonl, calls.jsonl, journal.jsonl (append-only), experiment.json, metrics.csv, coverage.csv, summary.json, manifest.json to {directory}");
+
+        // Non-zero when any run did not complete its merge: nothing is hidden behind a green exit code.
+        return result.Runs.Count == result.PlannedRuns && result.Runs.All(r => r.Status == "MERGED") ? 0 : 1;
+    }
+
+    private static (ExperimentConfig Config, IReadOnlyList<CaseDefinition> Cases) BuildExperiment(Args options, string providerName)
+    {
         var seed = options.Int("seed", 42);
-        var cases = SelectCases(options.Value("cases") ?? "all", seed);
+        var cases = SelectCases(options, options.Value("cases") ?? "all", seed);
+        var experimentCalls = options.Value("experiment-max-calls");
+        var experimentTokens = options.Value("experiment-max-tokens");
+        if ((experimentCalls is null) != (experimentTokens is null))
+        {
+            throw new ArgumentException("An experiment budget needs both --experiment-max-calls and --experiment-max-tokens.");
+        }
+
         var config = new ExperimentConfig
         {
             ExperimentId = options.Value("experiment") ?? $"offline-{providerName}",
@@ -281,8 +398,17 @@ internal static class Cli
             Seed = seed,
             Options = BuildOptions(options) with
             {
-                Context = new ContextPolicy { IncludeStaticHints = options.Flag("static-hints") }
-            }
+                Context = new ContextPolicy
+                {
+                    IncludeStaticHints = options.Flag("static-hints"),
+                    MaxScopedInputTokens = options.Int("scoped-token-cap", new ContextPolicy().MaxScopedInputTokens),
+                    MaxFullInputTokens = options.Int("full-token-cap", new ContextPolicy().MaxFullInputTokens)
+                }
+            },
+            ExperimentBudget = experimentCalls is null
+                ? null
+                : new LlmBudget(options.Int("experiment-max-calls", 0), options.Int("experiment-max-tokens", 0)),
+            CodeCommit = CodeCommit()
         };
 
         foreach (var method in config.Methods)
@@ -293,21 +419,61 @@ internal static class Cli
             }
         }
 
-        var result = await new BenchmarkRunner(factory).RunExperimentAsync(config, cases);
-        var directory = options.Value("out") ?? Path.Combine("results", config.ExperimentId);
-        var summary = ReportWriter.Write(directory, result);
-        PrintSummary(summary);
-        Console.WriteLine($"\nWrote runs.jsonl, calls.jsonl, metrics.csv, coverage.csv, summary.json, manifest.json to {directory}");
+        return (config, cases);
+    }
 
-        // Non-zero when any run did not complete its merge: nothing is hidden behind a green exit code.
-        return result.Runs.All(r => r.Status == "MERGED") ? 0 : 1;
+    /// <summary>HEAD of the repository the tool is run from, read from .git (no git process).</summary>
+    private static string? CodeCommit()
+    {
+        for (var directory = new DirectoryInfo(Directory.GetCurrentDirectory()); directory is not null; directory = directory.Parent)
+        {
+            if (Directory.Exists(Path.Combine(directory.FullName, ".git")) || File.Exists(Path.Combine(directory.FullName, ".git")))
+            {
+                return OriginalSource.ReadRevision(directory.FullName);
+            }
+        }
+
+        return null;
+    }
+
+    private static int BenchmarkPlan(Args options)
+    {
+        var (config, cases) = BuildExperiment(options, options.Value("provider") ?? ProviderModes.Mock);
+        var plan = ExperimentPlanner.Plan(config, cases);
+        Console.WriteLine($"experiment {plan.ExperimentId} · definition {plan.DefinitionHash} · {plan.Cases} cases · {plan.Methods.Count} arms · {plan.Repetitions} repetition(s)");
+        Console.WriteLine($"planned runs {plan.PlannedRuns} ({plan.RunsWithCalls} with model calls)");
+        Console.WriteLine($"calls   min {plan.MinCalls} · max {plan.MaxCalls}");
+        Console.WriteLine($"tokens  detection input (estimate) {plan.DetectionInputTokens} · upper bound {plan.MaxTokens}");
+        Console.WriteLine($"per-run budget {plan.PerRunBudget.MaxCalls} calls / {plan.PerRunBudget.MaxTotalTokens} tokens" +
+                          (plan.RunsExceedingPerRunBudget.Count == 0 ? " — every run fits" : $" — {plan.RunsExceedingPerRunBudget.Count} run(s) can exceed it"));
+        Console.WriteLine(plan.ExperimentBudget is null
+            ? "experiment budget: none set"
+            : $"experiment budget {plan.ExperimentBudget.MaxCalls} calls / {plan.ExperimentBudget.MaxTotalTokens} tokens — upper bound {(plan.FitsExperimentBudget == true ? "fits" : "DOES NOT FIT")}");
+        Console.WriteLine();
+        Console.WriteLine($"{"method",-17} {"runs",5} {"ready",6} {"ctx-limit",9} {"min calls",9} {"max calls",9} {"detect in",10} {"max call",9} {"max tokens",11}");
+        foreach (var group in plan.Runs.GroupBy(r => r.Method).OrderBy(g => g.Key, StringComparer.Ordinal))
+        {
+            Console.WriteLine($"{group.Key,-17} {group.Count(),5} {group.Sum(r => r.ReadyTasks),6} {group.Sum(r => r.ContextLimitTasks),9} {group.Sum(r => r.MinCalls),9} " +
+                              $"{group.Sum(r => r.MaxCalls),9} {group.Sum(r => r.DetectionInputTokens),10} {group.Max(r => r.MaxCallInputTokens),9} {group.Sum(r => r.MaxTokens),11}");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine(plan.Basis);
+        Console.WriteLine("No provider was called.");
+        if (options.Value("out") is { } directory)
+        {
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(Path.Combine(directory, "plan.json"), JsonSerializer.Serialize(plan, Canonical.JsonIndented));
+            Console.WriteLine($"Wrote plan.json to {directory}");
+        }
+
+        return 0;
     }
 
     private static int BenchmarkReport(Args options)
     {
         var directory = options.Positional(2) ?? throw new ArgumentException("benchmark report needs a results directory.");
-        var runs = File.ReadLines(Path.Combine(directory, "runs.jsonl")).Where(l => l.Length > 0)
-            .Select(l => JsonSerializer.Deserialize<RunRecord>(l, Canonical.Json)!).ToList();
+        var runs = RunStore.ReadEffectiveRuns(Path.Combine(directory, "runs.jsonl"));
         if (runs.Count == 0)
         {
             Console.Error.WriteLine("No run records found.");
@@ -319,10 +485,28 @@ internal static class Cli
         return 0;
     }
 
+    /// <summary>Prints the paper table for one or more result directories (records only; one experiment per directory).</summary>
+    private static int BenchmarkTable(Args options)
+    {
+        var runs = new List<RunRecord>();
+        for (var i = 2; options.Positional(i) is { } directory; i++)
+        {
+            runs.AddRange(RunStore.ReadEffectiveRuns(Path.Combine(directory, "runs.jsonl")));
+        }
+
+        if (runs.Count == 0)
+        {
+            throw new ArgumentException("benchmark table needs at least one results directory with run records.");
+        }
+
+        Console.Write(ReportWriter.PaperTable(runs));
+        return 0;
+    }
+
     private static int ExportCases(Args options)
     {
         var directory = options.Value("out") ?? throw new ArgumentException("export-cases needs --out DIR.");
-        foreach (var definition in SelectCases(options.Value("cases") ?? "all", options.Int("seed", 42)))
+        foreach (var definition in SelectCases(options, options.Value("cases") ?? "all", options.Int("seed", 42)))
         {
             var c = definition.Case;
             var target = Path.Combine(directory, c.Id);
@@ -359,14 +543,21 @@ internal static class Cli
         return 0;
     }
 
-    private static IReadOnlyList<CaseDefinition> SelectCases(string selector, int seed) => selector switch
+    private static IReadOnlyList<CaseDefinition> SelectCases(Args options, string selector, int seed) => selector switch
     {
+        "original" => OriginalCases(options),
+        "original-isolated" => OriginalCases(options).Where(c => c.Case.Family != "COMBINED").ToList(),
+        "original-combined" => OriginalCases(options).Where(c => c.Case.Family == "COMBINED").ToList(),
         "all" => SyntheticCaseLibrary.All().Concat(CaseGenerator.Matrix(seed)).ToList(),
         "library" => SyntheticCaseLibrary.All(),
         "isolated" => SyntheticCaseLibrary.Isolated(),
         "combined" => SyntheticCaseLibrary.Combined(),
         "controls" => SyntheticCaseLibrary.Controls(),
+        "history" => SyntheticCaseLibrary.History(),
         "generated" => CaseGenerator.Matrix(seed),
+        _ when selector.Split(',').All(id => id.Trim().StartsWith("orig-", StringComparison.Ordinal)) =>
+            selector.Split(',').Select(id => OriginalCases(options).FirstOrDefault(c => c.Case.Id == id.Trim())
+                ?? throw new ArgumentException($"Unknown or not importable case '{id}'.")).ToList(),
         _ => selector.Split(',').Select(id => SyntheticCaseLibrary.Find(id.Trim()) ?? throw new ArgumentException($"Unknown case '{id}'.")).ToList()
     };
 
@@ -415,6 +606,28 @@ internal static class Cli
         return mismatches == 0 && rows.Count == reference.Count ? 0 : 1;
     }
 
+    private static IReadOnlyDictionary<string, string> SourceRoots(Args options)
+    {
+        // Explicit roots override the environment variables named in the lock.
+        var roots = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (options.Value("source") is { } original)
+        {
+            roots["eisenberg2025"] = original;
+        }
+
+        if (options.Value("modelset") is { } modelset)
+        {
+            roots["modelset"] = modelset;
+        }
+
+        if (options.Value("arachne") is { } arachne)
+        {
+            roots["olivier2026"] = arachne;
+        }
+
+        return roots;
+    }
+
     private static int SourcesVerify(Args options)
     {
         var path = options.Value("manifest") ?? Path.Combine("research", "sources.lock.json");
@@ -424,19 +637,82 @@ internal static class Cli
             return 1;
         }
 
-        var sources = JsonNode.Parse(File.ReadAllText(path))!["sources"]!.AsArray();
-        var unverified = 0;
-        foreach (var source in sources)
+        SourceLockFile lockFile;
+        try
         {
-            var pinned = source!["revision"] is not null && source["sha256"] is not null && source["license"] is not null;
-            unverified += pinned ? 0 : 1;
-            Console.WriteLine($"{(pinned ? "PINNED    " : "NOT PINNED")}  {source["id"]!.GetValue<string>(),-16} {source["status"]?.GetValue<string>()}");
+            lockFile = SourceLock.Read(path);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or JsonException)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
         }
 
-        Console.WriteLine(unverified == 0
-            ? "All sources are pinned."
-            : $"{unverified} source(s) are not acquired/pinned. Results on the built-in cases are synthetic, not reproductions.");
-        return unverified == 0 ? 0 : 1;
+        var results = SourceLock.Verify(lockFile, SourceRoots(options));
+        foreach (var r in results)
+        {
+            Console.WriteLine($"{r.Status,-16} {r.Id,-14} {(r.Required ? "required" : "optional"),-8} files {r.VerifiedFiles}/{r.PinnedFiles}" +
+                              $" · revision {(r.RevisionMatches is null ? "not checked" : r.RevisionMatches == true ? "matches" : "DIFFERS")}" +
+                              $" · licence {r.License.Status}{(r.License.Identifier is null ? "" : " " + r.License.Identifier)}");
+            foreach (var message in r.Messages)
+            {
+                Console.WriteLine($"    {message}");
+            }
+
+            foreach (var file in r.MissingFiles.Take(5))
+            {
+                Console.WriteLine($"    missing: {file}");
+            }
+
+            if (r.MissingFiles.Count > 5)
+            {
+                Console.WriteLine($"    … and {r.MissingFiles.Count - 5} more missing file(s)");
+            }
+        }
+
+        var failing = results.Where(r => r.Required && !r.Verified).ToList();
+        Console.WriteLine(failing.Count == 0
+            ? "Every required source is hash-verified. Hashes are recomputed from the local files; a licence marked UNKNOWN stays unknown."
+            : $"{failing.Count} required source(s) not verified: {string.Join(", ", failing.Select(r => r.Id))}. Results that depend on them cannot be reproduced from this machine.");
+        return failing.Count == 0 && results.All(r => r.Status != SourceStatus.Mismatch) ? 0 : 1;
+    }
+
+    /// <summary>Rewrites the pinned file list of one source from a local copy the operator has inspected.</summary>
+    private static int SourcesPin(Args options)
+    {
+        var path = options.Value("manifest") ?? Path.Combine("research", "sources.lock.json");
+        var id = options.Value("id") ?? throw new ArgumentException("sources pin needs --id SOURCE.");
+        var lockFile = SourceLock.Read(path);
+        var source = lockFile.Sources.FirstOrDefault(s => s.Id == id) ?? throw new ArgumentException($"Unknown source '{id}'.");
+        var root = SourceRoots(options).GetValueOrDefault(id) ?? (source.LocateEnv is null ? null : Environment.GetEnvironmentVariable(source.LocateEnv))
+            ?? throw new ArgumentException($"No local copy named for '{id}'.");
+
+        IEnumerable<(string, string)> files;
+        if (id == "eisenberg2025")
+        {
+            static string Role(string file) => file is "base.xml" or "diff1.xml" or "diff2.xml" ? "input" : "published-output";
+            files = OriginalCaseLibrary.Published
+                .SelectMany(p => Directory.GetFiles(Path.Combine(root, "evaluation_examples", p.Directory))
+                    .Select(Path.GetFileName).Where(f => f!.EndsWith(".xml", StringComparison.Ordinal) || f.EndsWith(".json", StringComparison.Ordinal))
+                    .Select(f => ($"evaluation_examples/{p.Directory}/{f}", Role(f!))))
+                .Concat(ReferenceOriginal.SourceFiles.Select(f => (f, "reference")));
+        }
+        else
+        {
+            files = source.Files.Select(f => (f.Path, f.Role ?? "archive"));
+        }
+
+        var pinned = SourceLock.Pin(root, files);
+        var revision = source.Kind == "git-checkout" ? OriginalSource.ReadRevision(root) ?? source.Revision : source.Revision;
+        var updated = lockFile with
+        {
+            Sources = lockFile.Sources.Select(s => s.Id == id
+                ? s with { Files = pinned, Revision = revision, RetrievedAt = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd") }
+                : s).ToList()
+        };
+        File.WriteAllText(path, SourceLock.Serialize(updated));
+        Console.WriteLine($"Pinned {pinned.Count} file(s) of '{id}' at revision {revision ?? "UNKNOWN"} in {path}. Review the diff before committing.");
+        return 0;
     }
 
     // ------------------------------------------------------------------ helpers
@@ -472,7 +748,7 @@ internal sealed class Args
 {
     private static readonly HashSet<string> Flags = new(StringComparer.Ordinal)
     {
-        "show-operations", "payload", "no-publish", "static-hints", "skip-semantic-on-error", "live"
+        "show-operations", "payload", "no-publish", "static-hints", "skip-semantic-on-error", "live", "verbose", "resume"
     };
 
     private readonly List<string> _positional = new();

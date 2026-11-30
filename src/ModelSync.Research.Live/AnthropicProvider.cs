@@ -65,6 +65,8 @@ public sealed class AnthropicProvider : ILlmProvider
 
     public string Mode => ProviderModes.Live;
     public string? Model => _options.Model;
+    // Explicit implementation: the SDK has a type of the same name that this class uses below.
+    string? ILlmProvider.Effort => _options.Effort;
 
     public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
     {

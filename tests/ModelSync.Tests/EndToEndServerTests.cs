@@ -161,6 +161,14 @@ public class EndToEndServerTests
             }
         }, cts.Token);
 
+        // A live-only subscription sees what is committed after it is registered. Wait for the
+        // registration instead of racing it (the commit below could otherwise win under load).
+        var hub = (ModelSync.Server.Services.OperationHub)server.Services.GetService(typeof(ModelSync.Server.Services.OperationHub))!;
+        while (hub.SubscriberCount(ModelService.PublicWorkspaceId) == 0)
+        {
+            await Task.Delay(10, cts.Token);
+        }
+
         var element = await alice.CreateElementAsync();
         await alice.SetPropertyAsync(element, "name", PropertyValue.String("published"));
         Assert.True((await alice.CommitAsync()).Success);

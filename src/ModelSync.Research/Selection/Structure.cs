@@ -21,7 +21,7 @@ public sealed record SelectionPolicy
     /// </summary>
     public IReadOnlySet<string> ContainerProperties { get; init; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        "ownedElements", "ownedAttributes", "ownedOperations", "ownedLiterals", "ownedEnds"
+        "ownedElements", "ownedAttributes", "ownedOperations", "ownedLiterals", "ownedEnds", "ownedGeneralizations"
     };
 
     /// <summary>Child-side containment properties: the reference value is the owner of the element carrying the property.</summary>

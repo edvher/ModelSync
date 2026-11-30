@@ -63,6 +63,12 @@ built-in case that composing all-LEFT / all-RIGHT decisions through the new
 path yields the same full state (tombstones included) as the native
 `Update(ChildWins)` / `Update(ParentWins)`.
 
+The repository-audit phase added **nothing to `ModelSync.Core`**. Its two
+touches outside the research projects are a read-only subscriber count on the
+server's `OperationHub` (used by one test to stop racing a live subscription)
+and the default containment vocabulary of the research layer's
+`SelectionPolicy`, which gained `ownedGeneralizations`.
+
 Outside the core: the server's inline dashboard was replaced by the static
 frontend, `--seed-demo` now seeds the research scenario (`--seed-components`
 keeps the previous one), and the server gained the `/api/research/*` endpoints.
@@ -122,28 +128,70 @@ All tests are in `tests/ModelSync.Tests/Research/` and run against the real
 Selection and context acceptance tests (specification §12) are listed in
 [context-selection.md](context-selection.md).
 
+## Source-derived models and host-side validation
+
+Added in the repository-audit phase, all outside the core:
+
+| Concern | Code | Relation to native semantics |
+|---|---|---|
+| Original cases as native histories | `Original/UmlNativeEncoder.cs` | Ordinary operations (create, set, unset, add/remove set item, delete) with source GUIDs as element ids. Applied through checkout / apply / commit / update. No native rule is changed or bypassed; see [original-cases.md](original-cases.md). |
+| Reconstruction check | `Original/OriginalCaseLibrary.cs` | Reads replayed `ModelState`s; compares their projection with the graph-level reconstruction. |
+| Structural validation | `Validation/UmlProfileValidator.cs` | Reads a final `ModelState`; changes nothing and, by default, blocks nothing. |
+| Experiment budget, durable sessions | `Analysis/Llm.cs` (`SharedBudget`), `Evaluation/RunStore.cs` | Around the pipeline; the transaction path is untouched. |
+
+### What the structural validator checks — and what it does not
+
+The core has no schema: it replays totally and enforces neither containment
+nor multiplicity. That is native behaviour and is not changed. The validator
+is a reader for models in the UML class-model profile (the original-case
+encoding and the built-in cases):
+
+| Check | Status |
+|---|---|
+| `containment-single-owner` — at most one owner | evaluated |
+| `containment-acyclic` — no ownership cycle | evaluated |
+| `containment-owner-present` — every element but a root package is owned | evaluated |
+| `reference-endpoints` — references point at existing elements of an admissible kind (a container still listing a soft-deleted child is not counted) | evaluated |
+| `generalization-acyclic` — no classifier is its own ancestor (both encodings) | evaluated |
+| `multiplicity-bounds` — bounds well-formed, lower ≤ upper | evaluated |
+| `members-distinguishable` — features of a classifier have distinct names per kind | evaluated |
+| `association-end-opposites` | **not evaluated** — ends are properties of their association here |
+| `collection-ordering-uniqueness` | **not evaluated** — no ordered or bag-valued feature is represented |
+| `inherited-feature-restrictions` | **not evaluated** — needs authoritative requirements, which the sources lack |
+
+This is a stated subset, not "UML validity". Only the final state is judged
+(intermediate states of a replay may violate the rules), against its own
+baseline: violations the base model already had are reported separately from
+those a merge introduced. Nothing from an oracle and no requirement text is
+used. Each run record carries the three lists; the checks do not gate
+publication. Making them gate is a policy decision that has not been taken.
+
 ## Known gaps against the contract
 
 Stated precisely so nothing is mistaken for done:
 
-- **No original benchmark data.** The MODELS 2025 cases, the published
-  lexicon and the original prompts were not acquired. Nothing in this
-  repository reproduces a published result.
+- **No reproduction of a published result.** The ten MODELS 2025 cases are
+  imported and run through the pipeline with the mock provider; no model has
+  been called. The published lexicon is used only by `reference-original`.
 - **No live run.** The live provider is implemented and compiled, never
   executed. Whether the kit's schemas are accepted as-is by the provider's
   structured-output feature is untested.
+- **`reference-original` builds prompts and parses published responses; it
+  has not been run.**
 - **No Ecore importer, no ModelSet sweep, no Arachne case studies** (the
-  supplementary dataset C).
-- **No `reference-original` arm, no agentic (tool-using) arm, no
-  global-summary arm.**
+  supplementary dataset C). The ModelSet archives are hash-verified in the
+  source lock; nothing has been evaluated on them here.
+- **No agentic (tool-using) arm, no global-inventory arm.**
 - **Footprint derivation is not incremental.** The candidate join is; the
   native adapter re-derives footprints, graph and native conflicts by replay
   on every update (see [context-selection.md](context-selection.md)).
 - **Dependency-safe subdivision of an over-budget context is not implemented.**
-  An over-budget task is reported as `CONTEXT_LIMIT` and blocks.
+  An over-budget task is reported as `CONTEXT_LIMIT` and blocks — which is
+  what happens to the scoped arms on the larger original cases at the default cap.
 - **Compensation cannot re-add a removed list item** (native semantics: delete
   wins). Such a plan is `UNSUPPORTED`, never approximated.
-- **Structural validation is minimal:** dangling references introduced by a
-  composition, and replay equivalence of the preview. Types, multiplicities
-  and containment trees are not validated by the host (the oracle's
-  `SINGLE_OWNER` check is an evaluation-side assertion, not a host check).
+- **Structural validation is a subset and report-only** (table above). It
+  does not gate a merge.
+- **Compensation in the `state-scoped` arm can detach an added element
+  without deleting it.** Observed with the mock on the synthetic set (66
+  orphaned elements over 24 runs); reported by the validator, not fixed.

@@ -1,0 +1,15 @@
+run_id,case_id,method,conflict_id,covered,decision,verification
+history-mock-v1/hist-detour/changed-only/r1,hist-detour,changed-only,truth-hist-pair,true,LEFT,UNVERIFIED
+history-mock-v1/hist-detour/deterministic/r1,hist-detour,deterministic,truth-hist-pair,,,NOT_DECIDED
+history-mock-v1/hist-detour/operation-guided/r1,hist-detour,operation-guided,truth-hist-pair,true,LEFT,UNVERIFIED
+history-mock-v1/hist-detour/operations-full/r1,hist-detour,operations-full,truth-hist-pair,true,LEFT,UNVERIFIED
+history-mock-v1/hist-detour/state-full/r1,hist-detour,state-full,truth-hist-pair,true,LEFT,UNVERIFIED
+history-mock-v1/hist-detour/state-scoped/r1,hist-detour,state-scoped,truth-hist-pair,true,LEFT,UNVERIFIED
+history-mock-v1/hist-detour/static-only/r1,hist-detour,static-only,truth-hist-pair,false,,NOT_DECIDED
+history-mock-v1/hist-direct/changed-only/r1,hist-direct,changed-only,truth-hist-pair,true,LEFT,UNVERIFIED
+history-mock-v1/hist-direct/deterministic/r1,hist-direct,deterministic,truth-hist-pair,,,NOT_DECIDED
+history-mock-v1/hist-direct/operation-guided/r1,hist-direct,operation-guided,truth-hist-pair,true,LEFT,UNVERIFIED
+history-mock-v1/hist-direct/operations-full/r1,hist-direct,operations-full,truth-hist-pair,true,LEFT,UNVERIFIED
+history-mock-v1/hist-direct/state-full/r1,hist-direct,state-full,truth-hist-pair,true,LEFT,UNVERIFIED
+history-mock-v1/hist-direct/state-scoped/r1,hist-direct,state-scoped,truth-hist-pair,true,LEFT,UNVERIFIED
+history-mock-v1/hist-direct/static-only/r1,hist-direct,static-only,truth-hist-pair,false,,NOT_DECIDED

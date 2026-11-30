@@ -33,6 +33,9 @@ public sealed class OperationHub
         }
     }
 
+    /// <summary>Number of live subscriptions to a workspace (diagnostics and tests).</summary>
+    public int SubscriberCount(string workspaceId) => _subscribers.TryGetValue(workspaceId, out var channels) ? channels.Count : 0;
+
     public IDisposable Subscribe(string workspaceId, out ChannelReader<Operation> reader)
     {
         var channels = _subscribers.GetOrAdd(workspaceId, _ => new ConcurrentDictionary<Guid, Channel<Operation>>());
