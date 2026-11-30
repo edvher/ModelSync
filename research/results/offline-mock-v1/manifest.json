@@ -1,0 +1,289 @@
+{
+  "experimentId": "offline-mock-v1",
+  "providerMode": "mock",
+  "model": null,
+  "notice": "MOCK provider: mechanical stand-in policies, synthetic self-authored cases. These numbers exercise the pipeline and measure candidate selection; they say nothing about LLM detection or decision quality and do not test the paper's hypotheses.",
+  "seed": 42,
+  "repetitions": 1,
+  "methods": [
+    "state-full",
+    "operations-full",
+    "state-scoped",
+    "static-only",
+    "changed-only",
+    "operation-guided"
+  ],
+  "includeDeterministicBaseline": true,
+  "radius": 1,
+  "includeStaticHints": false,
+  "semanticFailurePolicy": "Block",
+  "budget": {
+    "maxCalls": 100,
+    "maxTotalTokens": 500000
+  },
+  "contractHashes": {
+    "schemas/analysis.schema.json": "60dfd223cd76e605",
+    "schemas/mandatory-decision.schema.json": "dfcda05277a27444",
+    "schemas/semantic-decision.schema.json": "520251dd0b2354b4",
+    "prompts/semantic-analysis.md": "dc44126eca7c23d9",
+    "prompts/mandatory-resolution.md": "1c0a4b139d115463",
+    "prompts/semantic-resolution.md": "7fd27224243db15b",
+    "lexicon/placeholder-lexicon-v0.json": "d55d2912e65f73ea"
+  },
+  "cases": [
+    {
+      "id": "ov1",
+      "hash": "bc5ef38520dbd0e9",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "ov2",
+      "hash": "d578b974c54afb0d",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "ov3",
+      "hash": "37ab26202e454c96",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "ov4",
+      "hash": "7e167866234a1cfd",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "v1",
+      "hash": "5dd9be03d8cca5d5",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "v2",
+      "hash": "06b40f1d2cc9dfba",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "combined-2c-2n",
+      "hash": "ebee516e064f8b36",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "combined-2c-4n",
+      "hash": "dfdbdd07498355b4",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "combined-4c-2n",
+      "hash": "df054cf21eaea864",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "combined-4c-4n",
+      "hash": "651ab215a6b29fdb",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "neg-benign-shared-owner",
+      "hash": "b7475655663a69e9",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "neg-disjoint",
+      "hash": "f1935ef3c6dae274",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "neg-hub-only",
+      "hash": "a0dc03b6b9709f79",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "limit-disconnected-alias",
+      "hash": "68b7c51bc1f04e5b",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "dist-dependency-1",
+      "hash": "0f7596b945e9d253",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "dist-dependency-2",
+      "hash": "e6787d3606e9aad0",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "net-zero-history",
+      "hash": "c1cec7c5063187f0",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "one-sided",
+      "hash": "acf1c20ceefda05b",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "syn-rename-rename",
+      "hash": "3f8cc4b8aa02c4f3",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "syn-list-order",
+      "hash": "d0b88e7b0cf981b7",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "gen-ov1-e0-o1-s42",
+      "hash": "78194783a4346210",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov1-e10-o1-s42",
+      "hash": "328c980fd9113240",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov1-e40-o1-s42",
+      "hash": "5ba3fd81941a742a",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov1-e10-o4-s42",
+      "hash": "c03b66f1fed6b32c",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov1-e40-o8-s42",
+      "hash": "f08725b7a9e8adf2",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov2-e0-o1-s42",
+      "hash": "1bb356ccda176767",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov2-e10-o1-s42",
+      "hash": "eeafc0e43a5df63a",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov2-e40-o1-s42",
+      "hash": "654c78d8b66dad5c",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov2-e10-o4-s42",
+      "hash": "ba29f271b36b02d2",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov2-e40-o8-s42",
+      "hash": "c34d69773793e3bb",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov3-e0-o1-s42",
+      "hash": "0e1172e3cfb1ddc5",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov3-e10-o1-s42",
+      "hash": "bd32044a33569d39",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov3-e40-o1-s42",
+      "hash": "38295311f0b6382a",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov3-e10-o4-s42",
+      "hash": "843d2bd76e4da0a0",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov3-e40-o8-s42",
+      "hash": "ca0eb0c52f80a2f9",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov4-e0-o1-s42",
+      "hash": "bbb52ce7850d8599",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov4-e10-o1-s42",
+      "hash": "ebfb6e4cc2e931bd",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov4-e40-o1-s42",
+      "hash": "ed85ee0b82bfb56b",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov4-e10-o4-s42",
+      "hash": "e580633abf8dfaf0",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov4-e40-o8-s42",
+      "hash": "2bd2109b1604a53a",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v1-e0-o1-s42",
+      "hash": "67991dc7bfb1c5d2",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v1-e10-o1-s42",
+      "hash": "1f4c40913fd5fb63",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v1-e40-o1-s42",
+      "hash": "e368acc3a4fc6610",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v1-e10-o4-s42",
+      "hash": "a9acc764f8629492",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v1-e40-o8-s42",
+      "hash": "4a3f5047d0a6123a",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v2-e0-o1-s42",
+      "hash": "e6c55a845cc0ac40",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v2-e10-o1-s42",
+      "hash": "7cd7d90ef4970e92",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v2-e40-o1-s42",
+      "hash": "d55436891edf6f02",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v2-e10-o4-s42",
+      "hash": "972a6a0e03c037c5",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v2-e40-o8-s42",
+      "hash": "3d8768bc1a0be454",
+      "provenance": "GENERATED_VARIANT"
+    }
+  ],
+  "runCount": 350,
+  "callCount": 510,
+  "startedAt": "2026-11-30T06:11:02.7177006+00:00",
+  "finishedAt": "2026-11-30T06:11:05.658835+00:00"
+}

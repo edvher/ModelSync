@@ -111,7 +111,11 @@ Status values: **done**, **partly**, **not done**. Paths are under
 | `CLI benchmark plan …` (two pilot experiments) | 0 | no provider called | `research/experiments/pilot/*/plan.json` |
 | `CLI benchmark table research/results/original-mock-v1 …-cap32k …/offline-mock-v2 …/history-mock-v1` | 0 | the table of section 4 | – |
 
-The earlier evidence, `research/results/offline-mock-v1/`, was not touched.
+The earlier evidence, `research/results/offline-mock-v1/`, was not modified.
+Its two files were referenced by the previous documentation but had never
+reached the repository (the directory was covered by `.gitignore`). The
+files committed now were produced by the baseline re-run of section 1, with
+the unchanged code of commit `f68cadf`, before any change of this phase.
 
 ## 4. Paper table
 

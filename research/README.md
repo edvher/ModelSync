@@ -10,7 +10,7 @@ Conflict Detection and Resolution in Model Versioning*.
 | `sources.lock.json` | Upstream sources and the SHA-256 of every upstream file this repository reads. `modelsync-research sources verify` recomputes the hashes from local copies; nothing in the file is taken on trust. No upstream file is stored here. |
 | `original/manifest.json`, `original/conversion-report.md` | The ten published MODELS 2025 cases as the adapter sees them: file hashes, conversion status, exclusions, losses, case and oracle hashes. Hashes and findings only. Regenerate with `modelsync-research original manifest`. |
 | `experiments/pilot/` | The prepared live pilot: configuration, offline plans and the commands. **Not run.** |
-| `results/offline-mock-v1/` | Summary and manifest of the first archived offline run (mock provider, synthetic cases). Kept as it was. |
+| `results/offline-mock-v1/` | Summary and manifest of the first offline run (mock provider, synthetic cases), as produced by the code of commit `f68cadf`. |
 | `results/offline-mock-v2/` | The same 350 runs with the current code and the added metrics; figures identical to v1. |
 | `results/original-mock-v1/`, `results/original-mock-v1-cap32k/` | The ten original cases, mock provider, at the default scoped cap and at 32,768 tokens. |
 | `results/history-mock-v1/` | The three history controls, mock provider. |
