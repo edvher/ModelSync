@@ -43,6 +43,12 @@ export const api = {
     if (!response.ok) throw new Error(body.error || `${response.status} ${response.statusText}`);
     return body;
   },
+  async del(url) {
+    const response = await fetch(url, { method: "DELETE" });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || `${response.status} ${response.statusText}`);
+    return body;
+  },
 };
 
 /** The eight categorical series slots, always assigned in this fixed order (never cycled). */

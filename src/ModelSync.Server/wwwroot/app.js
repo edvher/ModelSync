@@ -5,6 +5,7 @@
 import { h, api, fmt, badge, pageHead, field, select, hover, loading, errorBanner, route, hooks, seriesColor, tile } from "./ui.js";
 import { mergeView, labView, benchmarkView } from "./research.js";
 import { explorationView } from "./exploration.js";
+import { editorView } from "./editor.js";
 
 // ------------------------------------------------------------------ overview
 
@@ -25,7 +26,9 @@ async function overviewView(view) {
   if (empty) {
     view.append(h("div", { class: "banner" },
       h("strong", {}, "This server has no history yet. "),
-      "Connect a client, or load a demo scenario: ",
+      "Connect a client, ",
+      h("button", { class: "link", onclick: () => route.set("editor", {}) }, "create workspaces and edit them in the editor"),
+      ", or load a demo scenario: ",
       h("button", { class: "link", onclick: () => seed("car-window") }, "Car Power Window (two modellers, pending merge)"),
       " · ",
       h("button", { class: "link", onclick: () => seed("components") }, "small component model")));
@@ -63,6 +66,7 @@ async function overviewView(view) {
         h("td", {}, w.isPublic ? null : h("div", { class: "row" },
           w.behind > 0 ? h("button", { class: "secondary", onclick: () => route.set("merge", { workspace: w.id }) }, "Open merge workbench") : null,
           w.behind === 0 && w.ahead > 0 ? h("button", { class: "secondary", onclick: () => act(w.id, "commit") }, "Commit") : null,
+          h("button", { class: "ghost", onclick: () => route.set("editor", { left: w.id }) }, "Edit"),
           h("button", { class: "ghost", onclick: () => route.set("models", { workspace: w.id }) }, "Model"))))))))));
 
   view.append(h("div", { class: "card" },
@@ -98,7 +102,7 @@ async function treeView(view) {
 
   const nodes = new Map(tree.nodes.map((n) => [n.id, n]));
   if (nodes.size <= 1) {
-    view.append(h("div", { class: "card" }, h("div", { class: "empty" }, "The tree is empty. Load a demo scenario from the overview.")));
+    view.append(h("div", { class: "card" }, h("div", { class: "empty" }, "The tree is empty. Edit a workspace in the editor, or load a demo scenario from the overview.")));
     return;
   }
 
@@ -330,6 +334,7 @@ async function awarenessView(view) {
 
 const routes = {
   overview: overviewView,
+  editor: editorView,
   tree: treeView,
   models: modelsView,
   awareness: awarenessView,

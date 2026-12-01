@@ -116,6 +116,8 @@ public static class DashboardEndpoints
                     upToDate = result.WasUpToDate,
                     pulled = result.PublicOperations.Count,
                     conflicts = result.Conflicts.Count,
+                    strategy = strategy == "ParentWins" ? "ParentWins" : "ChildWins",
+                    conflictDetails = result.Conflicts.Select(c => EditorEndpoints.ConflictDto(c, "public", workspaceId)),
                     resolutions = result.ResolutionOperations.Select(o => o.ToString())
                 });
             }

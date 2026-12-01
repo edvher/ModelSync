@@ -48,6 +48,7 @@ if (File.Exists(Path.Combine(webRoot, "index.html")))
 
 app.MapGrpcService<ModelSyncGrpcService>();
 app.MapDashboard();
+app.MapEditor();
 app.MapResearch();
 app.MapExploration();
 
