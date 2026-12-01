@@ -36,6 +36,12 @@ public sealed record LiveExperimentRequest
     public int? ExperimentMaxTokens { get; init; }
     public int? ScopedTokenCap { get; init; }
     public bool? SkipSemanticOnError { get; init; }
+    /// <summary>Output cap of a detection call. Reasoning models spend it on reasoning too; too low ends as TRUNCATED.</summary>
+    public int? AnalysisMaxOutputTokens { get; init; }
+    /// <summary>Output cap of a decision call.</summary>
+    public int? ResolutionMaxOutputTokens { get; init; }
+    /// <summary>Retries after an unusable answer, for detection and decision calls alike. Every retry is a call against the budget.</summary>
+    public int? MaxRetries { get; init; }
     /// <summary>Filled in by the server from the connection when a live run starts; kept for the record.</summary>
     public string? Model { get; init; }
     public string? Effort { get; init; }
@@ -334,6 +340,20 @@ public sealed partial class LiveRunService
             }
         }
 
+        // Left out means the library's defaults, so the identity of a session started before these settings existed is unchanged.
+        var analysisOutput = request.AnalysisMaxOutputTokens ?? new AnalyzerOptions().MaxOutputTokens;
+        var resolutionOutput = request.ResolutionMaxOutputTokens ?? new ReconcilerOptions().MaxOutputTokens;
+        var retries = request.MaxRetries ?? new AnalyzerOptions().MaxRetries;
+        if (analysisOutput is < 64 or > 200_000 || resolutionOutput is < 64 or > 200_000)
+        {
+            throw new ArgumentException("The output token caps are between 64 and 200,000.");
+        }
+
+        if (retries is < 0 or > 5)
+        {
+            throw new ArgumentException("Retries are between 0 and 5.");
+        }
+
         var seed = request.Seed ?? 42;
         var cases = SelectCases(string.IsNullOrWhiteSpace(request.Cases) ? "isolated" : request.Cases.Trim(), seed);
         if (cases.Count == 0)
@@ -351,7 +371,8 @@ public sealed partial class LiveRunService
             {
                 Selection = new SelectionPolicy { Radius = Math.Clamp(request.Radius ?? 1, 0, 4) },
                 Budget = new LlmBudget(request.MaxCalls.Value, request.MaxTokens.Value),
-                Reconciler = new ReconcilerOptions(SemanticFailurePolicy: request.SkipSemanticOnError == true
+                Analyzer = new AnalyzerOptions(analysisOutput, retries),
+                Reconciler = new ReconcilerOptions(resolutionOutput, retries, request.SkipSemanticOnError == true
                     ? SemanticFailurePolicy.SkipSemanticOnError
                     : SemanticFailurePolicy.Block),
                 Context = new ContextPolicy { MaxScopedInputTokens = request.ScopedTokenCap ?? new ContextPolicy().MaxScopedInputTokens }

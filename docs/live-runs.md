@@ -52,6 +52,14 @@ experiment budget, the scoped context cap, and whether natively mergeable
 edits pass when analysis fails. The form — no secret in it — is remembered in
 the browser.
 
+- *Model calls*: the output cap of a detection call (analysis) and of a
+  decision call (resolution), and the number of retries. Empty means the
+  library's defaults (1,024 / 1,024 / 1). A reasoning model spends the output
+  cap on its reasoning as well, so a cap that is too low ends a call as
+  `TRUNCATED`; raise it (the page offers 8,192 / 4,096). The caps are part of
+  the experiment's identity and raise the plan's token upper bound. The CLI
+  has the same settings: `--analysis-max-output-tokens`,
+  `--resolution-max-output-tokens`, `--max-retries`.
 - *Plan* computes what the experiment would send at most: runs, minimum and
   maximum calls, the token upper bound, per arm. It calls nothing. Without an
   experiment budget the plan's upper bound is filled in; lower it to spend

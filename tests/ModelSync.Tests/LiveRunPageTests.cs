@@ -177,6 +177,25 @@ public sealed class LiveRunPageTests : IDisposable
         Assert.True(plan.GetProperty("fitsExperimentBudget").GetBoolean());
         Assert.Equal(2, plan.GetProperty("byMethod").GetArrayLength());
 
+        // Output caps and retries are settings of the experiment: they move the upper bound, and bad values are refused.
+        object With(int? analysis, int? resolution, int? retries) => new
+        {
+            provider = "mock", experimentId = "caps", cases = "ov1", methods = new[] { "operation-guided" },
+            maxCalls = 20, maxTokens = 200_000, experimentMaxCalls = 500, experimentMaxTokens = 5_000_000,
+            analysisMaxOutputTokens = analysis, resolutionMaxOutputTokens = resolution, maxRetries = retries
+        };
+        var defaults = await Ok(client.PostAsJsonAsync("/api/live/plan", With(null, null, null)));
+        var same = await Ok(client.PostAsJsonAsync("/api/live/plan", With(1024, 1024, 1)));
+        var raised = await Ok(client.PostAsJsonAsync("/api/live/plan", With(8192, 4096, 1)));
+        var noRetry = await Ok(client.PostAsJsonAsync("/api/live/plan", With(null, null, 0)));
+        Assert.Equal(defaults.GetProperty("definitionHash").GetString(), same.GetProperty("definitionHash").GetString());
+        Assert.NotEqual(defaults.GetProperty("definitionHash").GetString(), raised.GetProperty("definitionHash").GetString());
+        Assert.True(raised.GetProperty("maxTokens").GetInt64() > defaults.GetProperty("maxTokens").GetInt64());
+        Assert.True(noRetry.GetProperty("maxCalls").GetInt64() < defaults.GetProperty("maxCalls").GetInt64());
+        await Refused(client.PostAsJsonAsync("/api/live/plan", With(10, null, null)));
+        await Refused(client.PostAsJsonAsync("/api/live/plan", With(null, 1_000_000, null)));
+        await Refused(client.PostAsJsonAsync("/api/live/plan", With(null, null, 9)));
+
         var tight = await Ok(client.PostAsJsonAsync("/api/live/plan", Experiment("plan-only", provider: "live", confirm: null, experimentCalls: 1)));
         Assert.False(tight.GetProperty("fitsExperimentBudget").GetBoolean());
         Assert.False(Directory.Exists(Path.Combine(_results, "plan-only")));

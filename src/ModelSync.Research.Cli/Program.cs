@@ -52,6 +52,7 @@ internal static class Cli
                         [--provider mock|recorded|live] [--recording FILE] [--record FILE]
                         [--model ID] [--effort LEVEL] [--live]
                         [--max-calls N] [--max-tokens N]                        budget of one scenario run
+                        [--analysis-max-output-tokens N] [--resolution-max-output-tokens N] [--max-retries N]
                         [--experiment-max-calls N] [--experiment-max-tokens N]  budget of the whole experiment
           benchmark report <DIR>                  Rebuild and print the summary from runs.jsonl (last record per run)
           benchmark table <DIR> [<DIR> ..]        Paper table (Markdown) per experiment, case group and arm, from run records
@@ -722,9 +723,14 @@ internal static class Cli
     {
         Selection = new SelectionPolicy { Radius = options.Int("radius", 1) },
         Budget = new LlmBudget(options.Int("max-calls", 100), options.Int("max-tokens", 500_000)),
-        Reconciler = new ReconcilerOptions(SemanticFailurePolicy: options.Flag("skip-semantic-on-error")
-            ? SemanticFailurePolicy.SkipSemanticOnError
-            : SemanticFailurePolicy.Block)
+        // Output caps and retries default to the library's values; reasoning models may need a higher cap (they spend it on reasoning too).
+        Analyzer = new AnalyzerOptions(
+            options.Int("analysis-max-output-tokens", new AnalyzerOptions().MaxOutputTokens),
+            options.Int("max-retries", new AnalyzerOptions().MaxRetries)),
+        Reconciler = new ReconcilerOptions(
+            options.Int("resolution-max-output-tokens", new ReconcilerOptions().MaxOutputTokens),
+            options.Int("max-retries", new ReconcilerOptions().MaxRetries),
+            options.Flag("skip-semantic-on-error") ? SemanticFailurePolicy.SkipSemanticOnError : SemanticFailurePolicy.Block)
     };
 
     private static MockProvider MockFrom(Args options) => new(

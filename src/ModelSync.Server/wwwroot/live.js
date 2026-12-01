@@ -35,7 +35,10 @@ const CASES = {
 const DEFAULTS = {
   provider: "live", experimentId: "", cases: "isolated", methods: null, repetitions: 1, radius: 1, seed: 42,
   maxCalls: 20, maxTokens: 150000, experimentMaxCalls: "", experimentMaxTokens: "", scopedTokenCap: "", skipSemanticOnError: false,
+  analysisMaxOutputTokens: "", resolutionMaxOutputTokens: "", maxRetries: "",
 };
+// What the library uses when a model-call setting is left empty.
+const CALL_DEFAULTS = { analysisMaxOutputTokens: 1024, resolutionMaxOutputTokens: 1024, maxRetries: 1 };
 
 const put = (url, payload) => fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
   .then(async (response) => {
@@ -92,6 +95,9 @@ export async function liveView(view) {
     experimentMaxTokens: number(state.form.experimentMaxTokens),
     scopedTokenCap: number(state.form.scopedTokenCap),
     skipSemanticOnError: state.form.skipSemanticOnError,
+    analysisMaxOutputTokens: number(state.form.analysisMaxOutputTokens),
+    resolutionMaxOutputTokens: number(state.form.resolutionMaxOutputTokens),
+    maxRetries: number(state.form.maxRetries),
   });
   // The plan depends on everything except the name and the provider.
   const planKey = () => JSON.stringify({ ...request(), experimentId: null, provider: null });
@@ -261,6 +267,13 @@ export async function liveView(view) {
       !state.connection.originalCasesAvailable ? h("p", { class: "muted small" }, "The original MODELS 2025 cases are offered when the server is started with MODELSYNC_ORIGINAL_CASES pointing at a local checkout.") : null,
       h("div", { class: "live-block" }, h("div", { class: "live-label" }, "Arms"), methods,
         h("span", { class: "muted small" }, "The deterministic baseline (no model) always runs alongside.")),
+      h("div", { class: "live-block" }, h("div", { class: "live-label" }, "Model calls"),
+        h("div", { class: "toolbar" },
+          field("Analysis max output tokens", text("analysisMaxOutputTokens", { size: 8, inputmode: "numeric", placeholder: String(CALL_DEFAULTS.analysisMaxOutputTokens) })),
+          field("Resolution max output tokens", text("resolutionMaxOutputTokens", { size: 8, inputmode: "numeric", placeholder: String(CALL_DEFAULTS.resolutionMaxOutputTokens) })),
+          field("Max retries", text("maxRetries", { size: 4, inputmode: "numeric", placeholder: String(CALL_DEFAULTS.maxRetries) })),
+          h("button", { class: "ghost", title: "8,192 / 4,096 output tokens, 1 retry", onclick: () => { f.analysisMaxOutputTokens = 8192; f.resolutionMaxOutputTokens = 4096; f.maxRetries = 1; state.confirmed = false; remember(); drawExperiment(); } }, "Use 8,192 / 4,096 / 1")),
+        h("span", { class: "muted small" }, "The cap on one answer — detection (analysis) and decision (resolution). A reasoning model spends this cap on its reasoning as well, so a low cap ends as TRUNCATED: raise it. A retry repeats a call whose answer was unusable; it is a call against the budget. Higher caps raise the plan's token upper bound, so plan again and check the budgets.")),
       h("div", { class: "live-block" }, h("div", { class: "live-label" }, "Budget"),
         h("div", { class: "toolbar" },
           field("Calls per run", text("maxCalls", { size: 6, inputmode: "numeric" })),
@@ -290,7 +303,11 @@ export async function liveView(view) {
       h("div", { class: `banner ${fits ? "good" : "warn"}` },
         fits ? "The upper bound fits the experiment budget: every run can complete."
           : "The upper bound does not fit the experiment budget. The run will stop spending when the budget is used; the remaining runs are recorded as not run.",
-        p.runsExceedingPerRunBudget ? ` ${p.runsExceedingPerRunBudget} run(s) can exceed the per-run budget and would end as budget-exhausted.` : ""),
+        p.runsExceedingPerRunBudget ? ` ${p.runsExceedingPerRunBudget} run(s) can exceed the per-run budget and would end as budget-exhausted.` : "",
+        fits ? null : [" ", h("button", { class: "link", onclick: () => {
+          state.form.experimentMaxCalls = p.maxCalls; state.form.experimentMaxTokens = p.maxTokens;
+          state.plan = null; state.confirmed = false; remember(); drawExperiment();
+        } }, `Set the experiment budget to the upper bound (${fmt.int(p.maxCalls)} calls / ${fmt.int(p.maxTokens)} tokens) and plan again`)]),
       h("div", { class: "table-wrap" }, h("table", { class: "compact" },
         h("thead", {}, h("tr", {}, h("th", {}, "Arm"), h("th", { class: "num" }, "Runs"), h("th", { class: "num" }, "Tasks"), h("th", { class: "num" }, "Over context cap"),
           h("th", { class: "num" }, "Min calls"), h("th", { class: "num" }, "Max calls"), h("th", { class: "num" }, "Detection input"), h("th", { class: "num" }, "Max tokens"))),
@@ -344,6 +361,7 @@ export async function liveView(view) {
         r.resumedRuns ? `${r.resumedRuns} run(s) were already recorded and are not repeated. ` : "",
         `This session: ${fmt.int(r.calls)} call(s), ${fmt.int(r.inputTokens)} input + ${fmt.int(r.outputTokens)} output tokens as reported by the provider. `,
         r.failedCalls ? `${r.failedCalls} call(s) failed — last: ${r.lastCallError}. ` : "",
+        r.lastCallError && r.lastCallError.startsWith("TRUNCATED") ? "Truncated answers hit the output cap: raise “max output tokens” under Model calls and run again. " : "",
         `Per run at most ${fmt.int(r.budget.perRunCalls)} calls / ${fmt.int(r.budget.perRunTokens)} tokens. Results: ${r.directory}`),
       r.recent.length ? runTable(r.recent) : h("div", { class: "empty" }, "Waiting for the first run to finish…")));
   }
