@@ -20,6 +20,7 @@ builder.Services.AddGrpc();
 builder.Services.AddSingleton<ModelService>();
 builder.Services.AddSingleton<ConflictAwarenessService>();
 builder.Services.AddSingleton<OperationHub>();
+builder.Services.AddSingleton<LiveRunService>();
 
 var app = builder.Build();
 
@@ -55,6 +56,7 @@ app.MapDashboard();
 app.MapEditor();
 app.MapResearch();
 app.MapExploration();
+app.MapLive();
 
 // Optional demo scenarios so a fresh server shows meaningful content.
 // Opt-in only and seeded through the regular checkout/apply/commit API so

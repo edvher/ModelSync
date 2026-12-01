@@ -1,0 +1,632 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using ModelSync.Research;
+using ModelSync.Research.Analysis;
+using ModelSync.Research.Context;
+using ModelSync.Research.Evaluation;
+using ModelSync.Research.Live;
+using ModelSync.Research.Original;
+using ModelSync.Research.Pipeline;
+using ModelSync.Research.Resolution;
+using ModelSync.Research.Selection;
+
+namespace ModelSync.Server.Services;
+
+/// <summary>Connection settings as the frontend sends them. The key is write-only: no answer ever contains it.</summary>
+public sealed record LiveConnectionRequest(string? ApiKey, string? Model, string? Effort, int? TimeoutSeconds, string? BaseUrl);
+
+/// <summary>
+/// One experiment as the frontend's form describes it — the same choices the CLI's
+/// <c>benchmark run</c> takes as options. Stored with the session (it holds no secret), so a
+/// run can be repeated or resumed with exactly these settings.
+/// </summary>
+public sealed record LiveExperimentRequest
+{
+    /// <summary>"live" or "mock" (a rehearsal: the same flow, no model, no cost).</summary>
+    public string? Provider { get; init; }
+    public string? ExperimentId { get; init; }
+    public string? Cases { get; init; }
+    public IReadOnlyList<string>? Methods { get; init; }
+    public int? Repetitions { get; init; }
+    public int? Radius { get; init; }
+    public int? Seed { get; init; }
+    public int? MaxCalls { get; init; }
+    public int? MaxTokens { get; init; }
+    public int? ExperimentMaxCalls { get; init; }
+    public int? ExperimentMaxTokens { get; init; }
+    public int? ScopedTokenCap { get; init; }
+    public bool? SkipSemanticOnError { get; init; }
+    /// <summary>Filled in by the server from the connection when a live run starts; kept for the record.</summary>
+    public string? Model { get; init; }
+    public string? Effort { get; init; }
+    public int? TimeoutSeconds { get; init; }
+    /// <summary>The person's explicit go-ahead. Never stored as true: every start needs it again.</summary>
+    public bool? Confirm { get; init; }
+}
+
+/// <summary>One finished run, as the progress view lists it.</summary>
+public sealed record LiveRunLine(string CaseId, string Method, string Execution, string Status, string? ErrorCode, int Calls, int? InputTokens, int? OutputTokens);
+
+/// <summary>
+/// Live experiments started from the frontend: the connection (API key, model, endpoint), one
+/// running experiment at a time, and the sessions on disk.
+///
+/// What the CLI enforces is enforced here as well, and a little more, because a browser is an
+/// easier place to spend money by accident:
+/// <list type="bullet">
+/// <item>The API key lives in this process's memory only. It is not written to a file, not
+/// logged, not part of any answer, and it is gone when the server stops.</item>
+/// <item>A live run needs the per-run budget, the experiment budget and an explicit
+/// confirmation with every start. A resume needs the confirmation again.</item>
+/// <item>A session is a directory like the CLI's: append-only records, never overwritten;
+/// the identity check on resume is the run store's.</item>
+/// <item>Mock and live never share a session: the provider is part of the identity.</item>
+/// </list>
+/// Nothing here contains experiment logic: cases, configuration, planning, running and
+/// reporting are the research library's, exactly as the CLI uses them.
+/// </summary>
+public sealed partial class LiveRunService
+{
+    public const string ResultsVariable = "MODELSYNC_LIVE_RESULTS";
+    public static readonly string[] Efforts = { "low", "medium", "high", "xhigh", "max" };
+    public static readonly string[] CaseSelectors = { "isolated", "controls", "combined", "library", "history", "original-isolated", "original-combined", "original" };
+
+    private readonly object _gate = new();
+    private AnthropicConnection _connection = new(null);
+    private AnthropicProviderOptions _options = new();
+    private LiveRun? _current;
+
+    public LiveRunService(IHostApplicationLifetime lifetime, IConfiguration configuration)
+    {
+        // Configuration includes the environment, so MODELSYNC_LIVE_RESULTS=/some/dir works as it does for the CLI's variables.
+        ResultsRoot = Path.GetFullPath(configuration[ResultsVariable] ?? Path.Combine("results", "live"));
+        lifetime.ApplicationStopping.Register(() => _current?.Cancellation.Cancel());
+    }
+
+    /// <summary>Where sessions are written. <c>results/</c> is ignored by git.</summary>
+    public string ResultsRoot { get; }
+
+    [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")]
+    private static partial Regex SessionName();
+
+    // ---------------------------------------------------------------- connection
+
+    public object Connection()
+    {
+        lock (_gate)
+        {
+            var environment = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY"));
+            return new
+            {
+                keySource = _connection.HasKey ? "entered" : environment ? "environment" : "none",
+                model = _options.Model,
+                effort = _options.Effort,
+                timeoutSeconds = _options.TimeoutSeconds,
+                baseUrl = _connection.BaseUrl,
+                efforts = Efforts,
+                resultsRoot = ResultsRoot,
+                originalCasesAvailable = OriginalSource.Locate() is not null
+            };
+        }
+    }
+
+    /// <summary>Updates what was sent; a field left out keeps its value. An empty key string keeps the stored key.</summary>
+    public void Configure(LiveConnectionRequest request)
+    {
+        lock (_gate)
+        {
+            var effort = request.Effort?.Trim().ToLowerInvariant() ?? _options.Effort;
+            if (!Efforts.Contains(effort))
+            {
+                throw new ArgumentException($"Unknown effort '{request.Effort}'. Known: {string.Join(", ", Efforts)}.");
+            }
+
+            var model = string.IsNullOrWhiteSpace(request.Model) ? _options.Model : request.Model.Trim();
+            var timeout = request.TimeoutSeconds ?? _options.TimeoutSeconds;
+            if (timeout is < 5 or > 3600)
+            {
+                throw new ArgumentException("The timeout is between 5 and 3600 seconds.");
+            }
+
+            var baseUrl = request.BaseUrl is null ? _connection.BaseUrl : request.BaseUrl.Trim();
+            if (!string.IsNullOrEmpty(baseUrl) && !(Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http"))
+            {
+                throw new ArgumentException("The endpoint must be an absolute http(s) URL, or empty for the provider's default.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.ApiKey))
+            {
+                _key = request.ApiKey.Trim();
+            }
+
+            _connection = new AnthropicConnection(_key, baseUrl);
+            _options = new AnthropicProviderOptions(model, effort, timeout);
+        }
+    }
+
+    public void ForgetKey()
+    {
+        lock (_gate)
+        {
+            _key = null;
+            _connection = new AnthropicConnection(null, _connection.BaseUrl);
+        }
+    }
+
+    // The connection object does not expose its key outside the provider assembly, so the service keeps the
+    // entered key to rebuild the connection when another setting changes. Memory only; never read by an endpoint.
+    private string? _key;
+
+    private bool KeyAvailable => _connection.HasKey || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY"));
+
+    /// <summary>One minimal billed request that checks key, endpoint and model.</summary>
+    public async Task<object> TestAsync(CancellationToken cancellationToken)
+    {
+        AnthropicProvider provider;
+        lock (_gate)
+        {
+            if (!KeyAvailable)
+            {
+                throw new InvalidOperationException("No API key: enter one, or start the server with ANTHROPIC_API_KEY set.");
+            }
+
+            provider = new AnthropicProvider(_options, liveApproved: true, _connection);
+        }
+
+        var response = await provider.PingAsync(cancellationToken);
+        return new
+        {
+            ok = response.Error is null,
+            error = response.Error,
+            detail = response.ErrorDetail,
+            requestedModel = provider.Model,
+            returnedModel = response.ModelIdentifier,
+            inputTokens = response.Usage.InputTokens,
+            outputTokens = response.Usage.OutputTokens,
+            latencyMs = response.LatencyMs
+        };
+    }
+
+    // ---------------------------------------------------------------- experiments
+
+    private static IReadOnlyList<CaseDefinition> SelectCases(string selector, int seed)
+    {
+        IReadOnlyList<CaseDefinition> Original()
+        {
+            var source = OriginalSource.Locate() ?? throw new ArgumentException(
+                $"The original cases need a local checkout: start the server with {OriginalSource.EnvironmentVariable} set.");
+            // A case that cannot be imported is left out and never replaced by a synthetic analogue.
+            return OriginalCaseLibrary.ImportAll(source).Where(i => i.Definition is not null).Select(i => i.Definition!).ToList();
+        }
+
+        return selector switch
+        {
+            "original" => Original(),
+            "original-isolated" => Original().Where(c => c.Case.Family != "COMBINED").ToList(),
+            "original-combined" => Original().Where(c => c.Case.Family == "COMBINED").ToList(),
+            "library" => SyntheticCaseLibrary.All(),
+            "isolated" => SyntheticCaseLibrary.Isolated(),
+            "combined" => SyntheticCaseLibrary.Combined(),
+            "controls" => SyntheticCaseLibrary.Controls(),
+            "history" => SyntheticCaseLibrary.History(),
+            "generated" => CaseGenerator.Matrix(seed),
+            "all" => SyntheticCaseLibrary.All().Concat(CaseGenerator.Matrix(seed)).ToList(),
+            _ when selector.Split(',').All(id => id.Trim().StartsWith("orig-", StringComparison.Ordinal)) =>
+                selector.Split(',').Select(id => Original().FirstOrDefault(c => c.Case.Id == id.Trim())
+                    ?? throw new ArgumentException($"Unknown or not importable case '{id}'.")).ToList(),
+            _ => selector.Split(',').Select(id => SyntheticCaseLibrary.Find(id.Trim()) ?? throw new ArgumentException($"Unknown case '{id}'.")).ToList()
+        };
+    }
+
+    /// <summary>The experiment a request describes. Budgets are required: nothing here falls back to a default limit.</summary>
+    public static (ExperimentConfig Config, IReadOnlyList<CaseDefinition> Cases, string Provider) Build(LiveExperimentRequest request)
+    {
+        var provider = request.Provider ?? ProviderModes.Live;
+        if (provider is not (ProviderModes.Live or ProviderModes.Mock))
+        {
+            throw new ArgumentException("The provider is 'live' or 'mock'.");
+        }
+
+        var id = (request.ExperimentId ?? "").Trim();
+        if (!SessionName().IsMatch(id))
+        {
+            throw new ArgumentException("The experiment name starts with a letter or digit and has up to 64 letters, digits, '.', '_' or '-'.");
+        }
+
+        if (request.MaxCalls is not > 0 || request.MaxTokens is not > 0)
+        {
+            throw new ArgumentException("A run needs an explicit per-run budget: calls and tokens, both above zero.");
+        }
+
+        if (request.ExperimentMaxCalls is not > 0 || request.ExperimentMaxTokens is not > 0)
+        {
+            throw new ArgumentException("A run needs an explicit experiment budget: calls and tokens, both above zero.");
+        }
+
+        var methods = request.Methods is { Count: > 0 } ? request.Methods.Select(m => m.Trim()).Distinct(StringComparer.Ordinal).ToList() : SelectionMethods.All.ToList();
+        foreach (var method in methods)
+        {
+            if (!SelectionMethods.All.Contains(method))
+            {
+                throw new ArgumentException($"Unknown method '{method}'.");
+            }
+        }
+
+        var seed = request.Seed ?? 42;
+        var cases = SelectCases(string.IsNullOrWhiteSpace(request.Cases) ? "isolated" : request.Cases.Trim(), seed);
+        if (cases.Count == 0)
+        {
+            throw new ArgumentException("The selection contains no case.");
+        }
+
+        var config = new ExperimentConfig
+        {
+            ExperimentId = id,
+            Methods = methods,
+            Repetitions = Math.Clamp(request.Repetitions ?? 1, 1, 20),
+            Seed = seed,
+            Options = new PipelineOptions
+            {
+                Selection = new SelectionPolicy { Radius = Math.Clamp(request.Radius ?? 1, 0, 4) },
+                Budget = new LlmBudget(request.MaxCalls.Value, request.MaxTokens.Value),
+                Reconciler = new ReconcilerOptions(SemanticFailurePolicy: request.SkipSemanticOnError == true
+                    ? SemanticFailurePolicy.SkipSemanticOnError
+                    : SemanticFailurePolicy.Block),
+                Context = new ContextPolicy { MaxScopedInputTokens = request.ScopedTokenCap ?? new ContextPolicy().MaxScopedInputTokens }
+            },
+            ExperimentBudget = new LlmBudget(request.ExperimentMaxCalls.Value, request.ExperimentMaxTokens.Value),
+            CodeCommit = CodeCommit()
+        };
+        return (config, cases, provider);
+    }
+
+    private static string? CodeCommit()
+    {
+        for (var directory = new DirectoryInfo(Directory.GetCurrentDirectory()); directory is not null; directory = directory.Parent)
+        {
+            if (Directory.Exists(Path.Combine(directory.FullName, ".git")) || File.Exists(Path.Combine(directory.FullName, ".git")))
+            {
+                return OriginalSource.ReadRevision(directory.FullName);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>What the experiment would send at most. No provider is called.</summary>
+    public ExperimentPlan Plan(LiveExperimentRequest request)
+    {
+        var (config, cases, _) = Build(request);
+        return ExperimentPlanner.Plan(config, cases);
+    }
+
+    /// <summary>Starts a new session, or continues a stored one.</summary>
+    public LiveRun Start(LiveExperimentRequest request, bool resume)
+    {
+        if (request.Confirm != true)
+        {
+            throw new InvalidOperationException("Not started: the run was not confirmed.");
+        }
+
+        lock (_gate)
+        {
+            if (_current is { Finished: false })
+            {
+                throw new InvalidOperationException($"'{_current.ExperimentId}' is still running. Wait for it or cancel it first.");
+            }
+
+            var (config, cases, providerName) = Build(request);
+            Func<ILlmProvider> inner;
+            if (providerName == ProviderModes.Live)
+            {
+                if (!KeyAvailable)
+                {
+                    throw new InvalidOperationException("No API key: enter one in the connection settings, or start the server with ANTHROPIC_API_KEY set.");
+                }
+
+                // A resumed session keeps the model it was started with; the run store refuses a different one anyway.
+                var options = resume && request.Model is not null
+                    ? new AnthropicProviderOptions(request.Model, request.Effort ?? _options.Effort, request.TimeoutSeconds ?? _options.TimeoutSeconds)
+                    : _options;
+                var connection = _connection;
+                request = request with { Model = options.Model, Effort = options.Effort, TimeoutSeconds = options.TimeoutSeconds };
+                inner = () => new AnthropicProvider(options, liveApproved: true, connection);
+            }
+            else
+            {
+                request = request with { Model = null, Effort = null, TimeoutSeconds = null };
+                inner = () => new MockProvider();
+            }
+
+            var directory = Path.Combine(ResultsRoot, config.ExperimentId);
+            var probe = inner();
+            // Throws when the directory holds a session and this is not a resume, or when the identity differs.
+            var store = RunStore.Open(directory, ExperimentIdentity.Of(config, cases, probe.Mode, probe.Model), resume);
+            var stored = request with { Confirm = null, Provider = providerName };
+            File.WriteAllText(Path.Combine(directory, "request.json"), JsonSerializer.Serialize(stored, RequestJson));
+
+            var run = new LiveRun(config, cases, providerName, probe.Model, directory, store, _connection);
+            var recording = Path.Combine(directory, "recording.jsonl");
+            Func<ILlmProvider> factory = providerName == ProviderModes.Live
+                ? () => new CountingProvider(new RecordingProvider(inner(), recording), run)
+                : () => new CountingProvider(inner(), run);
+            _current = run;
+            run.Task = Task.Run(() => run.ExecuteAsync(factory));
+            return run;
+        }
+    }
+
+    public LiveRun? Current
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _current;
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- sessions on disk
+
+    private static readonly JsonSerializerOptions RequestJson = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+    };
+
+    public string SessionDirectory(string name)
+    {
+        if (!SessionName().IsMatch(name))
+        {
+            throw new ArgumentException("Not a session name.");
+        }
+
+        var directory = Path.Combine(ResultsRoot, name);
+        return File.Exists(Path.Combine(directory, "experiment.json"))
+            ? directory
+            : throw new KeyNotFoundException($"There is no session '{name}'.");
+    }
+
+    public LiveExperimentRequest? StoredRequest(string directory)
+    {
+        var path = Path.Combine(directory, "request.json");
+        return File.Exists(path) ? JsonSerializer.Deserialize<LiveExperimentRequest>(File.ReadAllText(path), RequestJson) : null;
+    }
+
+    public IEnumerable<object> Sessions()
+    {
+        if (!Directory.Exists(ResultsRoot))
+        {
+            yield break;
+        }
+
+        foreach (var directory in Directory.GetDirectories(ResultsRoot).OrderByDescending(Directory.GetLastWriteTimeUtc))
+        {
+            if (!File.Exists(Path.Combine(directory, "experiment.json")))
+            {
+                continue;
+            }
+
+            yield return SessionSummary(directory, withRuns: false);
+        }
+    }
+
+    public object SessionSummary(string directory, bool withRuns)
+    {
+        var identity = JsonSerializer.Deserialize<ExperimentIdentity>(File.ReadAllText(Path.Combine(directory, "experiment.json")), Canonical.Json)!;
+        var runs = RunStore.ReadEffectiveRuns(Path.Combine(directory, "runs.jsonl"));
+        var request = StoredRequest(directory);
+        var name = Path.GetFileName(directory);
+        var running = Current is { Finished: false } current && current.Directory == directory;
+        var planned = request is null ? (int?)null : PlannedRuns(request);
+        return new
+        {
+            name,
+            identity.ExperimentId,
+            provider = identity.ProviderMode,
+            identity.Model,
+            identity.CodeCommit,
+            lastWrite = Directory.GetLastWriteTimeUtc(directory),
+            running,
+            plannedRuns = planned,
+            recordedRuns = runs.Count,
+            executions = runs.GroupBy(r => r.Execution).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count()),
+            merged = runs.Count(r => r.Status == "MERGED"),
+            calls = runs.Sum(r => r.CallCount),
+            inputTokens = runs.Sum(r => (long)(r.InputTokensTotal ?? 0)),
+            outputTokens = runs.Sum(r => (long)(r.OutputTokensTotal ?? 0)),
+            request,
+            // Complete means every planned run has a record; whether each merged is a result, not a state.
+            canResume = !running && request is not null && planned is not null && runs.Count(r => r.Execution != ExecutionStatuses.Interrupted) < planned,
+            summary = withRuns && runs.Count > 0 ? ReportWriter.Summarize(identity.ExperimentId, identity.ProviderMode, identity.Model, runs) : null,
+            runs = withRuns
+                ? runs.Select(r => new LiveRunLine(r.CaseId, r.Method, r.Execution, r.Status, r.ErrorCode, r.CallCount, r.InputTokensTotal, r.OutputTokensTotal)).ToList()
+                : null
+        };
+    }
+
+    private static int? PlannedRuns(LiveExperimentRequest request)
+    {
+        try
+        {
+            var (config, cases, _) = Build(request with { Confirm = null });
+            return cases.Count * (config.Methods.Count + (config.IncludeDeterministicBaseline ? 1 : 0)) * config.Repetitions;
+        }
+        catch (ArgumentException)
+        {
+            return null; // e.g. original cases whose checkout is not available in this server process
+        }
+    }
+}
+
+/// <summary>One experiment in progress (or just finished) with what the progress view shows.</summary>
+public sealed class LiveRun : IRunSink
+{
+    private readonly object _gate = new();
+    private readonly RunStore _store;
+    private readonly AnthropicConnection _connection;
+    private readonly List<LiveRunLine> _lines = new();
+    private readonly IReadOnlyList<CaseDefinition> _cases;
+
+    internal LiveRun(ExperimentConfig config, IReadOnlyList<CaseDefinition> cases, string provider, string? model, string directory, RunStore store, AnthropicConnection connection)
+    {
+        Config = config;
+        _cases = cases;
+        Provider = provider;
+        Model = model;
+        Directory = directory;
+        _store = store;
+        _connection = connection;
+        PlannedRuns = cases.Count * (config.Methods.Count + (config.IncludeDeterministicBaseline ? 1 : 0)) * config.Repetitions;
+        ResumedRuns = store.Completed.Count;
+        CarriedCalls = store.CarriedCalls;
+        CarriedTokens = store.CarriedTokens;
+    }
+
+    public ExperimentConfig Config { get; }
+    public string ExperimentId => Config.ExperimentId;
+    public string Provider { get; }
+    public string? Model { get; }
+    public string Directory { get; }
+    public int PlannedRuns { get; }
+    public int ResumedRuns { get; }
+    public int CarriedCalls { get; }
+    public long CarriedTokens { get; }
+    public DateTimeOffset StartedAt { get; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset? FinishedAt { get; private set; }
+    public CancellationTokenSource Cancellation { get; } = new();
+    public Task? Task { get; internal set; }
+
+    /// <summary>RUNNING, COMPLETED, CANCELLED or FAILED (the experiment as a whole could not be run).</summary>
+    public string State { get; private set; } = "RUNNING";
+    public string? Error { get; private set; }
+    public bool Finished => State != "RUNNING";
+    public string? ActiveRun { get; private set; }
+    public int FinishedRuns { get; private set; }
+    public int Calls { get; private set; }
+    public long InputTokens { get; private set; }
+    public long OutputTokens { get; private set; }
+    public int FailedCalls { get; private set; }
+    public string? LastCallError { get; private set; }
+
+    internal void Count(LlmResponse response)
+    {
+        lock (_gate)
+        {
+            Calls++;
+            InputTokens += response.Usage.InputTokens ?? 0;
+            OutputTokens += response.Usage.OutputTokens ?? 0;
+            if (response.Error is not null)
+            {
+                FailedCalls++;
+                LastCallError = $"{response.Error}: {_connection.Redact(response.ErrorDetail)}";
+            }
+        }
+    }
+
+    void IRunSink.Started(string runId)
+    {
+        _store.Started(runId);
+        lock (_gate)
+        {
+            ActiveRun = runId;
+        }
+    }
+
+    void IRunSink.Finished(RunRecord record, IReadOnlyList<CallRecord> calls)
+    {
+        _store.Finished(record, calls);
+        lock (_gate)
+        {
+            FinishedRuns++;
+            ActiveRun = null;
+            _lines.Add(new LiveRunLine(record.CaseId, record.Method, record.Execution, record.Status, record.ErrorCode, record.CallCount, record.InputTokensTotal, record.OutputTokensTotal));
+        }
+    }
+
+    internal async Task ExecuteAsync(Func<ILlmProvider> factory)
+    {
+        try
+        {
+            var result = await new BenchmarkRunner(factory).RunExperimentAsync(Config, _cases, Cancellation.Token, this, _store.Completed, _store.CarriedCalls, _store.CarriedTokens);
+            ReportWriter.Write(Directory, result, writeRecords: false);
+            lock (_gate)
+            {
+                State = Cancellation.IsCancellationRequested ? "CANCELLED" : "COMPLETED";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            lock (_gate)
+            {
+                State = "CANCELLED";
+            }
+        }
+        catch (Exception ex)
+        {
+            lock (_gate)
+            {
+                State = "FAILED";
+                Error = _connection.Redact(ex.Message);
+            }
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                FinishedAt = DateTimeOffset.UtcNow;
+                ActiveRun = null;
+            }
+        }
+    }
+
+    public object Snapshot()
+    {
+        lock (_gate)
+        {
+            var budget = Config.ExperimentBudget!;
+            return new
+            {
+                experimentId = ExperimentId,
+                session = Path.GetFileName(Directory),
+                directory = Directory,
+                provider = Provider,
+                model = Model,
+                state = State,
+                error = Error,
+                startedAt = StartedAt,
+                finishedAt = FinishedAt,
+                plannedRuns = PlannedRuns,
+                resumedRuns = ResumedRuns,
+                finishedRuns = FinishedRuns,
+                activeRun = ActiveRun,
+                calls = Calls,
+                carriedCalls = CarriedCalls,
+                inputTokens = InputTokens,
+                outputTokens = OutputTokens,
+                carriedTokens = CarriedTokens,
+                failedCalls = FailedCalls,
+                lastCallError = LastCallError,
+                budget = new { perRunCalls = Config.Options.Budget.MaxCalls, perRunTokens = Config.Options.Budget.MaxTotalTokens, calls = budget.MaxCalls, tokens = budget.MaxTotalTokens },
+                executions = _lines.GroupBy(l => l.Execution).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count()),
+                recent = _lines.AsEnumerable().Reverse().Take(40).ToList()
+            };
+        }
+    }
+}
+
+/// <summary>Counts what really went to the provider, for the progress view. It changes no request and no response.</summary>
+internal sealed class CountingProvider(ILlmProvider inner, LiveRun run) : ILlmProvider
+{
+    public string Mode => inner.Mode;
+    public string? Model => inner.Model;
+    public string? Effort => inner.Effort;
+
+    public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
+    {
+        var response = await inner.CompleteAsync(request, cancellationToken);
+        run.Count(response);
+        return response;
+    }
+}

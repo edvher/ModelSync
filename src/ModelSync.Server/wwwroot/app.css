@@ -460,3 +460,18 @@ button.ed-x:hover:not(:disabled) { background: var(--surface-2); color: var(--te
 .ed-cop { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; margin-top: 2px; }
 .ed-cop b { font-weight: 600; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
 .ed-cop .mono { overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------- live runs */
+
+input[type="password"] { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; }
+.live-block { margin-top: 14px; display: grid; gap: 6px; }
+.live-label { font-size: 11px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+.live-plan { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.live-meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 10px; }
+.live-meter-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; margin-bottom: 4px; }
+.live-track { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.live-fill { height: 100%; background: var(--series-1); border-radius: 999px; transition: width .3s; }
+.live-fill.high { background: var(--warning); }
+.live-fill.full { background: var(--critical); }
+.live-scroll { max-height: 340px; overflow-y: auto; }
+.live-detail { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }

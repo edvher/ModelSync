@@ -6,6 +6,7 @@ import { h, api, fmt, badge, pageHead, field, select, hover, loading, errorBanne
 import { mergeView, labView, benchmarkView } from "./research.js";
 import { explorationView } from "./exploration.js";
 import { editorView } from "./editor.js";
+import { liveView } from "./live.js";
 
 // ------------------------------------------------------------------ overview
 
@@ -341,6 +342,7 @@ const routes = {
   merge: mergeView,
   lab: labView,
   benchmark: benchmarkView,
+  live: liveView,
   exploration: explorationView,
 };
 

@@ -15,5 +15,8 @@
     <ProjectReference Include="../ModelSync.Research/ModelSync.Research.csproj" />
     <!-- The state-space explorer and its oracle (Core only); used by the frontend's state-space page. -->
     <ProjectReference Include="../ModelSync.Exploration/ModelSync.Exploration.csproj" />
+    <!-- The live model provider. Reached only through the frontend's live-run page (LiveEndpoints): a person
+         has to supply a key, a budget and a confirmation, and the endpoints answer the local machine only. -->
+    <ProjectReference Include="../ModelSync.Research.Live/ModelSync.Research.Live.csproj" />
   </ItemGroup>
 </Project>

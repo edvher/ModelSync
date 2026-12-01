@@ -31,8 +31,8 @@ commit `527e9b97ed2788100abd514db879376b75a9ea3d`.
 
 ```text
 dotnet build                                              0 errors
-dotnet test                                               exit 0 — 583 passed, 0 failed, 0 skipped (both external inputs present)
-dotnet test   (without the external inputs)               exit 0 — 577 passed, 0 failed, 6 skipped (4 golden tests on the published cases,
+dotnet test                                               exit 0 — 589 passed, 0 failed, 0 skipped (both external inputs present)
+dotnet test   (without the external inputs)               exit 0 — 583 passed, 0 failed, 6 skipped (4 golden tests on the published cases,
                                                                    2 tests on the real ModelSet archive)
 modelsync-research smoke                                  exit 0 — 36/36 selector runs match the kit's smoke-results.json
 modelsync-research sources verify                         exit 0 — eisenberg2025 HASH_VERIFIED 52/52 files, commit matches;
@@ -55,7 +55,7 @@ modelsync-exploration <scenario> --depth <max> --check     exit 0 — paper-list
 ```
 
 `modelsync-exploration` = `dotnet run --project src/ModelSync.Exploration --`.
-The test lines were re-run on the change that added the workspace editor,
+The test lines were re-run on the change that added the live-run page,
 the exploration lines on the change that made the explorer breadth-first; the benchmark, import and coverage lines are those of
 the repository-audit phase and were not re-run for it (that code is
 unchanged).
@@ -76,7 +76,10 @@ three scripted sessions, starting from an empty server — two workspaces create
 instance added by hand, an invalid value refused, properties of every kind,
 conflicts made by hand and from recipes, commit, update with either winner,
 convergence of both panes, and creating, discarding and deleting a third
-workspace — without a script error. All nine pages load; on the state-space page all four scenarios were
+workspace — without a script error. The live-run page was driven with a rehearsal (a
+placeholder key saved and not shown, start blocked until planned and
+confirmed, mock run to completion, session opened and reloaded); no live call
+was made. All ten pages load; on the state-space page all four scenarios were
 run at their default depth with *Run all checks* and a conflicted state was
 selected; on the operation-tree page the head markers sit on their nodes.
 The interactive flows of the other pages (merge workbench, pipeline lab)
@@ -131,13 +134,18 @@ were not walked through again.
   create / reset / delete, the workspace as editable structure, operations)
   and twelve conflict recipes whose declared outcome is tested against the
   detector; one additive core member, `ModelService.RemoveWorkspace`.
+- **Live runs from the frontend**: page *Live runs* with `/api/live/*`
+  (connection with a memory-only key, offline plan, start with both budgets
+  and a confirmation, progress, cancel, sessions, resume, mock rehearsal).
+  Exercised with the mock provider only — **the live path has never been
+  executed**.
 - CLI `modelsync-research`; server endpoints `/api/research/*`; web frontend.
 
 ## Decisions and prerequisites that are the owner's
 
 | Item | Kind | What is needed |
 |---|---|---|
-| Live pilot | **approval** | Model identifier, effort and the budget in `research/experiments/pilot/` (ceiling: 332 calls, 1.6 M tokens). An API key in the environment. Open technical risk: whether the provider accepts the kit's schemas unchanged has never been tested. |
+| Live pilot | **approval** | Model identifier, effort and the budget in `research/experiments/pilot/` (ceiling: 332 calls, 1.6 M tokens). An API key in the environment, or entered on the *Live runs* page, from which the owner can now start it. Open technical risk: whether the provider accepts the kit's schemas unchanged has never been tested. |
 | Published lexicon in the controlled arms | **decision** | The six arms use a placeholder lexicon. The published one sits in a repository without a licence; using it means loading it from the local checkout at run time (as `reference-original` does) or obtaining permission. |
 | Running `reference-original` | **decision** | Sends the published instructions and lexicon to a provider. On any model but `gpt-4o-2024-11-20` it reproduces input and protocol only. |
 | Licence of the MODELS 2025 repository | **external** | None found. Until clarified, nothing derived from its files beyond hashes, counts and findings is published here. |

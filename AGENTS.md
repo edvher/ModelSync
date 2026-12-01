@@ -6,7 +6,7 @@ Guidance for anyone — human or coding agent — changing this repository.
 
 ```bash
 dotnet build                 # .NET 10 SDK
-dotnet test                  # 583 tests, offline, a few seconds (6 are skipped without the external inputs)
+dotnet test                  # 589 tests, offline, a few seconds (6 are skipped without the external inputs)
 dotnet run --project src/ModelSync.Research.Cli -- smoke          # selector parity with the research kit
 dotnet run --project src/ModelSync.Research.Cli -- benchmark run  # offline mock benchmark (append-only session)
 dotnet run --project src/ModelSync.Server -- --seed-demo          # server + frontend on http://localhost:5000
@@ -39,10 +39,10 @@ to make a test pass; find out which side is wrong.
 |---|---|---|
 | `ModelSync.Core` | nothing | LLM, benchmark, HTTP or UI code; schema or validation code for imported models |
 | `ModelSync.Research` | Core | network code, a model SDK, file paths of cases in prompts |
-| `ModelSync.Research.Live` | Research, the model SDK | anything the tests or the server depend on |
+| `ModelSync.Research.Live` | Research, the model SDK | experiment logic; anything that makes a call without `liveApproved` |
 | `ModelSync.Research.Corpus` | Core, Microsoft.Data.Sqlite | LLM or network code; anything `ModelSync.Research`, the server or a prompt depends on; changes to a model other than through `ModelService` |
 | `ModelSync.Research.Cli` | Research, Live, Corpus | business logic (it parses arguments and prints) |
-| `ModelSync.Server` | Core, Research, Exploration | the live provider |
+| `ModelSync.Server` | Core, Research, Exploration, Live | a live call outside `LiveRunService`; experiment logic of its own |
 | `ModelSync.Sdk`, `ModelSync.Exploration` | Core | – |
 
 The only component that changes a model is `ModelService`. Research code
@@ -111,9 +111,11 @@ See `docs/core-semantics.md`, `docs/list-synchronization.md`, `docs/conflict-cat
 
 ## Secrets and live calls
 
-- No API key in code, config, tests, logs or result files. The live provider reads credentials from the environment.
-- No live call in tests, in CI or in the server. A live run needs `--provider live --live`, an explicit per-run budget (`--max-calls` / `--max-tokens`), and the repository owner's approval of model and budget. For anything larger than one case also set the experiment budget (`--experiment-max-calls` / `--experiment-max-tokens`) and run `benchmark plan` first.
-- The prepared pilot is in `research/experiments/pilot/`. It has not been run. Do not run it, or the `reference-original` arm, without that approval.
+- No API key in code, config, tests, logs or result files. The live provider reads credentials from the environment, or from a key a person entered on the frontend's live-run page — that key lives in the server process's memory only, is never returned by an endpoint, never written anywhere, and error texts are redacted before they are shown or recorded.
+- No live call in tests or in CI. `LiveRunPageTests` exercise the live-run page with the mock provider and must never be able to start a live run (they do not when the environment carries a key).
+- The server makes a live call only through `LiveRunService`, on a person's action in the frontend (owner decision, D31): a key, the per-run budget, the experiment budget and an explicit confirmation with every start and every resume. `/api/live/*` answers the local machine only. Do not add a path that starts a live call without all of these, and do not persist the key.
+- From the CLI a live run needs `--provider live --live`, an explicit per-run budget (`--max-calls` / `--max-tokens`), and the repository owner's approval of model and budget. For anything larger than one case also set the experiment budget (`--experiment-max-calls` / `--experiment-max-tokens`) and run `benchmark plan` first.
+- The prepared pilot is in `research/experiments/pilot/`. It has not been run. Do not run it, or the `reference-original` arm, without that approval. An agent working on this repository does not start a live run or the connection test itself; the page is for the owner.
 
 ## Conventions
 

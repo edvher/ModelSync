@@ -116,10 +116,10 @@ Dependency rules (enforced by project references):
 - `ModelSync.Research` references only Core. It has no network code; a
   provider is an interface.
 - `ModelSync.Research.Live` is the only project that references a model SDK.
-  Neither the server nor the tests reference it.
+  The CLI and the server's live-run page use it; no test calls it.
 - `ModelSync.Research.Corpus` references Core (and SQLite) only; nothing in
   the pipeline, the server or a prompt depends on it.
-- `ModelSync.Server` references Core, Research and Exploration.
+- `ModelSync.Server` references Core, Research, Exploration and Live.
 - The oracle of a case is a separate object (`CaseOracle`). Selection,
   context building, analysis and decisions receive the `BenchmarkCase` only.
 
@@ -190,7 +190,7 @@ operations flagged `IsResolution`.
 Everything is offline by default.
 
 ```bash
-# the test-suite (583 tests, no network; 6 are skipped without the external inputs)
+# the test-suite (589 tests, no network; 6 are skipped without the external inputs)
 dotnet test
 
 # the CLI
@@ -221,8 +221,9 @@ dotnet run --project src/ModelSync.Server -- --seed-demo
 
 ### Live model calls
 
-Live calls exist only in the CLI and need two explicit gates — the switch and
-a budget:
+Live calls need explicit gates. From the frontend: the *Live runs* page
+([live-runs.md](live-runs.md)) — key, both budgets, a plan and a
+confirmation. From the CLI — the switch and a budget:
 
 ```bash
 export ANTHROPIC_API_KEY=...            # never written to any file by this project
@@ -257,9 +258,12 @@ HTML, CSS and ES modules, no build step.
 | Merge workbench | merge a live workspace deciding group by group; confirm a candidate as a semantic conflict; preview and publish through the same gate and transaction the pipeline uses |
 | Pipeline lab | one built-in case in a sandbox: interaction graph, candidates, context payloads, findings, groups and plans, transaction, oracle and score, call ledger |
 | Benchmark | the offline experiment: coverage and token charts, outcome breakdown, noise scaling, per-arm and per-run tables |
+| Live runs | a live experiment from the browser: connection, offline plan, budgets, confirmation, progress, sessions; rehearsal with the mock provider ([live-runs.md](live-runs.md)) |
 | State space | the native engine's state space for a bounded scenario: every state with its replicas and tombstones, pending conflicts and next actions; the convergence oracle on one state or on all of them ([state-space-evaluation.md](state-space-evaluation.md)) |
 
-The server only ever uses the mock provider; every research page says so.
+The server uses the mock provider everywhere except on the *Live runs* page,
+where a person can start a live experiment; every other research page says
+that it is mock.
 The research pages work on the built-in synthetic cases; the original cases
 are run from the CLI. The state-space page and the editor involve no
 provider at all. A merge prepared in the editor can be opened in the merge

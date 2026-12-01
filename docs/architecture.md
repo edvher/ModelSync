@@ -99,9 +99,9 @@ of this by hand, the frontend has an editor:
 | Project | Role |
 |---|---|
 | `src/ModelSync.Core` | Model state, operations, operation tree, conflict detection/resolution, awareness — no I/O. |
-| `src/ModelSync.Server` | gRPC service (:5001) + web frontend and JSON APIs (:5000); opt-in demo seeder. References Core, Research and Exploration; never the live provider. |
+| `src/ModelSync.Server` | gRPC service (:5001) + web frontend and JSON APIs (:5000); opt-in demo seeder. References Core, Research, Exploration and Live; the live provider is reached only through the live-run page ([live-runs.md](live-runs.md)). |
 | `src/ModelSync.Research` | Research extension around the engine: selection, context, analysis, plans, decision gate, reconciler, evaluation. See [research-extension.md](research-extension.md). |
-| `src/ModelSync.Research.Live` | Opt-in live model provider; referenced by the CLI only. |
+| `src/ModelSync.Research.Live` | Opt-in live model provider; used by the CLI and the server's live-run page. |
 | `src/ModelSync.Research.Corpus` | Ecore applicability evaluation on ModelSet (reader, declared profile, import, fidelity check, instance exercise, sweep). References Core only. See [modelset-applicability.md](modelset-applicability.md). |
 | `src/ModelSync.Research.Cli` | `modelsync-research` command line. |
 | `src/ModelSync.Sdk` | `ModelSyncClient` + `WorkspaceSession`: typed incremental edit API over a replayed local replica. |

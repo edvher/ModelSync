@@ -1,0 +1,117 @@
+# Live runs from the frontend
+
+The page *Live runs* (`#/live`, under *Research*) does from the browser what
+`modelsync-research benchmark plan` and `benchmark run --provider live --live`
+do on the command line: set the connection, plan, start with a budget, follow
+the run, and open, repeat or resume its session.
+
+```bash
+dotnet run --project src/ModelSync.Server                      # http://localhost:5000  →  Live runs
+MODELSYNC_ORIGINAL_CASES=/path/to/checkout dotnet run --project src/ModelSync.Server   # also offers the original cases
+```
+
+![The live-run page after a rehearsal with the mock provider](figures/live-runs.png)
+
+**No live call has been made from this repository's development.** The page
+was built and tested with the mock provider only; the connection test and a
+live start have never been executed. The first live run is the first test of
+whether the provider accepts the response schemas unchanged.
+
+## The four steps
+
+**1 · Connection.** API key, model identifier, effort, timeout and,
+optionally, another endpoint. *Save* sends them to the server; *Forget key*
+removes the key. *Test connection* sends one minimal request (a few tokens,
+billed) and shows which model answered.
+
+- The key is kept in the server process's memory only. It is not written to a
+  file, a log or a result, no answer of the server contains it, the browser
+  does not store it, and it is gone when the server stops. A key in the
+  server's `ANTHROPIC_API_KEY` is used when none is entered.
+- Error texts of the provider are passed through a filter that removes the
+  key before they are shown or recorded.
+
+**2 · Experiment.** The CLI's options as a form: name (the session
+directory), cases, arms, repetitions, radius, seed, the per-run budget, the
+experiment budget, the scoped context cap, and whether natively mergeable
+edits pass when analysis fails. The form — no secret in it — is remembered in
+the browser.
+
+- *Plan* computes what the experiment would send at most: runs, minimum and
+  maximum calls, the token upper bound, per arm. It calls nothing. Without an
+  experiment budget the plan's upper bound is filled in; lower it to spend
+  less.
+- *Start* is available only after a plan for exactly the current form, and
+  for a live run only after ticking a confirmation that names the model and
+  the ceiling.
+- *Rehearsal (mock, free)* runs the same flow with the mock provider: the
+  same session files, the same progress view, no model and no cost.
+
+**3 · Run.** Progress of the running experiment: runs done, calls and tokens
+against the experiment budget, failed calls, and every finished run with its
+status. *Cancel* stops it: the run in flight is recorded as interrupted and
+everything recorded is kept.
+
+**4 · Sessions.** Every run is a session directory, the same as the CLI
+writes: append-only `runs.jsonl`, `calls.jsonl`, `journal.jsonl`, the session
+identity, `summary.json`, `metrics.csv`, `coverage.csv`, `manifest.json` —
+plus `request.json` (the form) and, for a live run, `recording.jsonl` (the
+responses, for an offline replay with `--provider recorded`).
+
+- *Open* shows the per-arm summary and the runs.
+- *Run again* loads the session's settings into the form under a new name.
+- *Resume* continues an incomplete session with the settings it was started
+  with. Recorded runs are not repeated; calls and tokens already used count
+  towards its experiment budget; it asks for confirmation again.
+
+Sessions are written to `results/live/` under the directory the server was
+started in (`results/` is ignored by git), or to `MODELSYNC_LIVE_RESULTS`.
+`benchmark report` and `benchmark table` read these directories.
+
+## Budget control
+
+| Limit | Effect |
+|---|---|
+| calls / tokens per run | a call that would exceed it is not sent; the run ends as budget-exhausted |
+| calls / tokens for the whole experiment | checked before every call, across arms, repetitions and resumes; runs it no longer allows are recorded as `NOT_RUN_BUDGET` and stay in the results |
+| plan | the upper bound before anything is sent; the page says whether it fits the experiment budget |
+| cancel | stops after the call in flight |
+
+Both budgets are required here (the CLI requires the per-run budget only).
+Token figures in the plan are estimates (characters / 4); the progress view
+shows what the provider reports.
+
+## What protects the key and the budget
+
+- The endpoints under `/api/live/` answer only requests from the machine the
+  server runs on, and refuse a request another web site sent. The server has
+  no login; open the page through `localhost`.
+- A live run needs a key, both budgets and the confirmation with every start
+  and every resume.
+- One experiment runs at a time.
+- A session is never overwritten; mock and live never share one.
+
+## What it does not do
+
+- It does not store the key between server restarts, and offers no place to
+  save one in a file.
+- No cost in money: only calls and tokens are counted.
+- No concurrency: runs are sequential, as in the CLI.
+- `recorded` replay and the `reference-original` arm stay on the command line.
+- The controlled arms still use the placeholder lexicon (see
+  [evaluation-protocol.md](evaluation-protocol.md)); a live run from this page
+  measures them as they are.
+- A run does not survive a server restart; it is recorded as interrupted and
+  can be resumed.
+
+## API
+
+| Request | Does |
+|---|---|
+| `GET` / `PUT /api/live/connection`, `DELETE /api/live/connection/key` | settings; the key is write-only |
+| `POST /api/live/connection/test` `{ "confirm": true }` | one minimal billed request |
+| `POST /api/live/plan` | the offline plan |
+| `POST /api/live/runs` `{ …, "confirm": true }` | starts a session (202) |
+| `GET /api/live/runs/current`, `POST /api/live/runs/current/cancel` | progress, cancel |
+| `GET /api/live/sessions`, `GET /api/live/sessions/{name}` | stored sessions |
+| `POST /api/live/sessions/{name}/resume` `{ "confirm": true }` | continues one |

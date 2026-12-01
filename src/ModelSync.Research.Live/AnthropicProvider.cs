@@ -17,6 +17,30 @@ public sealed record AnthropicProviderOptions(
     int TimeoutSeconds = 120);
 
 /// <summary>
+/// How to reach the provider when the environment is not the source: an API key entered by the
+/// person running the experiment and, optionally, another endpoint. This is the only object that
+/// ever holds the key. It is deliberately not a record: nothing prints, compares or serializes it.
+/// </summary>
+public sealed class AnthropicConnection
+{
+    public AnthropicConnection(string? apiKey, string? baseUrl = null)
+    {
+        ApiKey = string.IsNullOrWhiteSpace(apiKey) ? null : apiKey.Trim();
+        BaseUrl = string.IsNullOrWhiteSpace(baseUrl) ? null : baseUrl.Trim();
+    }
+
+    internal string? ApiKey { get; }
+    public string? BaseUrl { get; }
+    public bool HasKey => ApiKey is not null;
+
+    /// <summary>Removes the key from a text that is about to be shown, logged or stored.</summary>
+    public string? Redact(string? text) =>
+        text is null || ApiKey is null ? text : text.Replace(ApiKey, "[api key removed]", StringComparison.Ordinal);
+
+    public override string ToString() => $"AnthropicConnection(key {(HasKey ? "set" : "not set")}, endpoint {BaseUrl ?? "default"})";
+}
+
+/// <summary>
 /// The live provider: real, billed calls to the Claude Messages API through
 /// the official Anthropic C# SDK, with structured JSON output constrained by
 /// the research kit's response schemas.
@@ -24,10 +48,12 @@ public sealed record AnthropicProviderOptions(
 /// Safety and experimental hygiene:
 /// <list type="bullet">
 /// <item>It can only be constructed with <c>liveApproved: true</c>. Nothing in
-/// the test-suite, the server or the default CLI path does that — a live run
-/// needs the explicit <c>--live</c> switch and a configured budget.</item>
+/// the test-suite does that. The CLI does it behind <c>--live</c> and a budget, the
+/// server only in its live-run service, after a person's confirmation with a budget.</item>
 /// <item>The API key comes from <c>ANTHROPIC_API_KEY</c> (or the SDK's other
-/// credential sources); it is never logged or written to a result file.</item>
+/// credential sources), or from an <see cref="AnthropicConnection"/> a person
+/// supplied at run time; it is never logged or written to a result file, and
+/// error texts are passed through <see cref="AnthropicConnection.Redact"/>.</item>
 /// <item>The model is pinned and no server-side fallback model is configured:
 /// in a controlled comparison a silently substituted model would corrupt the
 /// arm. A declined request is reported as REFUSAL — a technical outcome, not
@@ -44,10 +70,11 @@ public sealed record AnthropicProviderOptions(
 /// </summary>
 public sealed class AnthropicProvider : ILlmProvider
 {
-    private readonly AnthropicClient _client;
+    private IAnthropicClient _client;
     private readonly AnthropicProviderOptions _options;
+    private readonly AnthropicConnection? _connection;
 
-    public AnthropicProvider(AnthropicProviderOptions options, bool liveApproved)
+    public AnthropicProvider(AnthropicProviderOptions options, bool liveApproved, AnthropicConnection? connection = null)
     {
         if (!liveApproved)
         {
@@ -56,12 +83,50 @@ public sealed class AnthropicProvider : ILlmProvider
         }
 
         _options = options;
+        _connection = connection;
         _client = new AnthropicClient
         {
             MaxRetries = 0,
             Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds)
         };
+        // An explicitly given key replaces the environment's; without one the SDK resolves credentials itself.
+        if (connection?.ApiKey is { } key)
+        {
+            _client = _client.WithOptions(options => options with { ApiKey = key });
+        }
+
+        if (connection?.BaseUrl is { } endpoint)
+        {
+            _client = _client.WithOptions(options => options with { BaseUrl = endpoint });
+        }
     }
+
+    /// <summary>
+    /// One minimal request (a few tokens) that checks key, endpoint and model identifier. It is a
+    /// real, billed call; nothing about a model or a case is sent.
+    /// </summary>
+    public async Task<LlmResponse> PingAsync(CancellationToken cancellationToken = default)
+    {
+        var watch = Stopwatch.StartNew();
+        try
+        {
+            var response = await _client.Messages.Create(new MessageCreateParams
+            {
+                Model = _options.Model,
+                MaxTokens = 16,
+                Messages = [new UserMessageParam { Content = "Reply with the single word OK." }]
+            }, cancellationToken).ConfigureAwait(false);
+            var usage = new LlmUsage((int?)response.Usage.InputTokens, (int?)response.Usage.OutputTokens, (int?)response.Usage.CacheReadInputTokens);
+            return new LlmResponse("OK", response.Model.Raw(), response.ID, usage, watch.ElapsedMilliseconds, null, null, response.StopReason?.Raw(), DateTimeOffset.UtcNow);
+        }
+        catch (Exception ex) when (ex is AnthropicApiException or HttpRequestException or TaskCanceledException or TimeoutException or AnthropicException)
+        {
+            return Fail(ex is TaskCanceledException or TimeoutException ? LlmErrors.Timeout : LlmErrors.ProviderError, ex.Message, watch.ElapsedMilliseconds);
+        }
+    }
+
+    private LlmResponse Fail(string error, string detail, long elapsed) =>
+        LlmResponse.Fail(error, _connection?.Redact(detail) ?? detail, _options.Model, elapsed);
 
     public string Mode => ProviderModes.Live;
     public string? Model => _options.Model;
@@ -117,19 +182,19 @@ public sealed class AnthropicProvider : ILlmProvider
         }
         catch (AnthropicRateLimitException ex)
         {
-            return LlmResponse.Fail(LlmErrors.RateLimited, ex.Message, _options.Model, watch.ElapsedMilliseconds);
+            return Fail(LlmErrors.RateLimited, ex.Message, watch.ElapsedMilliseconds);
         }
         catch (AnthropicApiException ex)
         {
-            return LlmResponse.Fail(LlmErrors.ProviderError, ex.Message, _options.Model, watch.ElapsedMilliseconds);
+            return Fail(LlmErrors.ProviderError, ex.Message, watch.ElapsedMilliseconds);
         }
         catch (Exception ex) when (ex is TaskCanceledException or TimeoutException && !cancellationToken.IsCancellationRequested)
         {
-            return LlmResponse.Fail(LlmErrors.Timeout, ex.Message, _options.Model, watch.ElapsedMilliseconds);
+            return Fail(LlmErrors.Timeout, ex.Message, watch.ElapsedMilliseconds);
         }
         catch (HttpRequestException ex)
         {
-            return LlmResponse.Fail(LlmErrors.ProviderError, ex.Message, _options.Model, watch.ElapsedMilliseconds);
+            return Fail(LlmErrors.ProviderError, ex.Message, watch.ElapsedMilliseconds);
         }
     }
 

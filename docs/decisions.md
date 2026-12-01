@@ -285,6 +285,35 @@ strategy. They never merge.
 Not done: authentication or ownership of workspaces, live refresh of the
 page, and notifying a connected client that its workspace was removed.
 
+## D31 — Live runs can be started from the frontend (owner decision)
+
+Until now the server could not make a live call at all: it did not reference
+the live provider, and the rules said so. The owner asked for live runs from
+the frontend, with the key and the model settings entered there. That
+reverses three written rules — the server may reference the provider, the
+server may make a live call, and a key may come from somewhere other than
+the environment — and `AGENTS.md` now states the new ones.
+
+What was kept, and what was added because a browser is an easier place to
+spend money by accident than a command line:
+
+- The key is held in memory only, is write-only for every endpoint, is not
+  stored in the browser, and is removed from provider error texts.
+- A start needs the per-run budget, the experiment budget (optional on the
+  CLI, required here), a plan for exactly the current form, and a
+  confirmation; a resume needs the confirmation again.
+- `/api/live/*` answers the local machine only and refuses requests sent by
+  another site: the server has no login.
+- The page contains no experiment logic. Cases, configuration, planner,
+  runner, run store and reports are the ones the CLI uses; a session written
+  here is read by `benchmark report` and `benchmark table`.
+- A rehearsal with the mock provider goes through the same endpoints, which
+  is also how the page is tested: no test contacts a model.
+
+Not done: persisting the key, cost in money, concurrency, `recorded` replay
+and `reference-original` from the page. No live call was made while building
+it; the connection test and a live start are unexecuted code paths.
+
 ## Deviations from the specification
 
 | Specification | Here | Why |
