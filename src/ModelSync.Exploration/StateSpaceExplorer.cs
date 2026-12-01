@@ -52,6 +52,55 @@ public sealed class StateSpaceGraph
 
     internal StateNode NodeOf(string signature) => _bySignature[signature];
 
+    private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// States whose outgoing actions were enumerated. A state that is not in this set is a
+    /// frontier state: it was reached at the depth bound (or after the expansion cap) and its
+    /// successors are not part of the graph.
+    /// </summary>
+    public IReadOnlySet<string> ExpandedNodeIds => _expanded;
+
+    internal void MarkExpanded(string nodeId) => _expanded.Add(nodeId);
+
+    /// <summary>The node a state signature belongs to, if that state was reached.</summary>
+    public StateNode? Find(string signature) => _bySignature.GetValueOrDefault(signature);
+
+    /// <summary>
+    /// A shortest action path from the initial state to every state (breadth-first over the
+    /// recorded transitions, ties broken by transition order — deterministic). The path is the
+    /// replay recipe of a state and its length is the state's depth.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<StateTransition>> ShortestPaths()
+    {
+        var paths = new Dictionary<string, IReadOnlyList<StateTransition>>(StringComparer.Ordinal);
+        if (InitialNode is null)
+        {
+            return paths;
+        }
+
+        var outgoing = _transitions.ToLookup(t => t.FromId, StringComparer.Ordinal);
+        paths[InitialNode.Id] = Array.Empty<StateTransition>();
+        var queue = new Queue<string>();
+        queue.Enqueue(InitialNode.Id);
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            foreach (var transition in outgoing[current])
+            {
+                if (paths.ContainsKey(transition.ToId))
+                {
+                    continue;
+                }
+
+                paths[transition.ToId] = paths[current].Append(transition).ToList();
+                queue.Enqueue(transition.ToId);
+            }
+        }
+
+        return paths;
+    }
+
     internal void AddTransition(string fromId, string actionName, string toId)
     {
         if (_transitionKeys.Add($"{fromId}|{actionName}|{toId}"))
@@ -141,10 +190,32 @@ public sealed class ExplorationScenario
 
         return service;
     }
+
+    /// <summary>
+    /// Rebuilds a state from action names alone: at every step the action with that name is
+    /// looked up among the actions enabled in the current state. This is how a state of a
+    /// recorded graph is revisited later (by the frontend, a report, or a failing test).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">An action of the path is not enabled where the path says it is.</exception>
+    public ModelService ReplayNames(IEnumerable<string> actionNames)
+    {
+        var service = Replay(Array.Empty<ExplorationStep>());
+        foreach (var name in actionNames)
+        {
+            var step = StepsOf(service).FirstOrDefault(s => s.Name == name)
+                ?? throw new InvalidOperationException($"Action '{name}' is not enabled in the state the path reached.");
+            step.Run(service);
+        }
+
+        return service;
+    }
 }
 
 public sealed class ExplorationResult
 {
+    /// <summary>True when the expansion cap ended the search before the depth bound did.</summary>
+    public bool Truncated => Stats.Expanded.Count >= Scenario.MaxExpansions;
+
     public required ExplorationScenario Scenario { get; init; }
     public required StateSpaceGraph Graph { get; init; }
     public required ExplorationStats Stats { get; init; }
@@ -203,6 +274,7 @@ public static class StateSpaceExplorer
         }
 
         stats.Expanded.Add(signature);
+        graph.MarkExpanded(node.Id);
         foreach (var step in scenario.StepsOf(service).ToList())
         {
             prefix.Add(step);

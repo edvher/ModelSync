@@ -10,7 +10,7 @@
   <!--
     ModelSync web frontend — a static single-page app without a build step.
     app.js renders every view into #view and talks only to the JSON APIs of
-    this server (/api/... and /api/research/...).
+    this server (/api/..., /api/research/... and /api/exploration/...).
   -->
   <aside class="sidebar">
     <div class="brand">
@@ -37,6 +37,8 @@
       <div class="nav-group">Research</div>
       <a href="#/lab" data-route="lab">Pipeline lab</a>
       <a href="#/benchmark" data-route="benchmark">Benchmark</a>
+      <div class="nav-group">Evaluation</div>
+      <a href="#/exploration" data-route="exploration">State space</a>
     </nav>
 
     <div class="sidebar-foot">

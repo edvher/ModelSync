@@ -13,5 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="../ModelSync.Core/ModelSync.Core.csproj" />
     <ProjectReference Include="../ModelSync.Research/ModelSync.Research.csproj" />
+    <!-- The state-space explorer and its oracle (Core only); used by the frontend's state-space page. -->
+    <ProjectReference Include="../ModelSync.Exploration/ModelSync.Exploration.csproj" />
   </ItemGroup>
 </Project>

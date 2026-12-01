@@ -49,6 +49,7 @@ if (File.Exists(Path.Combine(webRoot, "index.html")))
 app.MapGrpcService<ModelSyncGrpcService>();
 app.MapDashboard();
 app.MapResearch();
+app.MapExploration();
 
 // Optional demo scenarios so a fresh server shows meaningful content.
 // Opt-in only and seeded through the regular checkout/apply/commit API so

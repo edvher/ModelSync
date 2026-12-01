@@ -4,6 +4,7 @@
 
 import { h, api, fmt, badge, pageHead, field, select, hover, loading, errorBanner, route, hooks, seriesColor, tile } from "./ui.js";
 import { mergeView, labView, benchmarkView } from "./research.js";
+import { explorationView } from "./exploration.js";
 
 // ------------------------------------------------------------------ overview
 
@@ -333,6 +334,7 @@ const routes = {
   merge: mergeView,
   lab: labView,
   benchmark: benchmarkView,
+  exploration: explorationView,
 };
 
 let renderToken = 0;

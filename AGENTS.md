@@ -6,10 +6,11 @@ Guidance for anyone — human or coding agent — changing this repository.
 
 ```bash
 dotnet build                 # .NET 10 SDK
-dotnet test                  # 546 tests, offline, a few seconds (6 are skipped without the external inputs)
+dotnet test                  # 555 tests, offline, a few seconds (6 are skipped without the external inputs)
 dotnet run --project src/ModelSync.Research.Cli -- smoke          # selector parity with the research kit
 dotnet run --project src/ModelSync.Research.Cli -- benchmark run  # offline mock benchmark (append-only session)
 dotnet run --project src/ModelSync.Server -- --seed-demo          # server + frontend on http://localhost:5000
+dotnet run --project src/ModelSync.Exploration -- all --out <dir> --check   # state spaces + oracle verdicts (exit 1 on a failure)
 ```
 
 With a local clone of the published MODELS 2025 benchmark (never committed here):
@@ -41,7 +42,7 @@ to make a test pass; find out which side is wrong.
 | `ModelSync.Research.Live` | Research, the model SDK | anything the tests or the server depend on |
 | `ModelSync.Research.Corpus` | Core, Microsoft.Data.Sqlite | LLM or network code; anything `ModelSync.Research`, the server or a prompt depends on; changes to a model other than through `ModelService` |
 | `ModelSync.Research.Cli` | Research, Live, Corpus | business logic (it parses arguments and prints) |
-| `ModelSync.Server` | Core, Research | the live provider |
+| `ModelSync.Server` | Core, Research, Exploration | the live provider |
 | `ModelSync.Sdk`, `ModelSync.Exploration` | Core | – |
 
 The only component that changes a model is `ModelService`. Research code
@@ -76,6 +77,14 @@ See `docs/core-semantics.md`, `docs/list-synchronization.md`, `docs/conflict-cat
 - **Provenances are never mixed.** Mock, recorded and live results are kept apart; synthetic and source-reconstructed cases never share an experiment (the runner refuses); a case that cannot be imported is failed, not replaced by its synthetic analogue; reconstructed histories are called reconstructed.
 - **Results are append-only.** A run directory is a session. Never delete or rewrite `runs.jsonl` / `calls.jsonl` of a session you did not just create; use `--resume` or a new directory. Do not overwrite an archived result set — add a new one (`…-v2`).
 - **Do not invent results.** Numbers in docs must come from a command you ran; say which, with its exit code.
+
+## State-space exploration
+
+- `StateSpaceOracle` is the one definition of the invariants. Tests, the exploration CLI and the frontend's state-space page all call it; do not re-implement a check in one of them.
+- A state is identified by its action path and is always checked by replaying that path into fresh services — never by reusing a service another check has touched.
+- Comparisons include tombstones (deleted elements, their values, removed list items). Two replicas that only look the same are not equal.
+- A bounded exploration is complete within its bound, not complete. Report frontier states and a truncated exploration as what they are; never raise a cap silently.
+- Do not weaken an invariant to make a state pass. If the engine violates one, that is a finding about the engine.
 
 ## Corpus evaluation (ModelSet / Ecore)
 

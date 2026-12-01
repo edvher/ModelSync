@@ -219,6 +219,21 @@ ordered-set or bag kind is an owner decision about the core's algebra.
 It removes the file from every verdict instead of being ignored as
 out-of-profile.
 
+## D28 — One oracle for tests, command line and frontend
+
+The convergence checks of the state-space tests were xUnit assertions inside
+a test class, so nothing else could run them. They are now a library
+(`StateSpaceOracle`) that returns named verdicts; the frontend page, the
+exploration CLI and a new test class call the same code. The original test
+class is kept unchanged as an independent second implementation. The server
+references `ModelSync.Exploration` for this (Core only; no research code).
+
+The frontend draws the space on a canvas, laid out by distance from the start
+state, because a force-directed or layered SVG does not survive tens of
+thousands of transitions; the selected state is rendered as ordinary DOM.
+States are addressed by a shortest action path, so every state the page shows
+can be reproduced from the command line or a test.
+
 ## Deviations from the specification
 
 | Specification | Here | Why |

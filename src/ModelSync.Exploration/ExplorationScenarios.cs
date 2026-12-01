@@ -159,12 +159,46 @@ public static class ExplorationScenarios
         MaxExpansions = 25_000
     };
 
+    /// <summary>
+    /// Element lifecycle and one single-valued property: delete, re-create (resurrect), set,
+    /// unset. Small enough to read as a graph, and the place where soft deletion, tombstoned
+    /// values and delete/modify conflicts are easiest to follow.
+    /// </summary>
+    public static ExplorationScenario Lifecycle(int maxDepth = 4) => new()
+    {
+        Name = "lifecycle",
+        Description = "Element lifecycle: one element with a single value s; each side can delete it, re-create it, set or unset s; depth " + maxDepth,
+        Seed = s =>
+        {
+            s.Apply(A, Ops.Create(ElementId));
+            s.Apply(A, Ops.Set(ElementId, "s", "v0"));
+        },
+        StepsOf = s =>
+            LifecycleEditSteps(s, A)
+                .Concat(LifecycleEditSteps(s, B))
+                .Concat(SyncSteps(s, TwoWorkspaces)),
+        Label = s => LifecycleLabel(s, TwoWorkspaces),
+        PrivateWorkspaces = TwoWorkspaces,
+        MaxDepth = maxDepth,
+        MaxExpansions = 25_000
+    };
+
+    /// <summary>Name, default depth and the largest depth offered interactively, per built-in scenario.</summary>
+    public static readonly IReadOnlyList<(string Name, int DefaultDepth, int MaxInteractiveDepth, string Summary)> Catalog = new[]
+    {
+        ("paper-list", 4, 7, "One list, one item per side — the paper figure"),
+        ("lifecycle", 4, 6, "Delete, re-create, set and unset on one element"),
+        ("list", 6, 7, "One list, two items against one, every position"),
+        ("mixed", 3, 4, "Single value, set, map, list and element lifecycle together")
+    };
+
     public static ExplorationScenario ByName(string name, int? maxDepth = null) => name switch
     {
+        "lifecycle" => maxDepth is { } d0 ? Lifecycle(d0) : Lifecycle(),
         "paper-list" => maxDepth is { } d ? PaperList(d) : PaperList(),
         "list" => maxDepth is { } d2 ? List(d2) : List(),
         "mixed" => maxDepth is { } d3 ? Mixed(d3) : Mixed(),
-        _ => throw new ArgumentException($"Unknown scenario '{name}'. Known: paper-list, list, mixed.")
+        _ => throw new ArgumentException($"Unknown scenario '{name}'. Known: paper-list, lifecycle, list, mixed.")
     };
 
     private static ExplorationScenario ListScenario(
@@ -327,7 +361,60 @@ public static class ExplorationScenarios
         }
     }
 
+    /// <summary>Lifecycle edits from the workspace's current view.</summary>
+    public static IEnumerable<ExplorationStep> LifecycleEditSteps(ModelService service, string ws)
+    {
+        var model = service.GetModel(ws);
+        var element = model.GetElement(ElementId);
+        if (element is null)
+        {
+            if (model.GetElementIncludingDeleted(ElementId) is not null)
+            {
+                yield return new ExplorationStep($"{ws}:create", s => s.Apply(ws, Ops.Create(ElementId)));
+            }
+
+            yield break;
+        }
+
+        yield return new ExplorationStep($"{ws}:delete", s => s.Apply(ws, Ops.Delete(ElementId)));
+        var ownValue = $"{ws}-v";
+        if (element.GetProperty("s")?.SingleValue?.Content != ownValue)
+        {
+            yield return new ExplorationStep($"{ws}:set", s => s.Apply(ws, Ops.Set(ElementId, "s", ownValue)));
+        }
+
+        if (element.GetProperty("s")?.SingleValue is not null)
+        {
+            yield return new ExplorationStep($"{ws}:unset", s => s.Apply(ws, Ops.Unset(ElementId, "s")));
+        }
+    }
+
     // ---------------------------------------------------------------- labeling
+
+    private static string LifecycleLabel(ModelService service, IReadOnlyList<string> workspaces)
+    {
+        static string Render(ModelState model)
+        {
+            var element = model.GetElementIncludingDeleted(ElementId);
+            if (element is null)
+            {
+                return "?";
+            }
+
+            // A deleted element keeps its value as a tombstone: shown struck out with a cross.
+            var value = element.GetProperty("s")?.SingleValue?.Content ?? "∅";
+            return element.IsAlive ? $"(s={value})" : $"×(s={value})";
+        }
+
+        var sb = new StringBuilder();
+        sb.Append("P:").Append(Render(service.GetModel(ModelService.PublicWorkspaceId)));
+        foreach (var ws in workspaces)
+        {
+            sb.Append(' ').Append(ws).Append(':').Append(Render(service.GetModel(ws))).Append(Divergence(service, ws));
+        }
+
+        return sb.ToString();
+    }
 
     /// <summary>Compact state label for list scenarios: alive items per workspace plus divergence.</summary>
     private static string ListLabel(ModelService service, IReadOnlyList<string> workspaces)

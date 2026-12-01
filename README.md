@@ -74,7 +74,7 @@ resolution.
 | `src/ModelSync.Research.Corpus` | Ecore applicability evaluation on ModelSet: archive ingestion, C# Ecore reader, declared profile, import, fidelity check, instance exercise, sweep runner. References Core only. |
 | `src/ModelSync.Research.Cli` | `modelsync-research`: inspect cases, import the original cases, run the pipeline, plan / run / report benchmarks, verify sources, corpus coverage. Offline by default. |
 | `src/ModelSync.Sdk` | Client SDK: low-level `ModelSyncClient` and high-level `WorkspaceSession` with a local replica reconstructed purely by operation replay. |
-| `src/ModelSync.Exploration` | Reusable state-space explorer plus a CLI that generates the full state/transition graphs (Graphviz DOT + Mermaid) for docs and paper figures. |
+| `src/ModelSync.Exploration` | Reusable state-space explorer and its oracle (eleven invariants per state, both winner strategies), plus a CLI that generates the state/transition graphs (Graphviz DOT + Mermaid) and verdict files. Used by the tests, the CLI and the frontend's state-space page. |
 | `tests/ModelSync.Tests` | xUnit suite: unit tests, the full conflict catalog, synchronization scenarios, exhaustive and randomized state-space oracles, and end-to-end tests with two clients against the real server. |
 | `benchmarks/ModelSync.Benchmarks` | BenchmarkDotNet suites for the scalability curves: conflict detection vs. delta size, sync round vs. concurrent edits, checkout replay vs. history length. |
 
@@ -230,12 +230,13 @@ it with its retained properties. For list items, delete always wins.
 dotnet test
 ```
 
-The suite (546 tests; 6 of them need the external inputs and are reported as
+The suite (555 tests; 6 of them need the external inputs and are reported as
 skipped without them) covers the synchronization engine (223 tests), the
 research extension including the original-case adapter and the evaluation
 hardening (243 tests, see
 [docs/modelsync-integration.md](docs/modelsync-integration.md)) and the
-corpus evaluation (80 tests). For the engine:
+corpus evaluation (80 tests), plus 9 tests of the state-space oracle library
+and its server API. For the engine:
 
 - model/state semantics incl. tombstoned lists and resurrect behavior,
 - operation tree branching, LCA, path computation and re-attachment,
@@ -292,19 +293,45 @@ For the research extension (`tests/ModelSync.Tests/Research/`):
   recorded-provider replay,
 - the core extension point (`Freeze`, `ApplyMergeTransaction`).
 
-## State-space graphs
+## State-space exploration and its oracle
 
-The exploration CLI regenerates the state/transition graphs used in the docs
-(and renderable for papers):
+The explorer enumerates every state two private workspaces and the public
+branch can reach within a depth bound — by every enabled edit, commit and
+update — and deduplicates them by a signature that includes tombstones. The
+oracle (`StateSpaceOracle`) then checks every state: is it reproducible and
+well-formed, and does one full synchronization round from there bring every
+replica to the same model under both winner strategies, tombstones included,
+and stay there? The same oracle runs in three places:
 
-```bash
-dotnet run --project src/ModelSync.Exploration -- all --out docs/figures
-dot -Tpdf docs/figures/state-space-paper-list.dot -o state-space.pdf   # needs graphviz
-```
+- **In the frontend** — page *State space* (`#/exploration`): the whole graph,
+  each state with all three replicas (deleted elements and tombstoned list
+  items shown), pending conflicts, the path that reaches it and the actions
+  that leave it; the oracle runs on the selected state as you walk, and
+  *Run all checks* runs it on every state. Graph (DOT, Mermaid) and verdict
+  (JSON) can be downloaded.
+- **On the command line**:
 
-Scenarios: `paper-list` (39 states — figure-sized), `list` (601 states),
-`mixed` (1 995 states, all property kinds). Nodes are colored by
-synchronization state (in-sync / diverged / conflicted); `†` marks tombstones.
+  ```bash
+  dotnet run --project src/ModelSync.Exploration -- all --out docs/figures            # graphs
+  dotnet run --project src/ModelSync.Exploration -- all --out /tmp/space --check      # + verdicts, exit 1 on a failure
+  dot -Tpdf docs/figures/state-space-paper-list.dot -o state-space.pdf                # needs graphviz
+  ```
+- **In the test suite** — `StateSpaceOracleLibraryTests` (every scenario) next
+  to the original `DeepStateSpaceExplorationTests`.
+
+| Scenario | Default depth | States | Transitions | Oracle |
+|---|---:|---:|---:|---|
+| `paper-list` — one list, one item per side (figure-sized) | 4 | 39 | 54 | 39 / 39 pass |
+| `lifecycle` — delete, re-create, set and unset on one element | 4 | 352 | 624 | 352 / 352 pass |
+| `list` — one list, two items against one, every position | 6 | 601 | 1 021 | 601 / 601 pass |
+| `mixed` — single value, set, map, list and lifecycle together | 3 | 1 995 | 4 380 | 1 995 / 1 995 pass |
+
+The exploration is complete *within its bound*: states reached at the depth
+limit are checked like any other, but their successors are not enumerated
+(they are shown as the frontier), and an exploration cut short by the
+expansion cap is reported as truncated. Nodes are coloured by synchronization
+state (in sync / diverged / conflicted); `†` marks tombstones, `×` a deleted
+element.
 
 ## Benchmarks
 

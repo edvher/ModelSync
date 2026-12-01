@@ -98,6 +98,11 @@ the frontend was not changed in this phase and was not re-tested in a browser.
   construction and native edit/replay, sweep runner with resume.
 - **Structural validator** for the UML class-model profile (host side,
   report-only, seven checks evaluated, three named as not evaluated).
+- **State-space evaluation**: explorer and oracle library (`ModelSync.Exploration`:
+  eleven invariants per state, both winner strategies, tombstone-exact
+  comparison), four scenarios, CLI `--check` with verdict files, server
+  endpoints `/api/exploration/*` and the frontend page *State space* (walk
+  through states, inspect every replica, run the oracle on one state or all).
 - CLI `modelsync-research`; server endpoints `/api/research/*`; web frontend.
 
 ## Decisions and prerequisites that are the owner's
