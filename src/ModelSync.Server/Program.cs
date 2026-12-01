@@ -21,8 +21,27 @@ builder.Services.AddSingleton<ModelService>();
 builder.Services.AddSingleton<ConflictAwarenessService>();
 builder.Services.AddSingleton<OperationHub>();
 builder.Services.AddSingleton<LiveRunService>();
+// A request body that cannot be read (a number with decimals where a whole number belongs, …) is
+// reported with its reason instead of a bare "400 Bad Request"; see the handler below.
+builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 
 var app = builder.Build();
+
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next(context);
+    }
+    catch (Microsoft.AspNetCore.Http.BadHttpRequestException ex) when (!context.Response.HasStarted)
+    {
+        var reason = ex.InnerException is System.Text.Json.JsonException json
+            ? $"The request could not be read: {json.Message}"
+            : $"The request could not be read: {ex.Message}";
+        context.Response.StatusCode = ex.StatusCode;
+        await context.Response.WriteAsJsonAsync(new { error = reason });
+    }
+});
 
 // Instantiate the hub eagerly so it observes operations from the start.
 _ = app.Services.GetRequiredService<OperationHub>();

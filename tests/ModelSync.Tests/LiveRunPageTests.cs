@@ -196,6 +196,12 @@ public sealed class LiveRunPageTests : IDisposable
         await Refused(client.PostAsJsonAsync("/api/live/plan", With(null, 1_000_000, null)));
         await Refused(client.PostAsJsonAsync("/api/live/plan", With(null, null, 9)));
 
+        // A body that cannot be read is refused with a reason that names the field, not a bare status.
+        var unreadable = await Refused(client.PostAsync("/api/live/plan", new StringContent(
+            """{"provider":"mock","experimentId":"x","cases":"ov1","maxCalls":20,"maxTokens":200000,"experimentMaxCalls":5,"experimentMaxTokens":5,"analysisMaxOutputTokens":8.192}""",
+            System.Text.Encoding.UTF8, "application/json")));
+        Assert.Contains("analysisMaxOutputTokens", unreadable);
+
         var tight = await Ok(client.PostAsJsonAsync("/api/live/plan", Experiment("plan-only", provider: "live", confirm: null, experimentCalls: 1)));
         Assert.False(tight.GetProperty("fitsExperimentBudget").GetBoolean());
         Assert.False(Directory.Exists(Path.Combine(_results, "plan-only")));

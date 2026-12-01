@@ -53,7 +53,26 @@ const stamp = () => {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
 };
 
-const number = (value) => (value === "" || value === null || value === undefined ? null : Number(value));
+/**
+ * Reads a whole number as people type it: "8192", but also "8.192", "8,192" or "8 192" with a
+ * thousands separator. Gives null for an empty field and NaN for anything else, so a typing
+ * mistake is reported by name instead of being sent to the server.
+ */
+function wholeNumber(value) {
+  if (value === "" || value === null || value === undefined) return null;
+  if (typeof value === "number") return Number.isInteger(value) ? value : NaN;
+  const text = String(value).trim();
+  if (text === "") return null;
+  if (/^\d+$/.test(text)) return Number(text);
+  if (/^\d{1,3}([.,'\u00a0\u202f ]\d{3})+$/.test(text)) return Number(text.replace(/\D/g, ""));
+  return NaN;
+}
+const number = wholeNumber;
+const NUMERIC = {
+  repetitions: "Repetitions", seed: "Seed", maxCalls: "Calls per run", maxTokens: "Tokens per run",
+  experimentMaxCalls: "Calls, whole experiment", experimentMaxTokens: "Tokens, whole experiment", scopedTokenCap: "Scoped context cap",
+  analysisMaxOutputTokens: "Analysis max output tokens", resolutionMaxOutputTokens: "Resolution max output tokens", maxRetries: "Max retries",
+};
 
 export async function liveView(view) {
   const [options, initialConnection] = await Promise.all([api.get("/api/live/options"), api.get("/api/live/connection")]);
@@ -71,6 +90,10 @@ export async function liveView(view) {
     sessions: [],
     opened: null, // session detail
   };
+  for (const name of Object.keys(NUMERIC)) {
+    const parsed = wholeNumber(state.form[name]);
+    if (parsed !== null && !Number.isNaN(parsed)) state.form[name] = String(parsed);
+  }
   if (!state.form.experimentId) state.form.experimentId = `${state.form.provider === "mock" ? "rehearsal" : "live"}-${stamp()}`;
 
   const root = h("div", {});
@@ -135,7 +158,7 @@ export async function liveView(view) {
     const save = async () => {
       try {
         state.connection = await put("/api/live/connection", {
-          api: c.api, apiKey: key.value || null, model: model.value, effort: effort.value, timeoutSeconds: Number(timeout.value), baseUrl: baseUrl.value,
+          api: c.api, apiKey: key.value || null, model: model.value, effort: effort.value, timeoutSeconds: wholeNumber(timeout.value) || 0, baseUrl: baseUrl.value,
           apiVersion: c.api === "azure-openai" ? apiVersion.value : null,
         });
         state.notice.connection = { kind: "good", text: "Connection saved. The key is held in the server's memory only and is gone when the server stops." };
@@ -197,9 +220,20 @@ export async function liveView(view) {
       if (name === "provider" && /^(live|rehearsal)-\d{8}-\d{4}$/.test(f.experimentId)) f.experimentId = `${value === "mock" ? "rehearsal" : "live"}-${stamp()}`;
       state.confirmed = false; remember(); drawExperiment();
     };
+    /** The first numeric field that does not hold a whole number, as a message; null when all are fine. */
+    const invalid = () => {
+      for (const [name, title] of Object.entries(NUMERIC)) {
+        if (Number.isNaN(wholeNumber(f[name]))) return `“${f[name]}” in “${title}” is not a whole number. Type it without decimals, for example 8192.`;
+      }
+      return null;
+    };
     const text = (name, attrs = {}) => {
       const input = h("input", { type: "text", value: f[name] ?? "", ...attrs });
-      input.addEventListener("change", () => set(name, input.value));
+      input.addEventListener("change", () => {
+        // A number typed with a thousands separator is shown the way it was understood.
+        const parsed = name in NUMERIC ? wholeNumber(input.value) : null;
+        set(name, name in NUMERIC && parsed !== null && !Number.isNaN(parsed) ? String(parsed) : input.value);
+      });
       return input;
     };
     const live = f.provider === "live";
@@ -208,6 +242,7 @@ export async function liveView(view) {
 
     const plan = async () => {
       state.notice.experiment = null;
+      if (invalid()) { state.plan = null; state.notice.experiment = { kind: "bad", text: invalid() }; drawExperiment(); return; }
       try {
         // A plan needs budgets to compare against; without an experiment budget it is computed against a placeholder and then proposed.
         const body = request();
@@ -229,6 +264,7 @@ export async function liveView(view) {
     };
 
     const start = async () => {
+      if (invalid()) { state.notice.experiment = { kind: "bad", text: invalid() }; drawExperiment(); return; }
       try {
         state.current = await api.post("/api/live/runs", { ...request(), confirm: true });
         state.notice.experiment = null;
