@@ -352,15 +352,17 @@ they were written; the test counts in section 3 are those of that phase.
 | Frontend page *State space* and `/api/exploration/*` | `src/ModelSync.Server/Services/ExplorationEndpoints.cs`, `wwwroot/exploration.js` | `TheServer_ServesTheGraph_AState_AndTheVerdicts`; headless browser |
 | **Explorer made breadth-first.** The bounded depth-first search could miss states that lie within the bound (D29). Found while collecting figures; default-depth state counts were unaffected, larger depths were not | `StateSpaceExplorer.cs` | `TheExplorer_FindsExactlyTheStatesReachableWithinTheBound` (brute force), `ADeeperBound_OnlyAddsStates_AndACappedSearchSaysSo` |
 | Documentation brought up to date; new [state-space-evaluation.md](state-space-evaluation.md) | `docs/`, `README.md`, `AGENTS.md` | – |
+| **Workspace editor**: frontend page to create, reset and delete workspaces, edit models and metamodels as native operations, and merge; twelve conflict recipes ([workspace-editor.md](workspace-editor.md)) | `wwwroot/editor.js`, `Services/EditorEndpoints.cs`, `Services/ConflictRecipes.cs` | `WorkspaceEditorTests` (17); a full session in a headless browser |
+| `ModelService.RemoveWorkspace` — the one addition to the core (D30) | `src/ModelSync.Core/WorkspaceRemoval.cs`, `OperationTree.RemoveBranch` | `WorkspaceRemovalTests` (6) |
 
 | Command | Exit | Result |
 |---|---|---|
 | `dotnet build` | 0 | 0 errors |
-| `dotnet test` | 0 | 560 passed, 0 skipped (both external inputs present) |
-| `dotnet test` without the external inputs | 0 | 554 passed, 6 skipped |
+| `dotnet test` | 0 | 583 passed, 0 skipped (both external inputs present) |
+| `dotnet test` without the external inputs | 0 | 577 passed, 6 skipped |
 | `dotnet run --project src/ModelSync.Exploration -- all --out … --check` | 0 | 39 + 352 + 601 + 1,995 states, all pass; none truncated |
 | the same per scenario with `--depth 7 / 6 / 7 / 4` | 0 | 285 + 2,129 + 1,532 + 13,749 states, all pass; none truncated |
 
-Nothing in `ModelSync.Core`, in the research pipeline or in an archived
-result set was changed by these. The verdict files are a new result set,
+Nothing in the research pipeline or in an archived result set was changed by
+these, and `ModelSync.Core` only gained the additive workspace removal. The verdict files are a new result set,
 `research/results/state-space-v1/`.

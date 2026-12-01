@@ -31,8 +31,8 @@ commit `527e9b97ed2788100abd514db879376b75a9ea3d`.
 
 ```text
 dotnet build                                              0 errors
-dotnet test                                               exit 0 — 560 passed, 0 failed, 0 skipped (both external inputs present)
-dotnet test   (without the external inputs)               exit 0 — 554 passed, 0 failed, 6 skipped (4 golden tests on the published cases,
+dotnet test                                               exit 0 — 583 passed, 0 failed, 0 skipped (both external inputs present)
+dotnet test   (without the external inputs)               exit 0 — 577 passed, 0 failed, 6 skipped (4 golden tests on the published cases,
                                                                    2 tests on the real ModelSet archive)
 modelsync-research smoke                                  exit 0 — 36/36 selector runs match the kit's smoke-results.json
 modelsync-research sources verify                         exit 0 — eisenberg2025 HASH_VERIFIED 52/52 files, commit matches;
@@ -55,8 +55,8 @@ modelsync-exploration <scenario> --depth <max> --check     exit 0 — paper-list
 ```
 
 `modelsync-exploration` = `dotnet run --project src/ModelSync.Exploration --`.
-The test and exploration lines were re-run on the change that made the
-explorer breadth-first; the benchmark, import and coverage lines are those of
+The test lines were re-run on the change that added the workspace editor,
+the exploration lines on the change that made the explorer breadth-first; the benchmark, import and coverage lines are those of
 the repository-audit phase and were not re-run for it (that code is
 unchanged).
 
@@ -71,8 +71,12 @@ not merge; it is a result, not an error.
 Not run: any live model call; the `reference-original` arm; the kit's own
 Python unit tests (ported to C# earlier); BenchmarkDotNet suites (unchanged).
 
-Frontend: checked in a headless browser on the seeded demo. All eight pages
-load without a script error; on the state-space page all four scenarios were
+Frontend: checked in a headless browser. The editor was driven through
+three scripted sessions, starting from an empty server — two workspaces created, a type and an
+instance added by hand, an invalid value refused, properties of every kind,
+conflicts made by hand and from recipes, commit, update with either winner,
+convergence of both panes, and creating, discarding and deleting a third
+workspace — without a script error. All nine pages load; on the state-space page all four scenarios were
 run at their default depth with *Run all checks* and a conflicted state was
 selected; on the operation-tree page the head markers sit on their nodes.
 The interactive flows of the other pages (merge workbench, pipeline lab)
@@ -123,6 +127,10 @@ were not walked through again.
   strategies, tombstone-exact comparison), four scenarios, CLI `--check` with verdict files, server
   endpoints `/api/exploration/*` and the frontend page *State space* (walk
   through states, inspect every replica, run the oracle on one state or all).
+- **Workspace editor**: frontend page *Editor* with its endpoints (workspace
+  create / reset / delete, the workspace as editable structure, operations)
+  and twelve conflict recipes whose declared outcome is tested against the
+  detector; one additive core member, `ModelService.RemoveWorkspace`.
 - CLI `modelsync-research`; server endpoints `/api/research/*`; web frontend.
 
 ## Decisions and prerequisites that are the owner's
@@ -152,6 +160,7 @@ were not walked through again.
 | Concurrent edits and merges on imported metamodels | not done; the sweep exercises single-branch edit and replay. |
 | Constraint (OCL / invariant) evaluation on ModelSet | not done; outside the declared profile. |
 | Frontend research pages | they show the synthetic cases only; the original cases are run from the CLI. |
+| Editor | no authentication or workspace ownership; no live refresh; a connected SDK client is not told that its workspace was removed or reset. |
 | State space beyond the bounds | two private workspaces, one element, lists of at most three items, depth 4–7 depending on the scenario. Larger configurations are sampled by the randomized tests, not enumerated. |
 
 ## Claims this repository supports

@@ -6,7 +6,7 @@ Guidance for anyone — human or coding agent — changing this repository.
 
 ```bash
 dotnet build                 # .NET 10 SDK
-dotnet test                  # 560 tests, offline, a few seconds (6 are skipped without the external inputs)
+dotnet test                  # 583 tests, offline, a few seconds (6 are skipped without the external inputs)
 dotnet run --project src/ModelSync.Research.Cli -- smoke          # selector parity with the research kit
 dotnet run --project src/ModelSync.Research.Cli -- benchmark run  # offline mock benchmark (append-only session)
 dotnet run --project src/ModelSync.Server -- --seed-demo          # server + frontend on http://localhost:5000
@@ -49,7 +49,10 @@ The only component that changes a model is `ModelService`. Research code
 reads snapshots and hands the service a list of resolution operations through
 `ApplyMergeTransaction`. Source adapters (`Original/`), the structural
 validator (`Validation/`) and the run store are readers and writers of files
-and snapshots; they never touch a model.
+and snapshots; they never touch a model. The frontend's editor endpoints
+(`EditorEndpoints`, `ConflictRecipes`) turn each edit into one native
+operation and call `Apply`, `Update`, `Commit`, `Checkout` and
+`RemoveWorkspace` — they contain no merge logic and must not get any.
 
 ## Native semantics you must not break
 
@@ -59,6 +62,7 @@ and snapshots; they never touch a model.
 - Lists use stable item ids and anchors, never indexes across branches.
 - A merged branch replays as: public history, re-executed private delta, resolution operations.
 - Update re-attaches a branch; commit is fast-forward only. Do not add a second merge path.
+- Removing a workspace (`ModelService.RemoveWorkspace`) is administration, not a model change: it may discard only operations that no remaining branch replays, and must leave every other replica and the public history exactly as they were (`WorkspaceRemovalTests`).
 - Do not rewrite `ConflictDetector`, `ConflictResolver`, `OperationTree`, `Update` or `Commit` to serve the research layer. Extend around them and add a characterization test first.
 - The core has four collection kinds (single, unordered set, list, map) and no schema. Do not add ordered sets, bags, multiplicity or containment enforcement to the core to raise a coverage number; that is a design change for the owner to approve.
 

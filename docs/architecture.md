@@ -27,7 +27,7 @@ flowchart LR
 
   subgraph Server["ModelSync.Server"]
     G["gRPC ModelSyncService — h2c :5001<br/>Checkout · Apply · Update · Commit<br/>Subscribe (replay + live) · Awareness"]:::server
-    DASH["Web frontend + JSON APIs — :5000<br/>operation tree, models, awareness,<br/>merge workbench, pipeline lab, benchmark,<br/>state space"]:::ui
+    DASH["Web frontend + JSON APIs — :5000<br/>workspace editor, operation tree, models,<br/>awareness, merge workbench, pipeline lab,<br/>benchmark, state space"]:::ui
 
     subgraph Core["ModelSync.Core"]
       MS["ModelService<br/>the central ordering mechanism:<br/>all operations of all workspaces<br/>run through it (one global order)"]:::core
@@ -81,13 +81,18 @@ flowchart LR
 - **Commit** is fast-forward only: the public branch replays the private delta
   — the private operations concatenated with their resolutions — and the
   public head moves to the private head.
+- **Remove workspace** drops a private branch and its model. Operations only
+  that branch held (its unpublished delta) leave the tree; everything a
+  remaining branch replays stays. It is administration, not a model change.
 
 Because every replica ends up executing the same operation sequence in the
 same order, all replicas converge — including soft-deleted (tombstone) state.
 See [list-synchronization.md](list-synchronization.md) for the list algorithm,
 [conflict-catalog.md](conflict-catalog.md) for every conflict and its
 outcome, and [state-space-evaluation.md](state-space-evaluation.md) for how
-convergence is checked on every state of bounded configurations.
+convergence is checked on every state of bounded configurations. To try all
+of this by hand, the frontend has an editor:
+[workspace-editor.md](workspace-editor.md).
 
 ## Projects
 

@@ -73,6 +73,14 @@ Outside the core: the server's inline dashboard was replaced by the static
 frontend, `--seed-demo` now seeds the research scenario (`--seed-components`
 keeps the previous one), and the server gained the `/api/research/*` endpoints.
 
+The workspace editor added one member to the core, again additive:
+`ModelService.RemoveWorkspace` (with `OperationTree.RemoveBranch`), which
+drops a private branch and the operations only that branch held. It appends
+nothing and leaves every remaining replica and the public history unchanged
+(`WorkspaceRemovalTests`, D30). Its endpoints (`EditorEndpoints`) and the
+conflict recipes use only `Checkout`, `Apply`, `Update`, `Commit` and that
+member.
+
 The state-space evaluation added nothing to the core either: the oracle
 library in `ModelSync.Exploration` uses only the public API of
 `ModelService`. The server references that project and serves

@@ -190,7 +190,7 @@ operations flagged `IsResolution`.
 Everything is offline by default.
 
 ```bash
-# the test-suite (560 tests, no network; 6 are skipped without the external inputs)
+# the test-suite (583 tests, no network; 6 are skipped without the external inputs)
 dotnet test
 
 # the CLI
@@ -250,6 +250,7 @@ HTML, CSS and ES modules, no build step.
 | Page | Shows |
 |---|---|
 | Overview | workspaces (ahead/behind/state), operation counts, the pipeline in one strip |
+| Editor | two workspaces side by side: workspace create / reset / delete, editing of elements, types and all property kinds as native operations, live conflicts between the two, update and commit, conflict recipes ([workspace-editor.md](workspace-editor.md)) |
 | Operation tree | the tree as lanes per workspace; resolution operations as diamonds |
 | Models | any workspace's model, compared element by element with another; tombstones on demand |
 | Conflict awareness | pairwise conflict matrix across all workspaces, before anyone merges |
@@ -260,4 +261,6 @@ HTML, CSS and ES modules, no build step.
 
 The server only ever uses the mock provider; every research page says so.
 The research pages work on the built-in synthetic cases; the original cases
-are run from the CLI. The state-space page involves no provider at all.
+are run from the CLI. The state-space page and the editor involve no
+provider at all. A merge prepared in the editor can be opened in the merge
+workbench (*decide one by one*) to decide it group by group.

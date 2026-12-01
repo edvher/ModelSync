@@ -25,6 +25,11 @@ complete conflict catalog with outcomes per winning side is in
   which is why replicas converge — a workspace-protocol property, not a CRDT proof.
   It is checked, tombstones included, on every state of bounded configurations:
   [state-space-evaluation.md](state-space-evaluation.md).
+- **Removing a workspace** (`ModelService.RemoveWorkspace`) is not an
+  operation and changes no model: the branch and its materialized model go,
+  operations that only this branch held are dropped from the tree, and
+  everything the public branch or another workspace replays stays. A later
+  checkout of the same id starts at the public head.
 
 ## Operations and their compensation
 

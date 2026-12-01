@@ -69,7 +69,7 @@ resolution.
 | Project | Purpose |
 |---|---|
 | `src/ModelSync.Core` | Model state, operations, tree-shaped operation history, conflict detection/resolution, workspace service, conflict awareness. Pure .NET, no I/O. |
-| `src/ModelSync.Server` | gRPC server (checkout/apply/update/commit/subscribe/awareness), JSON APIs and the web frontend (operation tree, models, awareness, merge workbench, pipeline lab, benchmark, state space). |
+| `src/ModelSync.Server` | gRPC server (checkout/apply/update/commit/subscribe/awareness), JSON APIs and the web frontend (workspace editor, operation tree, models, awareness, merge workbench, pipeline lab, benchmark, state space). |
 | `src/ModelSync.Research` | Research extension: frozen merges, candidate selection (batch + incremental), context extraction, analysis and decision contracts, plan generation, decision gate, reconciler, benchmark cases, scorer and reports. References Core only. |
 | `src/ModelSync.Research.Live` | The opt-in live model provider (official Anthropic SDK). Referenced by the CLI only. |
 | `src/ModelSync.Research.Corpus` | Ecore applicability evaluation on ModelSet: archive ingestion, C# Ecore reader, declared profile, import, fidelity check, instance exercise, sweep runner. References Core only. |
@@ -84,6 +84,7 @@ resolution.
 - [docs/architecture.md](docs/architecture.md) — system and operation-tree architecture (diagrams).
 - [docs/list-synchronization.md](docs/list-synchronization.md) — the list merge algorithm, with pipeline and transition diagrams and the generated state-space figure.
 - [docs/conflict-catalog.md](docs/conflict-catalog.md) — every possible conflict and its outcome per winning side.
+- [docs/workspace-editor.md](docs/workspace-editor.md) — the frontend's editor: create and remove workspaces, edit models and metamodels, make conflicts by hand or from a recipe, merge.
 - [docs/state-space-evaluation.md](docs/state-space-evaluation.md) — how convergence is checked on every state of bounded configurations: scenarios, the eleven invariants, results, the frontend page, CLI and API.
 - [docs/figures/](docs/figures/) — the generated figure-sized state-space graph (DOT + Mermaid) and a screenshot of the state-space page.
 
@@ -111,11 +112,12 @@ dotnet run --project src/ModelSync.Server/ModelSync.Server.csproj
 
 - gRPC endpoint: `http://localhost:5001` (HTTP/2 without TLS)
 - Web frontend: `http://localhost:5000` — a static single-page app (no build
-  step) with eight pages:
+  step) with nine pages:
 
   | Page | Shows |
   |---|---|
   | Overview | workspaces with ahead/behind state, operation counts, the analysis pipeline at a glance |
+  | Editor | two workspaces side by side: create, reset and delete workspaces; edit elements, types and every property kind; see the conflicts between them; update and commit; one-click conflict recipes ([docs/workspace-editor.md](docs/workspace-editor.md)) |
   | Operation tree | the tree as one lane per workspace; resolution operations as diamonds |
   | Models | a workspace's model compared element by element with another; tombstones on demand |
   | Conflict awareness | pairwise conflict matrix across all workspaces, before anyone merges |
@@ -126,13 +128,26 @@ dotnet run --project src/ModelSync.Server/ModelSync.Server.csproj
 
 - JSON APIs: `/api/overview`, `/api/tree`, `/api/workspaces`,
   `/api/model/{workspace}`, `/api/conflicts?a=P&b=A`, `/api/awareness`,
-  `POST /api/workspaces/{workspace}/update|commit`, `/api/research/*`,
-  `/api/exploration/*`, `/health`.
+  `POST /api/workspaces/{workspace}/update|commit`, the editor's
+  `POST /api/workspaces`, `DELETE /api/workspaces/{workspace}`,
+  `POST /api/workspaces/{workspace}/operations|reset`, `/api/editor/{workspace}`,
+  `/api/editor-recipes`, then `/api/research/*`, `/api/exploration/*`, `/health`.
 - Demo data (opt-in, seeded through the regular workspace API, only into an
   empty server): `--seed-demo` (or `MODELSYNC_SEED_DEMO=1`) loads the research
   scenario — a Car Power Window class model where "bob" has committed and
   "alice" still has to merge; `--seed-components` loads the earlier small
   component scenario. Both can also be loaded from the Overview page.
+
+## Trying it without a client
+
+Open `http://localhost:5000` → **Editor**. Create two workspaces, add an
+element in one, commit it and update the other; then change the same thing
+on both sides — the conflict appears between the panes — commit one side and
+update the other with the winner of your choice. *Create a conflict with one
+click* prepares twelve typical situations (same value, delete against modify,
+same list position, moved or removed list anchor, …). Every edit is one
+native operation through the same service an SDK client uses.
+See [docs/workspace-editor.md](docs/workspace-editor.md).
 
 ## Research CLI
 
@@ -234,13 +249,14 @@ it with its retained properties. For list items, delete always wins.
 dotnet test
 ```
 
-The suite (560 tests; 6 of them need the external inputs and are reported as
-skipped without them) covers the synchronization engine (223 tests), the
+The suite (583 tests; 6 of them need the external inputs and are reported as
+skipped without them) covers the synchronization engine (229 tests), the
 research extension including the original-case adapter and the evaluation
 hardening (243 tests, see
 [docs/modelsync-integration.md](docs/modelsync-integration.md)) and the
 corpus evaluation (80 tests), plus 14 tests of the state-space explorer, its
-oracle library and their server API. For the engine:
+oracle library and their server API, and 17 tests of the workspace editor's
+API and its conflict recipes. For the engine:
 
 - model/state semantics incl. tombstoned lists and resurrect behavior,
 - operation tree branching, LCA, path computation and re-attachment,

@@ -258,6 +258,33 @@ enumeration of all action sequences; state numbers in generated graphs
 changed (first-reached order), which is why the committed figure was
 regenerated.
 
+## D30 — The frontend edits through native operations; workspaces can be removed
+
+The editor page had to let someone change models and metamodels and produce
+conflicts without an SDK client. It does so by sending one native operation
+per edit to `ModelService.Apply`; update and commit are the existing calls.
+No edit is translated into anything else, there is no "save", and the public
+workspace is read-only on the page because it changes only through commits.
+
+Deleting and resetting a workspace needed something the core did not have.
+`ModelService.RemoveWorkspace` is additive: it removes the head pointer and
+the materialized model and drops the nodes that are then on no path from the
+root to a head — the unpublished private delta. It appends no operation and
+touches no other replica, so the rule that a workspace changes only through
+operations is not affected. A workspace is not renamed: its id is part of
+every operation it authored.
+
+The conflict recipes are server-side so that they can be tested: each
+declares the category and severity it leads to, and a test holds every
+declaration against the unmodified detector. They publish their base element
+through a temporary workspace (removed afterwards) so that no pending work
+of the user's workspaces is published as a side effect, and they refuse to
+run when pulling that element would merge a pending conflict with a default
+strategy. They never merge.
+
+Not done: authentication or ownership of workspaces, live refresh of the
+page, and notifying a connected client that its workspace was removed.
+
 ## Deviations from the specification
 
 | Specification | Here | Why |
