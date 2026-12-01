@@ -138,7 +138,7 @@ async function treeView(view) {
   const maxDepth = Math.max(...depth.values());
   const stepX = Math.max(9, Math.min(30, Math.floor(1040 / (maxDepth + 1))));
   const radius = stepX >= 20 ? 6 : stepX >= 13 ? 5 : 4;
-  const stepY = 46, left = 96, top = 30;
+  const stepY = 52, left = 96, top = 40;
   const x = (id) => left + depth.get(id) * stepX;
   const y = (id) => top + lane.get(id) * stepY;
   const width = left + (maxDepth + 2) * stepX + 60;
@@ -171,8 +171,11 @@ async function treeView(view) {
     });
     svg.append(mark);
     if (node.heads.length) {
-      svg.append(h("text", { x: x(node.id), y: y(node.id) - 12, "text-anchor": "middle", class: "strong" },
-        "▾ " + node.heads.map((w) => (w === "P" ? "public" : w)).join(", ")));
+      // The marker sits exactly above its node; the names go above the marker. (Centring
+      // "▾ name" as one string put the marker half a label to the left of the node.)
+      svg.append(h("text", { x: x(node.id), y: y(node.id) - radius - 3, "text-anchor": "middle", class: "strong" }, "▾"));
+      svg.append(h("text", { x: x(node.id), y: y(node.id) - radius - 15, "text-anchor": "middle", class: "strong" },
+        node.heads.map((w) => (w === "P" ? "public" : w)).join(", ")));
     }
   }
 
