@@ -44,6 +44,10 @@ if (File.Exists(Path.Combine(webRoot, "index.html")))
     var files = new PhysicalFileProvider(webRoot);
     app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
     app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
+
+    // Browsers also ask for /favicon.ico on their own and keep an icon cached per origin
+    // (another application on the same port leaves its icon behind). Answer with the mark.
+    app.MapGet("/favicon.ico", () => Results.File(Path.Combine(webRoot, "favicon.svg"), "image/svg+xml"));
 }
 
 app.MapGrpcService<ModelSyncGrpcService>();
