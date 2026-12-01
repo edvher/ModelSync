@@ -175,7 +175,9 @@ async function treeView(view) {
       // The marker sits exactly above its node; the names go above the marker. (Centring
       // "▾ name" as one string put the marker half a label to the left of the node.)
       svg.append(h("text", { x: x(node.id), y: y(node.id) - radius - 3, "text-anchor": "middle", class: "strong" }, "▾"));
-      svg.append(h("text", { x: x(node.id), y: y(node.id) - radius - 15, "text-anchor": "middle", class: "strong" },
+      // Near the right edge the names end at the node instead of being centred on it, so they are not cut off.
+      const atEdge = x(node.id) > width - 120;
+      svg.append(h("text", { x: atEdge ? x(node.id) + radius + 2 : x(node.id), y: y(node.id) - radius - 15, "text-anchor": atEdge ? "end" : "middle", class: "strong" },
         node.heads.map((w) => (w === "P" ? "public" : w)).join(", ")));
     }
   }
