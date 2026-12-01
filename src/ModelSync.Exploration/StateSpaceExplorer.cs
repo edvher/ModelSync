@@ -119,6 +119,9 @@ public sealed class ExplorationStats
     /// <summary>Signatures whose outgoing actions were expanded (each unique state once).</summary>
     public HashSet<string> Expanded { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Set when a state within the depth bound could not be expanded because of the expansion cap.</summary>
+    public bool Truncated { get; internal set; }
+
     public int InSyncStates { get; internal set; }
     public int DivergedStates { get; internal set; }
     public int ConflictedStates { get; internal set; }
@@ -213,8 +216,11 @@ public sealed class ExplorationScenario
 
 public sealed class ExplorationResult
 {
-    /// <summary>True when the expansion cap ended the search before the depth bound did.</summary>
-    public bool Truncated => Stats.Expanded.Count >= Scenario.MaxExpansions;
+    /// <summary>
+    /// True when the expansion cap ended the search before the depth bound did: at least one
+    /// state within the bound was not expanded, so the space is partial.
+    /// </summary>
+    public bool Truncated => Stats.Truncated;
 
     public required ExplorationScenario Scenario { get; init; }
     public required StateSpaceGraph Graph { get; init; }
@@ -222,17 +228,27 @@ public sealed class ExplorationResult
 }
 
 /// <summary>
-/// Depth-first exploration of the synchronization state space. States are
+/// Breadth-first exploration of the synchronization state space. States are
 /// deduplicated by a canonical signature of all models plus branch divergence;
 /// each unique state is expanded once but can be reached through many action
 /// paths. Records the full transition graph for reporting and paper figures.
+///
+/// The search is level by level on purpose. With a depth bound, a depth-first
+/// search that expands a state only on its first visit is incomplete: a state
+/// first reached at the bound is never expanded, even when a shorter path
+/// reaches it later, so states within the bound go missing. Breadth-first,
+/// every state is first reached by a shortest path and is expanded exactly
+/// when that path is shorter than the bound — the result is every state
+/// reachable in at most <see cref="ExplorationScenario.MaxDepth"/> actions,
+/// unless the expansion cap cuts the search short (reported, never silent).
 /// </summary>
 public static class StateSpaceExplorer
 {
+    /// <param name="scenario">The bounded configuration to explore.</param>
     /// <param name="onFirstVisit">
     /// Invoked once per unique state with the action path that first reached
-    /// it — the hook where a test oracle replays the path and asserts
-    /// convergence invariants.
+    /// it (a shortest one) — the hook where a test oracle replays the path and
+    /// asserts convergence invariants.
     /// </param>
     public static ExplorationResult Explore(
         ExplorationScenario scenario,
@@ -240,50 +256,50 @@ public static class StateSpaceExplorer
     {
         var stats = new ExplorationStats();
         var graph = new StateSpaceGraph();
-        Visit(scenario, new List<ExplorationStep>(), stats, graph, onFirstVisit);
-        return new ExplorationResult { Scenario = scenario, Graph = graph, Stats = stats };
-    }
+        var queue = new Queue<(List<ExplorationStep> Path, string Signature, StateNode Node)>();
 
-    private static StateNode Visit(
-        ExplorationScenario scenario,
-        List<ExplorationStep> prefix,
-        ExplorationStats stats,
-        StateSpaceGraph graph,
-        Action<IReadOnlyList<ExplorationStep>>? onFirstVisit)
-    {
-        var service = scenario.Replay(prefix);
-        var signature = Signature(service, scenario);
-        var firstVisit = !stats.Visits.TryGetValue(signature, out var visits);
-        stats.Visits[signature] = visits + 1;
+        StateNode Arrive(List<ExplorationStep> path)
+        {
+            var service = scenario.Replay(path);
+            var signature = Signature(service, scenario);
+            var firstVisit = !stats.Visits.TryGetValue(signature, out var visits);
+            stats.Visits[signature] = visits + 1;
+            if (!firstVisit)
+            {
+                return graph.NodeOf(signature);
+            }
 
-        StateNode node;
-        if (firstVisit)
-        {
-            var kind = Classify(service, scenario, stats);
-            node = graph.GetOrAdd(signature, scenario.Label(service), kind);
-            onFirstVisit?.Invoke(prefix);
-        }
-        else
-        {
-            node = graph.NodeOf(signature);
-        }
-
-        if (prefix.Count >= scenario.MaxDepth || !firstVisit || stats.Expanded.Count >= scenario.MaxExpansions)
-        {
+            var node = graph.GetOrAdd(signature, scenario.Label(service), Classify(service, scenario, stats));
+            onFirstVisit?.Invoke(path);
+            queue.Enqueue((path, signature, node));
             return node;
         }
 
-        stats.Expanded.Add(signature);
-        graph.MarkExpanded(node.Id);
-        foreach (var step in scenario.StepsOf(service).ToList())
+        Arrive(new List<ExplorationStep>());
+        while (queue.Count > 0)
         {
-            prefix.Add(step);
-            var child = Visit(scenario, prefix, stats, graph, onFirstVisit);
-            prefix.RemoveAt(prefix.Count - 1);
-            graph.AddTransition(node.Id, step.Name, child.Id);
+            var (path, signature, node) = queue.Dequeue();
+            if (path.Count >= scenario.MaxDepth)
+            {
+                continue; // frontier: reached at the bound, successors not enumerated
+            }
+
+            if (stats.Expanded.Count >= scenario.MaxExpansions)
+            {
+                stats.Truncated = true; // a state within the bound could not be expanded
+                continue;
+            }
+
+            stats.Expanded.Add(signature);
+            graph.MarkExpanded(node.Id);
+            foreach (var step in scenario.StepsOf(scenario.Replay(path)).ToList())
+            {
+                var child = Arrive(new List<ExplorationStep>(path) { step });
+                graph.AddTransition(node.Id, step.Name, child.Id);
+            }
         }
 
-        return node;
+        return new ExplorationResult { Scenario = scenario, Graph = graph, Stats = stats };
     }
 
     /// <summary>

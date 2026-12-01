@@ -6,7 +6,7 @@ using Xunit.Abstractions;
 namespace ModelSync.Tests;
 
 /// <summary>
-/// Depth-first exploration of the synchronization state space, driven by the
+/// Bounded exploration of the synchronization state space, driven by the
 /// reusable explorer in <c>ModelSync.Exploration</c> (the same component that
 /// generates the state-space graphs in <c>docs/figures/</c>).
 ///
@@ -117,7 +117,7 @@ public class DeepStateSpaceExplorationTests
     /// must leave the synchronization protocol able to converge everybody.
     /// </summary>
     [Fact]
-    public void ListStateSpace_DepthFirstExploration_ConvergesFromEveryReachableState()
+    public void ListStateSpace_BoundedExploration_ConvergesFromEveryReachableState()
     {
         var scenario = ExplorationScenarios.List();
         var result = ExploreWithOracle(scenario);
@@ -151,7 +151,7 @@ public class DeepStateSpaceExplorationTests
     /// and that every reachable state converges under both strategies.
     /// </summary>
     [Fact]
-    public void MixedCardinalityStateSpace_DepthFirstExploration_ConvergesFromEveryReachableState()
+    public void MixedCardinalityStateSpace_BoundedExploration_ConvergesFromEveryReachableState()
     {
         var scenario = ExplorationScenarios.Mixed();
         var result = ExploreWithOracle(scenario);

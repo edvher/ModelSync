@@ -46,6 +46,78 @@ public class StateSpaceOracleLibraryTests
         Assert.Equal(verdict.States, verdict.PassedByNode.Count);
     }
 
+    /// <summary>
+    /// Completeness within the bound, checked against brute force: every action sequence of at
+    /// most N actions is enumerated without any deduplication, and the set of states it reaches
+    /// must be exactly the explorer's. (A depth-first search that expands a state only on its
+    /// first visit fails this: a state first met at the bound is never expanded.)
+    /// </summary>
+    [Theory]
+    [InlineData("paper-list", 5)]
+    [InlineData("lifecycle", 4)]
+    [InlineData("list", 4)]
+    [InlineData("mixed", 2)]
+    public void TheExplorer_FindsExactlyTheStatesReachableWithinTheBound(string name, int depth)
+    {
+        var scenario = ExplorationScenarios.ByName(name, depth);
+        var result = StateSpaceExplorer.Explore(scenario);
+
+        var bruteForce = new Dictionary<string, int>(StringComparer.Ordinal); // signature -> shortest length seen
+        void Enumerate(List<string> path)
+        {
+            var service = scenario.ReplayNames(path);
+            var signature = StateSpaceExplorer.Signature(service, scenario);
+            bruteForce[signature] = Math.Min(bruteForce.GetValueOrDefault(signature, int.MaxValue), path.Count);
+            if (path.Count == depth)
+            {
+                return;
+            }
+
+            foreach (var action in scenario.StepsOf(service).Select(s => s.Name).ToList())
+            {
+                path.Add(action);
+                Enumerate(path);
+                path.RemoveAt(path.Count - 1);
+            }
+        }
+
+        Enumerate(new List<string>());
+
+        Assert.False(result.Truncated);
+        Assert.Equal(bruteForce.Count, result.Graph.Nodes.Count);
+        var paths = result.Graph.ShortestPaths();
+        foreach (var (signature, shortest) in bruteForce)
+        {
+            var node = result.Graph.Find(signature);
+            Assert.NotNull(node);
+            Assert.Equal(shortest, paths[node!.Id].Count); // and each is reached by a shortest path
+            // Expanded exactly when its successors are within the bound.
+            Assert.Equal(shortest < depth, result.Graph.ExpandedNodeIds.Contains(node.Id));
+        }
+    }
+
+    [Fact]
+    public void ADeeperBound_OnlyAddsStates_AndACappedSearchSaysSo()
+    {
+        var shallow = StateSpaceExplorer.Explore(ExplorationScenarios.Lifecycle(4));
+        var deep = StateSpaceExplorer.Explore(ExplorationScenarios.Lifecycle(6));
+        Assert.True(deep.Graph.Nodes.Count > shallow.Graph.Nodes.Count);
+        Assert.True(deep.Stats.InSyncStates >= shallow.Stats.InSyncStates);
+        Assert.All(shallow.Graph.Nodes, n => Assert.Contains(deep.Graph.Nodes, d => d.Label == n.Label));
+
+        var full = ExplorationScenarios.Lifecycle(4);
+        var capped = new ExplorationScenario
+        {
+            Name = full.Name, Description = full.Description, Seed = full.Seed, StepsOf = full.StepsOf, Label = full.Label,
+            PrivateWorkspaces = full.PrivateWorkspaces, MaxDepth = full.MaxDepth, MaxExpansions = 5
+        };
+        var partial = StateSpaceExplorer.Explore(capped);
+        Assert.True(partial.Truncated);
+        Assert.Equal(5, partial.Graph.ExpandedNodeIds.Count);
+        Assert.True(partial.Graph.Nodes.Count < shallow.Graph.Nodes.Count);
+        Assert.False(shallow.Truncated);
+    }
+
     [Fact]
     public void AShortestPath_ReplayedByActionNames_ReachesExactlyItsState()
     {

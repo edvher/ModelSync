@@ -1,6 +1,6 @@
 // ModelSync frontend — the state-space page.
 //
-// Shows a bounded, exhaustive exploration of the synchronization state space
+// Shows a bounded exploration of the synchronization state space, complete within its depth bound
 // (GET /api/exploration/graph), lets you walk through it state by state — every
 // replica with its tombstones, the pending conflicts, the enabled actions — and
 // runs the oracle on one state or on all of them (POST /api/exploration/check…).
