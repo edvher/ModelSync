@@ -117,8 +117,13 @@ strategy only decides the *interleaving order*; removed items stay removed
 
 ## Coverage
 
-The mixed-cardinality state-space exploration reaches conflicts of every
-category above and all four merge types (MMC, DMC, MDC, DDC) in both
-severities, and asserts convergence — including tombstone state — from every
-reachable state under both strategies; the randomized property tests re-check
-the same invariants with three private workspaces and random interleavings.
+The state-space scenarios together reach conflicts of every category above
+(`mixed` reaches six of the seven; *list anchor moved* is reached by the
+`list` scenario) and all four merge types (MMC, DMC, MDC, DDC) in both
+severities. From every state reachable within the depth bound, a full
+synchronization round must converge — including tombstone state — under both
+strategies; the randomized property tests re-check the same invariants with
+three private workspaces and random interleavings. Scenarios, invariants and
+counts are in [state-space-evaluation.md](state-space-evaluation.md); the
+frontend's *State space* page shows each conflicted state with the conflicts
+the detector reports for it.

@@ -14,7 +14,11 @@ Related documents:
 | [modelsync-integration.md](modelsync-integration.md) | Contract → code mapping, acceptance criteria → tests |
 | [context-selection.md](context-selection.md) | The selection algorithm, footprints, hubs, incremental index, known misses |
 | [core-semantics.md](core-semantics.md) | Native operations, their inverses and what compensation can express |
-| [evaluation-protocol.md](evaluation-protocol.md) | Cases, arms, metrics and denominators, the archived mock run |
+| [evaluation-protocol.md](evaluation-protocol.md) | Cases, arms, metrics and denominators, budgets and sessions, the archived mock runs |
+| [original-cases.md](original-cases.md) | The ten published MODELS 2025 cases: adapter, native encoding, oracles, findings, the `reference-original` arm |
+| [modelset-applicability.md](modelset-applicability.md) | Ecore applicability of the native representation on ModelSet v0.9.4 |
+| [state-space-evaluation.md](state-space-evaluation.md) | Convergence of the native engine on every state of bounded configurations; the frontend's state-space page |
+| [repository-delta-report.md](repository-delta-report.md) | Requirement matrix, commands and results of the repository-audit phase |
 | [decisions.md](decisions.md) | Design decisions and deviations from the specification |
 | [implementation-status.md](implementation-status.md) | What is done, what is blocked, commands that were run |
 
@@ -35,10 +39,24 @@ extension adds everything around that:
    operations; the analyst only picks a plan id (or abstains, where allowed);
    a decision gate checks the choice; one atomic native transaction publishes it.
 5. **Evaluation.** Benchmark cases with independent oracles, six comparison
-   arms plus a deterministic baseline, an evidence-based scorer, run records
-   and reports.
-6. **A web frontend** that shows the collaboration state and every artifact of
-   the pipeline.
+   arms plus a deterministic baseline, an evidence-based scorer, experiment
+   budgets, an offline planner, append-only resumable run sessions and reports.
+6. **The published benchmark cases.** An adapter that imports the ten MODELS
+   2025 cases from a local checkout into native histories (hash-verified
+   sources, every change-report record accounted for), hand-authored oracles,
+   and a port of the published input preparation (`reference-original`,
+   never run). See [original-cases.md](original-cases.md).
+7. **A structural validator** for the UML class-model profile: a host-side,
+   report-only reader of a final state. The core stays schema-free.
+8. **A web frontend** that shows the collaboration state and every artifact of
+   the pipeline, plus the state space of the native engine.
+
+Two evaluations stand next to the pipeline and do not involve a model at
+all: the Ecore applicability sweep over ModelSet
+([modelset-applicability.md](modelset-applicability.md), project
+`ModelSync.Research.Corpus`) and the state-space evaluation of the engine
+([state-space-evaluation.md](state-space-evaluation.md), project
+`ModelSync.Exploration`).
 
 The native engine is not replaced. The operation tree, checkout/update/commit,
 `ConflictDetector` and `ConflictResolver` are unchanged; the extension calls
@@ -99,6 +117,9 @@ Dependency rules (enforced by project references):
   provider is an interface.
 - `ModelSync.Research.Live` is the only project that references a model SDK.
   Neither the server nor the tests reference it.
+- `ModelSync.Research.Corpus` references Core (and SQLite) only; nothing in
+  the pipeline, the server or a prompt depends on it.
+- `ModelSync.Server` references Core, Research and Exploration.
 - The oracle of a case is a separate object (`CaseOracle`). Selection,
   context building, analysis and decisions receive the `BenchmarkCase` only.
 
@@ -169,7 +190,7 @@ operations flagged `IsResolution`.
 Everything is offline by default.
 
 ```bash
-# the test-suite (384 tests, no network)
+# the test-suite (560 tests, no network; 6 are skipped without the external inputs)
 dotnet test
 
 # the CLI
@@ -179,10 +200,19 @@ msr inspect ov4 --show-operations
 msr detect ov1                              # native conflicts
 msr context ov4 --method operation-guided --radius 1 --payload
 msr resolve ov4 --decider abstain           # whole pipeline on one case
-msr benchmark run --cases all --out results/offline-mock
+msr benchmark run --cases all --out results/offline-mock      # a new directory: a run directory is an append-only session
 msr benchmark report results/offline-mock
+msr benchmark plan --cases controls         # dry run: calls and tokens an experiment would send at most
 msr smoke                                   # parity with the kit's reference selector
-msr sources verify                          # fails until upstream artifacts are pinned
+
+# the published cases, from a clone outside this repository
+export MODELSYNC_ORIGINAL_CASES=/path/to/llm-model-conflict-analysis
+msr sources verify                          # recomputes hashes against research/sources.lock.json
+msr original verify --verbose               # imports the ten cases, checks the round trip
+msr benchmark run --cases original --scoped-token-cap 32768 --out results/original-mock
+
+# the state space of the native engine, with the oracle's verdicts
+dotnet run --project src/ModelSync.Exploration -- all --out /tmp/space --check
 
 # the server and web frontend
 dotnet run --project src/ModelSync.Server -- --seed-demo
@@ -203,9 +233,14 @@ msr benchmark run --cases isolated --provider live --live \
 ```
 
 `--record` captures the responses so the run can be replayed offline with
-`--provider recorded --recording <file>` (tagged `recorded`). Budgets are per
-scenario run. **No live call has been made in this repository**; the live
-provider compiles against the official SDK and has never been executed.
+`--provider recorded --recording <file>` (tagged `recorded`). `--max-calls` /
+`--max-tokens` bound one scenario run; `--experiment-max-calls` /
+`--experiment-max-tokens` bound the whole experiment, and `benchmark plan`
+computes the ceiling beforehand without calling anything. A live run needs
+the repository owner's approval of model and budget (see `AGENTS.md`); the
+prepared pilot is in `research/experiments/pilot/` and has not been run.
+**No live call has been made in this repository**; the live provider
+compiles against the official SDK and has never been executed.
 
 ## The web frontend
 
@@ -221,5 +256,8 @@ HTML, CSS and ES modules, no build step.
 | Merge workbench | merge a live workspace deciding group by group; confirm a candidate as a semantic conflict; preview and publish through the same gate and transaction the pipeline uses |
 | Pipeline lab | one built-in case in a sandbox: interaction graph, candidates, context payloads, findings, groups and plans, transaction, oracle and score, call ledger |
 | Benchmark | the offline experiment: coverage and token charts, outcome breakdown, noise scaling, per-arm and per-run tables |
+| State space | the native engine's state space for a bounded scenario: every state with its replicas and tombstones, pending conflicts and next actions; the convergence oracle on one state or on all of them ([state-space-evaluation.md](state-space-evaluation.md)) |
 
 The server only ever uses the mock provider; every research page says so.
+The research pages work on the built-in synthetic cases; the original cases
+are run from the CLI. The state-space page involves no provider at all.

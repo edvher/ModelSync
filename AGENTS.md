@@ -6,7 +6,7 @@ Guidance for anyone — human or coding agent — changing this repository.
 
 ```bash
 dotnet build                 # .NET 10 SDK
-dotnet test                  # 555 tests, offline, a few seconds (6 are skipped without the external inputs)
+dotnet test                  # 560 tests, offline, a few seconds (6 are skipped without the external inputs)
 dotnet run --project src/ModelSync.Research.Cli -- smoke          # selector parity with the research kit
 dotnet run --project src/ModelSync.Research.Cli -- benchmark run  # offline mock benchmark (append-only session)
 dotnet run --project src/ModelSync.Server -- --seed-demo          # server + frontend on http://localhost:5000
@@ -84,6 +84,7 @@ See `docs/core-semantics.md`, `docs/list-synchronization.md`, `docs/conflict-cat
 - A state is identified by its action path and is always checked by replaying that path into fresh services — never by reusing a service another check has touched.
 - Comparisons include tombstones (deleted elements, their values, removed list items). Two replicas that only look the same are not equal.
 - A bounded exploration is complete within its bound, not complete. Report frontier states and a truncated exploration as what they are; never raise a cap silently.
+- The explorer is breadth-first for a reason: under a depth bound, a search that expands a state only on its first visit loses states. `TheExplorer_FindsExactlyTheStatesReachableWithinTheBound` compares it with a brute-force enumeration; keep that test passing when you touch the search, and add the scenario to it when you add one.
 - Do not weaken an invariant to make a state pass. If the engine violates one, that is a finding about the engine.
 
 ## Corpus evaluation (ModelSet / Ecore)

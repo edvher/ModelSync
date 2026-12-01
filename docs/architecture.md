@@ -27,7 +27,7 @@ flowchart LR
 
   subgraph Server["ModelSync.Server"]
     G["gRPC ModelSyncService — h2c :5001<br/>Checkout · Apply · Update · Commit<br/>Subscribe (replay + live) · Awareness"]:::server
-    DASH["Web frontend + JSON APIs — :5000<br/>operation tree, models, awareness,<br/>merge workbench, pipeline lab, benchmark"]:::ui
+    DASH["Web frontend + JSON APIs — :5000<br/>operation tree, models, awareness,<br/>merge workbench, pipeline lab, benchmark,<br/>state space"]:::ui
 
     subgraph Core["ModelSync.Core"]
       MS["ModelService<br/>the central ordering mechanism:<br/>all operations of all workspaces<br/>run through it (one global order)"]:::core
@@ -84,22 +84,24 @@ flowchart LR
 
 Because every replica ends up executing the same operation sequence in the
 same order, all replicas converge — including soft-deleted (tombstone) state.
-See [list-synchronization.md](list-synchronization.md) for the list algorithm
-and [conflict-catalog.md](conflict-catalog.md) for every conflict and its
-outcome.
+See [list-synchronization.md](list-synchronization.md) for the list algorithm,
+[conflict-catalog.md](conflict-catalog.md) for every conflict and its
+outcome, and [state-space-evaluation.md](state-space-evaluation.md) for how
+convergence is checked on every state of bounded configurations.
 
 ## Projects
 
 | Project | Role |
 |---|---|
 | `src/ModelSync.Core` | Model state, operations, operation tree, conflict detection/resolution, awareness — no I/O. |
-| `src/ModelSync.Server` | gRPC service (:5001) + web frontend and JSON APIs (:5000); opt-in demo seeder. |
+| `src/ModelSync.Server` | gRPC service (:5001) + web frontend and JSON APIs (:5000); opt-in demo seeder. References Core, Research and Exploration; never the live provider. |
 | `src/ModelSync.Research` | Research extension around the engine: selection, context, analysis, plans, decision gate, reconciler, evaluation. See [research-extension.md](research-extension.md). |
 | `src/ModelSync.Research.Live` | Opt-in live model provider; referenced by the CLI only. |
+| `src/ModelSync.Research.Corpus` | Ecore applicability evaluation on ModelSet (reader, declared profile, import, fidelity check, instance exercise, sweep). References Core only. See [modelset-applicability.md](modelset-applicability.md). |
 | `src/ModelSync.Research.Cli` | `modelsync-research` command line. |
 | `src/ModelSync.Sdk` | `ModelSyncClient` + `WorkspaceSession`: typed incremental edit API over a replayed local replica. |
-| `src/ModelSync.Exploration` | Reusable state-space explorer + DOT/Mermaid graph generator for docs and paper figures. |
-| `tests/ModelSync.Tests` | Unit, scenario, E2E, exhaustive DFS exploration and randomized property tests. |
+| `src/ModelSync.Exploration` | Breadth-first state-space explorer, the oracle library with the eleven convergence invariants, and a CLI that writes DOT/Mermaid graphs and verdict files. Used by the tests, the CLI and the frontend's state-space page. References Core only. See [state-space-evaluation.md](state-space-evaluation.md). |
+| `tests/ModelSync.Tests` | Unit, scenario, E2E, bounded-exhaustive state-space exploration and randomized property tests; the research, original-case and corpus tests. |
 | `benchmarks/ModelSync.Benchmarks` | BenchmarkDotNet suites: detection, sync round, replay scalability. |
 
 ## Research extension

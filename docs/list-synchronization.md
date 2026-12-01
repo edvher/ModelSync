@@ -119,9 +119,10 @@ re-execution step is essential: the updating workspace executed its own edits
 *before* it saw the public delta, but the branch says they come *after*.
 Re-executing them (a no-op for commutative edits, a deterministic re-assertion
 otherwise) realigns the live model with the replay order; the resolutions then
-have the final word on every contested slot. This invariant is exercised
-exhaustively by `DeepStateSpaceExplorationTests`, which from every reachable
-state of a bounded list/star configuration (every insert position, every
+have the final word on every contested slot. This invariant is exercised by
+`DeepStateSpaceExplorationTests` and `StateSpaceOracleLibraryTests`, which
+from every state of a bounded list/star configuration reachable within the
+depth bound (every insert position, every
 removal, every commit/update interleaving, both winner strategies) asserts
 that the public model, all private models and a fresh replay are identical —
 including soft-deleted elements and tombstone state.
@@ -203,6 +204,14 @@ dotnet run --project src/ModelSync.Exploration -- all --out docs/figures
 The full graphs (601 list states, 1 995 mixed-cardinality states) are too
 large to stay readable in the repository; the command above regenerates their
 Graphviz DOT and Mermaid sources into `docs/figures/` in well under a second.
+They can be explored interactively instead: the frontend's *State space* page
+draws every state, shows each replica of a selected state with its tombstones,
+and runs the oracle on it — see
+[state-space-evaluation.md](state-space-evaluation.md).
+
+The exploration is breadth-first: every state is first reached by a shortest
+action path, so the graph contains exactly the states reachable within the
+depth bound (states are numbered in the order they are first reached).
 
 <!-- GENERATED: docs/figures/state-space-paper-list.mmd (front-matter stripped) -->
 ```mermaid
@@ -212,97 +221,97 @@ flowchart TD
   classDef conflicted fill:#f9d7d7,stroke:#c62828,color:#4a1414;
   S0["P:&#91;&#93; A:&#91;&#93; B:&#91;&#93;"]:::insync
   S1["P:&#91;&#93; A:&#91;x&#93;↑1↓0 B:&#91;&#93;"]:::diverged
-  S2["P:&#91;&#93; A:&#91;†x&#93;↑2↓0 B:&#91;&#93;"]:::diverged
-  S3["P:&#91;&#93; A:&#91;†x&#93;↑2↓0 B:&#91;y&#93;↑1↓0"]:::diverged
-  S4["P:&#91;&#93; A:&#91;†x&#93;↑2↓0 B:&#91;†y&#93;↑2↓0"]:::diverged
-  S5["P:&#91;†x&#93; A:&#91;†x&#93; B:&#91;y&#93;↑1↓2"]:::diverged
-  S6["P:&#91;y&#93; A:&#91;†x&#93;↑2↓1 B:&#91;y&#93;"]:::diverged
-  S7["P:&#91;†x&#93; A:&#91;†x&#93; B:&#91;&#93;↑0↓2"]:::diverged
-  S8["P:&#91;†x&#93; A:&#91;†x&#93; B:&#91;†x&#93;"]:::insync
-  S9["P:&#91;&#93; A:&#91;x&#93;↑1↓0 B:&#91;y&#93;↑1↓0"]:::diverged
+  S2["P:&#91;&#93; A:&#91;&#93; B:&#91;y&#93;↑1↓0"]:::diverged
+  S3["P:&#91;&#93; A:&#91;†x&#93;↑2↓0 B:&#91;&#93;"]:::diverged
+  S4["P:&#91;&#93; A:&#91;x&#93;↑1↓0 B:&#91;y&#93;↑1↓0"]:::diverged
+  S5["P:&#91;x&#93; A:&#91;x&#93; B:&#91;&#93;↑0↓1"]:::diverged
+  S6["P:&#91;&#93; A:&#91;&#93; B:&#91;†y&#93;↑2↓0"]:::diverged
+  S7["P:&#91;y&#93; A:&#91;&#93;↑0↓1 B:&#91;y&#93;"]:::diverged
+  S8["P:&#91;&#93; A:&#91;†x&#93;↑2↓0 B:&#91;y&#93;↑1↓0"]:::diverged
+  S9["P:&#91;†x&#93; A:&#91;†x&#93; B:&#91;&#93;↑0↓2"]:::diverged
   S10["P:&#91;&#93; A:&#91;x&#93;↑1↓0 B:&#91;†y&#93;↑2↓0"]:::diverged
-  S11["P:&#91;x&#93; A:&#91;x&#93; B:&#91;†y&#93;↑2↓1"]:::diverged
-  S12["P:&#91;†y&#93; A:&#91;x&#93;↑1↓2 B:&#91;†y&#93;"]:::diverged
-  S13["P:&#91;x&#93; A:&#91;x&#93; B:&#91;y&#93;↑1↓1"]:::conflicted
-  S14["P:&#91;x&#93; A:&#91;†x&#93;↑1↓0 B:&#91;y&#93;↑1↓1"]:::conflicted
-  S15["P:&#91;x&#93; A:&#91;x&#93; B:&#91;y x&#93;↑2↓0"]:::diverged
-  S16["P:&#91;x&#93; A:&#91;x&#93; B:&#91;x y&#93;↑2↓0"]:::diverged
-  S17["P:&#91;y&#93; A:&#91;x&#93;↑1↓1 B:&#91;y&#93;"]:::conflicted
-  S18["P:&#91;y&#93; A:&#91;x&#93;↑1↓1 B:&#91;†y&#93;↑1↓0"]:::conflicted
-  S19["P:&#91;y&#93; A:&#91;x y&#93;↑2↓0 B:&#91;y&#93;"]:::diverged
-  S20["P:&#91;y&#93; A:&#91;y x&#93;↑2↓0 B:&#91;y&#93;"]:::diverged
-  S21["P:&#91;x&#93; A:&#91;x&#93; B:&#91;&#93;↑0↓1"]:::diverged
-  S22["P:&#91;x&#93; A:&#91;†x&#93;↑1↓0 B:&#91;&#93;↑0↓1"]:::diverged
-  S23["P:&#91;x&#93; A:&#91;†x&#93;↑1↓0 B:&#91;x&#93;"]:::diverged
-  S24["P:&#91;x&#93; A:&#91;x&#93; B:&#91;x&#93;"]:::insync
-  S25["P:&#91;x&#93; A:&#91;x&#93; B:&#91;y x&#93;↑1↓0"]:::diverged
-  S26["P:&#91;x&#93; A:&#91;x&#93; B:&#91;x y&#93;↑1↓0"]:::diverged
-  S27["P:&#91;x&#93; A:&#91;x&#93; B:&#91;†x&#93;↑1↓0"]:::diverged
-  S28["P:&#91;&#93; A:&#91;&#93; B:&#91;y&#93;↑1↓0"]:::diverged
-  S29["P:&#91;&#93; A:&#91;&#93; B:&#91;†y&#93;↑2↓0"]:::diverged
-  S30["P:&#91;†y&#93; A:&#91;&#93;↑0↓2 B:&#91;†y&#93;"]:::diverged
-  S31["P:&#91;†y&#93; A:&#91;†y&#93; B:&#91;†y&#93;"]:::insync
-  S32["P:&#91;y&#93; A:&#91;&#93;↑0↓1 B:&#91;y&#93;"]:::diverged
-  S33["P:&#91;y&#93; A:&#91;&#93;↑0↓1 B:&#91;†y&#93;↑1↓0"]:::diverged
-  S34["P:&#91;y&#93; A:&#91;y&#93; B:&#91;†y&#93;↑1↓0"]:::diverged
-  S35["P:&#91;y&#93; A:&#91;y&#93; B:&#91;y&#93;"]:::insync
+  S11["P:&#91;x&#93; A:&#91;x&#93; B:&#91;y&#93;↑1↓1"]:::conflicted
+  S12["P:&#91;y&#93; A:&#91;x&#93;↑1↓1 B:&#91;y&#93;"]:::conflicted
+  S13["P:&#91;x&#93; A:&#91;†x&#93;↑1↓0 B:&#91;&#93;↑0↓1"]:::diverged
+  S14["P:&#91;x&#93; A:&#91;x&#93; B:&#91;x&#93;"]:::insync
+  S15["P:&#91;†y&#93; A:&#91;&#93;↑0↓2 B:&#91;†y&#93;"]:::diverged
+  S16["P:&#91;y&#93; A:&#91;&#93;↑0↓1 B:&#91;†y&#93;↑1↓0"]:::diverged
+  S17["P:&#91;y&#93; A:&#91;y&#93; B:&#91;y&#93;"]:::insync
+  S18["P:&#91;&#93; A:&#91;†x&#93;↑2↓0 B:&#91;†y&#93;↑2↓0"]:::diverged
+  S19["P:&#91;†x&#93; A:&#91;†x&#93; B:&#91;y&#93;↑1↓2"]:::diverged
+  S20["P:&#91;y&#93; A:&#91;†x&#93;↑2↓1 B:&#91;y&#93;"]:::diverged
+  S21["P:&#91;†x&#93; A:&#91;†x&#93; B:&#91;†x&#93;"]:::insync
+  S22["P:&#91;x&#93; A:&#91;x&#93; B:&#91;†y&#93;↑2↓1"]:::diverged
+  S23["P:&#91;†y&#93; A:&#91;x&#93;↑1↓2 B:&#91;†y&#93;"]:::diverged
+  S24["P:&#91;x&#93; A:&#91;†x&#93;↑1↓0 B:&#91;y&#93;↑1↓1"]:::conflicted
+  S25["P:&#91;x&#93; A:&#91;x&#93; B:&#91;y x&#93;↑2↓0"]:::diverged
+  S26["P:&#91;x&#93; A:&#91;x&#93; B:&#91;x y&#93;↑2↓0"]:::diverged
+  S27["P:&#91;y&#93; A:&#91;x&#93;↑1↓1 B:&#91;†y&#93;↑1↓0"]:::conflicted
+  S28["P:&#91;y&#93; A:&#91;x y&#93;↑2↓0 B:&#91;y&#93;"]:::diverged
+  S29["P:&#91;y&#93; A:&#91;y x&#93;↑2↓0 B:&#91;y&#93;"]:::diverged
+  S30["P:&#91;x&#93; A:&#91;†x&#93;↑1↓0 B:&#91;x&#93;"]:::diverged
+  S31["P:&#91;x&#93; A:&#91;x&#93; B:&#91;y x&#93;↑1↓0"]:::diverged
+  S32["P:&#91;x&#93; A:&#91;x&#93; B:&#91;x y&#93;↑1↓0"]:::diverged
+  S33["P:&#91;x&#93; A:&#91;x&#93; B:&#91;†x&#93;↑1↓0"]:::diverged
+  S34["P:&#91;†y&#93; A:&#91;†y&#93; B:&#91;†y&#93;"]:::insync
+  S35["P:&#91;y&#93; A:&#91;y&#93; B:&#91;†y&#93;↑1↓0"]:::diverged
   S36["P:&#91;y&#93; A:&#91;x y&#93;↑1↓0 B:&#91;y&#93;"]:::diverged
   S37["P:&#91;y&#93; A:&#91;y x&#93;↑1↓0 B:&#91;y&#93;"]:::diverged
   S38["P:&#91;y&#93; A:&#91;†y&#93;↑1↓0 B:&#91;y&#93;"]:::diverged
-  S3 -->|"B:rm:y"| S4
-  S3 -->|"A:commit"| S5
-  S3 -->|"B:commit"| S6
-  S2 -->|"B:ins:y@head"| S3
-  S7 -->|"B:ins:y@head"| S5
-  S7 -->|"B:update"| S8
-  S2 -->|"A:commit"| S7
-  S1 -->|"A:rm:x"| S2
-  S9 -->|"A:rm:x"| S3
-  S10 -->|"A:rm:x"| S4
-  S10 -->|"A:commit"| S11
-  S10 -->|"B:commit"| S12
-  S9 -->|"B:rm:y"| S10
-  S13 -->|"A:rm:x"| S14
-  S13 -->|"B:rm:y"| S11
-  S13 -->|"B:update:child-wins"| S15
-  S13 -->|"B:update:parent-wins"| S16
-  S9 -->|"A:commit"| S13
-  S17 -->|"A:rm:x"| S6
-  S17 -->|"B:rm:y"| S18
-  S17 -->|"A:update:child-wins"| S19
-  S17 -->|"A:update:parent-wins"| S20
-  S9 -->|"B:commit"| S17
-  S1 -->|"B:ins:y@head"| S9
-  S22 -->|"B:ins:y@head"| S14
-  S22 -->|"A:commit"| S7
-  S22 -->|"B:update"| S23
-  S21 -->|"A:rm:x"| S22
-  S21 -->|"B:ins:y@head"| S13
-  S24 -->|"A:rm:x"| S23
-  S24 -->|"B:ins:y@head"| S25
-  S24 -->|"B:ins:y@x"| S26
-  S24 -->|"B:rm:x"| S27
-  S21 -->|"B:update"| S24
-  S1 -->|"A:commit"| S21
   S0 -->|"A:ins:x@head"| S1
-  S28 -->|"A:ins:x@head"| S9
-  S29 -->|"A:ins:x@head"| S10
-  S30 -->|"A:ins:x@head"| S12
-  S30 -->|"A:update"| S31
-  S29 -->|"B:commit"| S30
-  S28 -->|"B:rm:y"| S29
-  S32 -->|"A:ins:x@head"| S17
-  S33 -->|"A:ins:x@head"| S18
-  S33 -->|"A:update"| S34
-  S33 -->|"B:commit"| S30
-  S32 -->|"B:rm:y"| S33
-  S35 -->|"A:ins:x@head"| S36
-  S35 -->|"A:ins:x@y"| S37
-  S35 -->|"A:rm:y"| S38
-  S35 -->|"B:rm:y"| S34
-  S32 -->|"A:update"| S35
-  S28 -->|"B:commit"| S32
-  S0 -->|"B:ins:y@head"| S28
+  S0 -->|"B:ins:y@head"| S2
+  S1 -->|"A:rm:x"| S3
+  S1 -->|"B:ins:y@head"| S4
+  S1 -->|"A:commit"| S5
+  S2 -->|"A:ins:x@head"| S4
+  S2 -->|"B:rm:y"| S6
+  S2 -->|"B:commit"| S7
+  S3 -->|"B:ins:y@head"| S8
+  S3 -->|"A:commit"| S9
+  S4 -->|"A:rm:x"| S8
+  S4 -->|"B:rm:y"| S10
+  S4 -->|"A:commit"| S11
+  S4 -->|"B:commit"| S12
+  S5 -->|"A:rm:x"| S13
+  S5 -->|"B:ins:y@head"| S11
+  S5 -->|"B:update"| S14
+  S6 -->|"A:ins:x@head"| S10
+  S6 -->|"B:commit"| S15
+  S7 -->|"A:ins:x@head"| S12
+  S7 -->|"B:rm:y"| S16
+  S7 -->|"A:update"| S17
+  S8 -->|"B:rm:y"| S18
+  S8 -->|"A:commit"| S19
+  S8 -->|"B:commit"| S20
+  S9 -->|"B:ins:y@head"| S19
+  S9 -->|"B:update"| S21
+  S10 -->|"A:rm:x"| S18
+  S10 -->|"A:commit"| S22
+  S10 -->|"B:commit"| S23
+  S11 -->|"A:rm:x"| S24
+  S11 -->|"B:rm:y"| S22
+  S11 -->|"B:update:child-wins"| S25
+  S11 -->|"B:update:parent-wins"| S26
+  S12 -->|"A:rm:x"| S20
+  S12 -->|"B:rm:y"| S27
+  S12 -->|"A:update:child-wins"| S28
+  S12 -->|"A:update:parent-wins"| S29
+  S13 -->|"B:ins:y@head"| S24
+  S13 -->|"A:commit"| S9
+  S13 -->|"B:update"| S30
+  S14 -->|"A:rm:x"| S30
+  S14 -->|"B:ins:y@head"| S31
+  S14 -->|"B:ins:y@x"| S32
+  S14 -->|"B:rm:x"| S33
+  S15 -->|"A:ins:x@head"| S23
+  S15 -->|"A:update"| S34
+  S16 -->|"A:ins:x@head"| S27
+  S16 -->|"A:update"| S35
+  S16 -->|"B:commit"| S15
+  S17 -->|"A:ins:x@head"| S36
+  S17 -->|"A:ins:x@y"| S37
+  S17 -->|"A:rm:y"| S38
+  S17 -->|"B:rm:y"| S35
 ```
 
 ## See also

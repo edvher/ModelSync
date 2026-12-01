@@ -7,7 +7,8 @@ still open. Baseline: commit `f68cadfe176e8111e42ad23e66f08a7544ea4be6`
 source acquired).
 
 This report covers both delta specifications (repository audit and
-ModelSet). No model was called in this phase. Every number below comes from a command
+ModelSet). It describes the state at the end of that phase; what was changed
+afterwards is listed in section 10. No model was called in this phase. Every number below comes from a command
 listed in section 3, run with the mock provider or with no provider.
 
 ## 1. Baseline, re-run before any change
@@ -338,3 +339,28 @@ $CLI benchmark table /tmp/out/original-mock-v1 /tmp/out/original-mock-v1-cap32k 
 ```
 
 Result directories are sessions: use fresh ones, or `--resume`.
+
+## 10. After this report
+
+Changes made after the phase this report describes. Sections 1–9 are left as
+they were written; the test counts in section 3 are those of that phase.
+
+| Change | Where | Check |
+|---|---|---|
+| Head markers of the operation-tree page were drawn two nodes away from the head they name; head names at the right edge were cut off | `src/ModelSync.Server/wwwroot/app.js` | screenshot of the seeded demo in a headless browser |
+| State-space oracle as a library: eleven invariants, both winner strategies, tombstone-exact comparison; a `lifecycle` scenario; `--check` with verdict files | `src/ModelSync.Exploration/` | `StateSpaceOracleLibraryTests` |
+| Frontend page *State space* and `/api/exploration/*` | `src/ModelSync.Server/Services/ExplorationEndpoints.cs`, `wwwroot/exploration.js` | `TheServer_ServesTheGraph_AState_AndTheVerdicts`; headless browser |
+| **Explorer made breadth-first.** The bounded depth-first search could miss states that lie within the bound (D29). Found while collecting figures; default-depth state counts were unaffected, larger depths were not | `StateSpaceExplorer.cs` | `TheExplorer_FindsExactlyTheStatesReachableWithinTheBound` (brute force), `ADeeperBound_OnlyAddsStates_AndACappedSearchSaysSo` |
+| Documentation brought up to date; new [state-space-evaluation.md](state-space-evaluation.md) | `docs/`, `README.md`, `AGENTS.md` | – |
+
+| Command | Exit | Result |
+|---|---|---|
+| `dotnet build` | 0 | 0 errors |
+| `dotnet test` | 0 | 560 passed, 0 skipped (both external inputs present) |
+| `dotnet test` without the external inputs | 0 | 554 passed, 6 skipped |
+| `dotnet run --project src/ModelSync.Exploration -- all --out … --check` | 0 | 39 + 352 + 601 + 1,995 states, all pass; none truncated |
+| the same per scenario with `--depth 7 / 6 / 7 / 4` | 0 | 285 + 2,129 + 1,532 + 13,749 states, all pass; none truncated |
+
+Nothing in `ModelSync.Core`, in the research pipeline or in an archived
+result set was changed by these. The verdict files are a new result set,
+`research/results/state-space-v1/`.

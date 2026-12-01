@@ -4,11 +4,16 @@ How the benchmark is built, run and scored — and what the numbers in this
 repository do and do not mean.
 
 > **Status of the evidence.** Everything measured here was produced offline
-> with the mock provider on self-authored synthetic cases. It verifies that
-> the pipeline works on the real native engine and measures candidate
-> selection. It says nothing about LLM detection or decision quality, and it
-> does not test the paper's hypotheses. No published benchmark case has been
-> imported and no live model call has been made.
+> with the mock provider — on self-authored synthetic cases and, since the
+> repository-audit phase, on the ten published MODELS 2025 cases imported as
+> reconstructed histories (never in one experiment with the synthetic ones).
+> It verifies that the pipeline works on the real native engine and measures
+> candidate selection. It says nothing about LLM detection or decision
+> quality, and it does not test the paper's hypotheses. No live model call
+> has been made.
+>
+> Convergence of the native engine itself is a separate evaluation without
+> any provider: [state-space-evaluation.md](state-space-evaluation.md).
 
 Code: `src/ModelSync.Research/Evaluation/`.
 
@@ -69,8 +74,11 @@ decision protocol. Comparisons the design supports: operations-full vs
 operation-guided (selection), state-full vs operations-full (representation),
 state-scoped vs operation-guided (value of recorded history).
 
-Not implemented: `reference-original` (needs the upstream prompts and data),
-the agentic tool-using arm, the global-summary arm.
+Not implemented: the agentic tool-using arm and the global-summary arm.
+`reference-original` — the published method's own input preparation and
+prompt — is implemented as a separate arm that reads the upstream material
+from a local checkout; it has never been run against a provider (see
+[original-cases.md](original-cases.md)).
 
 ## One run
 

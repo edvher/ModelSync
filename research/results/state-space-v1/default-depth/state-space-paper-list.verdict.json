@@ -1,0 +1,83 @@
+{
+  "scenario": "paper-list",
+  "depth": 4,
+  "states": 39,
+  "transitions": 54,
+  "checksRun": 702,
+  "statesPassed": 39,
+  "statesFailed": 0,
+  "truncated": false,
+  "frontierStates": 21,
+  "exploreMilliseconds": 0,
+  "checkMilliseconds": 38,
+  "statesByKind": {
+    "InSync": 5,
+    "Diverged": 30,
+    "Conflicted": 4
+  },
+  "checksPassed": {
+    "chains-well-formed": 39,
+    "fresh-replay-equal": 78,
+    "heads-aligned": 78,
+    "in-sync-means-identical": 39,
+    "list-invariants": 78,
+    "no-residual-conflicts": 78,
+    "replay-deterministic": 39,
+    "replicas-converge": 78,
+    "round-completes": 78,
+    "round-is-stable": 78,
+    "strategies-agree-without-conflict": 39
+  },
+  "checksFailed": {},
+  "conflictCategories": [
+    "ListOrder"
+  ],
+  "mergeTypes": [
+    "Mmc"
+  ],
+  "severities": [
+    "Real"
+  ],
+  "failures": [],
+  "passedByNode": {
+    "S0": true,
+    "S1": true,
+    "S10": true,
+    "S11": true,
+    "S12": true,
+    "S13": true,
+    "S14": true,
+    "S15": true,
+    "S16": true,
+    "S17": true,
+    "S18": true,
+    "S19": true,
+    "S2": true,
+    "S20": true,
+    "S21": true,
+    "S22": true,
+    "S23": true,
+    "S24": true,
+    "S25": true,
+    "S26": true,
+    "S27": true,
+    "S28": true,
+    "S29": true,
+    "S3": true,
+    "S30": true,
+    "S31": true,
+    "S32": true,
+    "S33": true,
+    "S34": true,
+    "S35": true,
+    "S36": true,
+    "S37": true,
+    "S38": true,
+    "S4": true,
+    "S5": true,
+    "S6": true,
+    "S7": true,
+    "S8": true,
+    "S9": true
+  }
+}

@@ -73,6 +73,12 @@ Outside the core: the server's inline dashboard was replaced by the static
 frontend, `--seed-demo` now seeds the research scenario (`--seed-components`
 keeps the previous one), and the server gained the `/api/research/*` endpoints.
 
+The state-space evaluation added nothing to the core either: the oracle
+library in `ModelSync.Exploration` uses only the public API of
+`ModelService`. The server references that project and serves
+`/api/exploration/*` for the frontend's state-space page
+([state-space-evaluation.md](state-space-evaluation.md)).
+
 ## Contract interfaces → code
 
 | Contract interface | Implementation |

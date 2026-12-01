@@ -32,7 +32,9 @@ a separate, pending experiment.
 
 Baseline before the change: `dotnet test` — 384 passed. After: 464 passed,
 2 skipped (the two tests that need the real archive); with
-`MODELSYNC_MODELSET_DIR` set, 466 passed.
+`MODELSYNC_MODELSET_DIR` set, 466 passed. (Counts of that change, on its own
+branch; the merged suite is larger — see
+[implementation-status.md](implementation-status.md).)
 
 ## Inputs and provenance
 

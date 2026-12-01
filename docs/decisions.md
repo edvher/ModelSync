@@ -225,7 +225,8 @@ The convergence checks of the state-space tests were xUnit assertions inside
 a test class, so nothing else could run them. They are now a library
 (`StateSpaceOracle`) that returns named verdicts; the frontend page, the
 exploration CLI and a new test class call the same code. The original test
-class is kept unchanged as an independent second implementation. The server
+class keeps its own convergence check as an independent second
+implementation (it uses the same explorer). The server
 references `ModelSync.Exploration` for this (Core only; no research code).
 
 The frontend draws the space on a canvas, laid out by distance from the start
@@ -233,6 +234,29 @@ state, because a force-directed or layered SVG does not survive tens of
 thousands of transitions; the selected state is rendered as ordinary DOM.
 States are addressed by a shortest action path, so every state the page shows
 can be reproduced from the command line or a test.
+
+## D29 — The explorer is breadth-first
+
+The explorer was a bounded depth-first search that expanded a state only on
+its first visit. Under a depth bound that is incomplete: a state first
+reached exactly at the bound is never expanded, even when a shorter path
+reaches it later, and the states behind it are missing although they lie
+within the bound. It showed when the lifecycle scenario had *fewer* in-sync
+states at depth 6 than at depth 4. Measured against the previous code: 773
+instead of 2,129 states for `lifecycle` at depth 6, 36 missing transitions
+for `mixed` at depth 4, 4 for `lifecycle` at depth 4; the state counts at the
+default depths were unaffected, and no checked state ever failed.
+
+The search is now level by level. Every state is first reached by a
+shortest path and expanded exactly when that path is shorter than the bound,
+so the result is every state reachable within the bound — or the search says
+it was cut by the expansion cap (`Truncated`). Re-expanding a state on a
+shorter revisit would have repaired the depth-first search too, but
+breadth-first also gives shortest paths for free, which the frontend and the
+failure reports need. A test compares the explorer with a brute-force
+enumeration of all action sequences; state numbers in generated graphs
+changed (first-reached order), which is why the committed figure was
+regenerated.
 
 ## Deviations from the specification
 

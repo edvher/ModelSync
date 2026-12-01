@@ -35,7 +35,8 @@ resolution):
   resolution operation appended to the updating branch (winner re-execution,
   delete-inversion into a resurrecting create, list re-anchoring, follower
   chain cloning). Because resolutions replay everywhere, all replicas converge
-  to the same state — the invariant the test suite enforces exhaustively.
+  to the same state — the invariant that is checked on every state of bounded
+  configurations (see *State-space exploration* below) and on randomized runs.
 
 On top of this engine sits a **research extension** for LLM-assisted conflict
 analysis and resolution: operation-guided candidate selection, compact
@@ -68,14 +69,14 @@ resolution.
 | Project | Purpose |
 |---|---|
 | `src/ModelSync.Core` | Model state, operations, tree-shaped operation history, conflict detection/resolution, workspace service, conflict awareness. Pure .NET, no I/O. |
-| `src/ModelSync.Server` | gRPC server (checkout/apply/update/commit/subscribe/awareness), JSON APIs and the web frontend (operation tree, models, awareness, merge workbench, pipeline lab, benchmark). |
+| `src/ModelSync.Server` | gRPC server (checkout/apply/update/commit/subscribe/awareness), JSON APIs and the web frontend (operation tree, models, awareness, merge workbench, pipeline lab, benchmark, state space). |
 | `src/ModelSync.Research` | Research extension: frozen merges, candidate selection (batch + incremental), context extraction, analysis and decision contracts, plan generation, decision gate, reconciler, benchmark cases, scorer and reports. References Core only. |
 | `src/ModelSync.Research.Live` | The opt-in live model provider (official Anthropic SDK). Referenced by the CLI only. |
 | `src/ModelSync.Research.Corpus` | Ecore applicability evaluation on ModelSet: archive ingestion, C# Ecore reader, declared profile, import, fidelity check, instance exercise, sweep runner. References Core only. |
 | `src/ModelSync.Research.Cli` | `modelsync-research`: inspect cases, import the original cases, run the pipeline, plan / run / report benchmarks, verify sources, corpus coverage. Offline by default. |
 | `src/ModelSync.Sdk` | Client SDK: low-level `ModelSyncClient` and high-level `WorkspaceSession` with a local replica reconstructed purely by operation replay. |
-| `src/ModelSync.Exploration` | Reusable state-space explorer and its oracle (eleven invariants per state, both winner strategies), plus a CLI that generates the state/transition graphs (Graphviz DOT + Mermaid) and verdict files. Used by the tests, the CLI and the frontend's state-space page. |
-| `tests/ModelSync.Tests` | xUnit suite: unit tests, the full conflict catalog, synchronization scenarios, exhaustive and randomized state-space oracles, and end-to-end tests with two clients against the real server. |
+| `src/ModelSync.Exploration` | Reusable breadth-first state-space explorer and its oracle (eleven invariants per state, both winner strategies), plus a CLI that generates the state/transition graphs (Graphviz DOT + Mermaid) and verdict files. Used by the tests, the CLI and the frontend's state-space page. |
+| `tests/ModelSync.Tests` | xUnit suite: unit tests, the full conflict catalog, synchronization scenarios, bounded-exhaustive and randomized state-space oracles, and end-to-end tests with two clients against the real server. |
 | `benchmarks/ModelSync.Benchmarks` | BenchmarkDotNet suites for the scalability curves: conflict detection vs. delta size, sync round vs. concurrent edits, checkout replay vs. history length. |
 
 ## Documentation
@@ -83,7 +84,8 @@ resolution.
 - [docs/architecture.md](docs/architecture.md) — system and operation-tree architecture (diagrams).
 - [docs/list-synchronization.md](docs/list-synchronization.md) — the list merge algorithm, with pipeline and transition diagrams and the generated state-space figure.
 - [docs/conflict-catalog.md](docs/conflict-catalog.md) — every possible conflict and its outcome per winning side.
-- [docs/figures/](docs/figures/) — generated state-space graphs (DOT + Mermaid).
+- [docs/state-space-evaluation.md](docs/state-space-evaluation.md) — how convergence is checked on every state of bounded configurations: scenarios, the eleven invariants, results, the frontend page, CLI and API.
+- [docs/figures/](docs/figures/) — the generated figure-sized state-space graph (DOT + Mermaid) and a screenshot of the state-space page.
 
 Research extension:
 
@@ -109,7 +111,7 @@ dotnet run --project src/ModelSync.Server/ModelSync.Server.csproj
 
 - gRPC endpoint: `http://localhost:5001` (HTTP/2 without TLS)
 - Web frontend: `http://localhost:5000` — a static single-page app (no build
-  step) with seven pages:
+  step) with eight pages:
 
   | Page | Shows |
   |---|---|
@@ -120,10 +122,12 @@ dotnet run --project src/ModelSync.Server/ModelSync.Server.csproj
   | Merge workbench | merge a workspace deciding conflict by conflict, confirm semantic candidates, preview, publish atomically |
   | Pipeline lab | one built-in case in a sandbox: interaction graph, candidates, context payloads, findings, plans, transaction, oracle and score |
   | Benchmark | the offline experiment with coverage/token charts, outcome breakdown and per-run tables |
+  | State space | every state two workspaces and the public branch can reach within a depth bound; each replica with its tombstones, pending conflicts, next actions; the oracle on one state or on all |
 
 - JSON APIs: `/api/overview`, `/api/tree`, `/api/workspaces`,
   `/api/model/{workspace}`, `/api/conflicts?a=P&b=A`, `/api/awareness`,
-  `POST /api/workspaces/{workspace}/update|commit`, `/api/research/*`, `/health`.
+  `POST /api/workspaces/{workspace}/update|commit`, `/api/research/*`,
+  `/api/exploration/*`, `/health`.
 - Demo data (opt-in, seeded through the regular workspace API, only into an
   empty server): `--seed-demo` (or `MODELSYNC_SEED_DEMO=1`) loads the research
   scenario — a Car Power Window class model where "bob" has committed and
@@ -230,13 +234,13 @@ it with its retained properties. For list items, delete always wins.
 dotnet test
 ```
 
-The suite (555 tests; 6 of them need the external inputs and are reported as
+The suite (560 tests; 6 of them need the external inputs and are reported as
 skipped without them) covers the synchronization engine (223 tests), the
 research extension including the original-case adapter and the evaluation
 hardening (243 tests, see
 [docs/modelsync-integration.md](docs/modelsync-integration.md)) and the
-corpus evaluation (80 tests), plus 9 tests of the state-space oracle library
-and its server API. For the engine:
+corpus evaluation (80 tests), plus 14 tests of the state-space explorer, its
+oracle library and their server API. For the engine:
 
 - model/state semantics incl. tombstoned lists and resurrect behavior,
 - operation tree branching, LCA, path computation and re-attachment,
@@ -252,10 +256,11 @@ and its server API. For the engine:
 - a pairwise **state-space exploration oracle**: all combinations of concurrent
   atomic edits on both sides, for both strategies, asserting convergence of
   public, both privates and a fresh replayed checkout,
-- a **depth-first state-space exploration** (`DeepStateSpaceExplorationTests`):
-  from the base state, every enabled action (every insert position, every
-  removal, every set/map/single edit, element delete/recreate, plus commit and
-  update with both strategies) is explored recursively; states are deduplicated
+- a **bounded state-space exploration** (`DeepStateSpaceExplorationTests`,
+  `StateSpaceOracleLibraryTests`): from the base state, every enabled action
+  (every insert position, every removal, every set/map/single edit, element
+  delete/recreate, plus commit and update with both strategies) is explored
+  breadth-first up to a depth bound; states are deduplicated
   by a canonical signature, classified as in-sync / diverged / conflicted, and
   from *every* reachable state a full synchronization round must converge all
   replicas under both winner strategies (see
@@ -316,20 +321,27 @@ and stay there? The same oracle runs in three places:
   dotnet run --project src/ModelSync.Exploration -- all --out /tmp/space --check      # + verdicts, exit 1 on a failure
   dot -Tpdf docs/figures/state-space-paper-list.dot -o state-space.pdf                # needs graphviz
   ```
-- **In the test suite** — `StateSpaceOracleLibraryTests` (every scenario) next
-  to the original `DeepStateSpaceExplorationTests`.
+- **In the test suite** — `StateSpaceOracleLibraryTests` (every scenario, and
+  the explorer itself against a brute-force enumeration) next to the original
+  `DeepStateSpaceExplorationTests`.
 
 | Scenario | Default depth | States | Transitions | Oracle |
 |---|---:|---:|---:|---|
 | `paper-list` — one list, one item per side (figure-sized) | 4 | 39 | 54 | 39 / 39 pass |
-| `lifecycle` — delete, re-create, set and unset on one element | 4 | 352 | 624 | 352 / 352 pass |
+| `lifecycle` — delete, re-create, set and unset on one element | 4 | 352 | 628 | 352 / 352 pass |
 | `list` — one list, two items against one, every position | 6 | 601 | 1 021 | 601 / 601 pass |
 | `mixed` — single value, set, map, list and lifecycle together | 3 | 1 995 | 4 380 | 1 995 / 1 995 pass |
 
-The exploration is complete *within its bound*: states reached at the depth
+The search is breadth-first, so the exploration is complete *within its
+bound*: it contains every state reachable in at most that many actions (a
+test compares it with a brute-force enumeration). States reached at the depth
 limit are checked like any other, but their successors are not enumerated
 (they are shown as the frontier), and an exploration cut short by the
-expansion cap is reported as truncated. Nodes are coloured by synchronization
+expansion cap is reported as truncated. At the scenarios' maximum depths
+(up to 13,749 states and 247,482 checks for `mixed` at depth 4) every state
+passes as well; figures, method and limits are in
+[docs/state-space-evaluation.md](docs/state-space-evaluation.md), the verdict
+files in `research/results/state-space-v1/`. Nodes are coloured by synchronization
 state (in sync / diverged / conflicted); `†` marks tombstones, `×` a deleted
 element.
 

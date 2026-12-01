@@ -23,6 +23,8 @@ complete conflict catalog with outcomes per winning side is in
 - **Order of a merged branch:** public history, then the re-executed private
   delta, then resolution operations. Every replica replays the same sequence,
   which is why replicas converge — a workspace-protocol property, not a CRDT proof.
+  It is checked, tombstones included, on every state of bounded configurations:
+  [state-space-evaluation.md](state-space-evaluation.md).
 
 ## Operations and their compensation
 

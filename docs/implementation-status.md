@@ -4,7 +4,9 @@ Status of the research extension against the phases of the kit's
 specification (§13), the master prompt's reporting requirements and the two
 delta specifications (repository audit, ModelSet). The full requirement
 matrix of the audit phase is in
-[repository-delta-report.md](repository-delta-report.md).
+[repository-delta-report.md](repository-delta-report.md). The state-space
+evaluation of the native engine, added afterwards, is described in
+[state-space-evaluation.md](state-space-evaluation.md).
 
 ## Summary
 
@@ -18,6 +20,7 @@ matrix of the audit phase is in
 | 5 · Live pilot | **prepared, not run** | `research/experiments/pilot/` |
 | 6 · Final study | **not started** | needs the pilot and the owner's decisions listed below |
 | 7 · Supplementary corpus | **partly** — ModelSet/Ecore applicability done on all 5,475 files; Arachne case studies not acquired | [modelset-applicability.md](modelset-applicability.md); `research/results/modelset-v0.9.4/` |
+| – · State-space evaluation of the engine (not a kit phase) | done within stated bounds: four scenarios, eleven invariants, every state passes at default and maximum depth | `ModelSync.Exploration`; `research/results/state-space-v1/`; [state-space-evaluation.md](state-space-evaluation.md) |
 | 8 · Artifact release | partly | README, AGENTS.md, docs, verified source lock, dataset manifest; no archive/DOI |
 
 ## Commands that were run, and their results
@@ -28,8 +31,8 @@ commit `527e9b97ed2788100abd514db879376b75a9ea3d`.
 
 ```text
 dotnet build                                              0 errors
-dotnet test                                               546 passed, 0 failed, 0 skipped (both external inputs present)
-dotnet test   (without the external inputs)               540 passed, 0 failed, 6 skipped (4 golden tests on the published cases,
+dotnet test                                               exit 0 — 560 passed, 0 failed, 0 skipped (both external inputs present)
+dotnet test   (without the external inputs)               exit 0 — 554 passed, 0 failed, 6 skipped (4 golden tests on the published cases,
                                                                    2 tests on the real ModelSet archive)
 modelsync-research smoke                                  exit 0 — 36/36 selector runs match the kit's smoke-results.json
 modelsync-research sources verify                         exit 0 — eisenberg2025 HASH_VERIFIED 52/52 files, commit matches;
@@ -45,7 +48,17 @@ modelsync-research benchmark run --cases history          exit 0 — 21 runs, 21
 modelsync-research benchmark plan  (two pilot experiments) exit 0 — no provider called; plans in research/experiments/pilot/
 modelsync-research coverage --mode full                   exit 0 — 5,475 files in about 90 s: 5,472 imported and fidelity-checked,
                                                                    5,026 profile-supported, 491 strict exact; 0 timeouts, 0 exceptions
+modelsync-exploration all --check          (default depths) exit 0 — paper-list 39/39, lifecycle 352/352, list 601/601,
+                                                                   mixed 1,995/1,995 states pass; 53,766 checks; none truncated
+modelsync-exploration <scenario> --depth <max> --check     exit 0 — paper-list d7 285/285, lifecycle d6 2,129/2,129, list d7 1,532/1,532,
+                                                                   mixed d4 13,749/13,749 states pass; 318,510 checks; none truncated
 ```
+
+`modelsync-exploration` = `dotnet run --project src/ModelSync.Exploration --`.
+The test and exploration lines were re-run on the change that made the
+explorer breadth-first; the benchmark, import and coverage lines are those of
+the repository-audit phase and were not re-run for it (that code is
+unchanged).
 
 The ModelSet sweep was run twice independently (once by its author session,
 once after the merge); manifest, construct table and error log are
@@ -56,8 +69,14 @@ original cases at the default cap is the tool reporting that five runs did
 not merge; it is a result, not an error.
 
 Not run: any live model call; the `reference-original` arm; the kit's own
-Python unit tests (ported to C# earlier); BenchmarkDotNet suites (unchanged);
-the frontend was not changed in this phase and was not re-tested in a browser.
+Python unit tests (ported to C# earlier); BenchmarkDotNet suites (unchanged).
+
+Frontend: checked in a headless browser on the seeded demo. All eight pages
+load without a script error; on the state-space page all four scenarios were
+run at their default depth with *Run all checks* and a conflicted state was
+selected; on the operation-tree page the head markers sit on their nodes.
+The interactive flows of the other pages (merge workbench, pipeline lab)
+were not walked through again.
 
 ## What exists
 
@@ -98,9 +117,10 @@ the frontend was not changed in this phase and was not re-tested in a browser.
   construction and native edit/replay, sweep runner with resume.
 - **Structural validator** for the UML class-model profile (host side,
   report-only, seven checks evaluated, three named as not evaluated).
-- **State-space evaluation**: explorer and oracle library (`ModelSync.Exploration`:
-  eleven invariants per state, both winner strategies, tombstone-exact
-  comparison), four scenarios, CLI `--check` with verdict files, server
+- **State-space evaluation**: breadth-first explorer (complete within its
+  depth bound, tested against a brute-force enumeration) and oracle library
+  (`ModelSync.Exploration`: eleven invariants per state, both winner
+  strategies, tombstone-exact comparison), four scenarios, CLI `--check` with verdict files, server
   endpoints `/api/exploration/*` and the frontend page *State space* (walk
   through states, inspect every replica, run the oracle on one state or all).
 - CLI `modelsync-research`; server endpoints `/api/research/*`; web frontend.
@@ -131,13 +151,17 @@ the frontend was not changed in this phase and was not re-tested in a browser.
 | EMF cross-check of the C# Ecore reader | not done; needs a Java/EMF environment. "Loaded" means none of the implemented load errors, not "EMF accepts it". |
 | Concurrent edits and merges on imported metamodels | not done; the sweep exercises single-branch edit and replay. |
 | Constraint (OCL / invariant) evaluation on ModelSet | not done; outside the declared profile. |
-| Frontend | unchanged; it shows the synthetic cases only. |
+| Frontend research pages | they show the synthetic cases only; the original cases are run from the CLI. |
+| State space beyond the bounds | two private workspaces, one element, lists of at most three items, depth 4–7 depending on the scenario. Larger configurations are sampled by the randomized tests, not enumerated. |
 
 ## Claims this repository supports
 
 - The pipeline runs end to end on the real native engine; decisions are
   executed as native operations through an atomic, head-pinned transaction;
   original histories are retained; replicas converge after synchronization.
+- Within the explored bounds (two private workspaces, one element, depth 4–7),
+  every reachable state converges under both winner strategies, tombstones
+  included, and satisfies the other ten invariants of the oracle.
 - The selector, decision gate and scorer behave like the kit's reference on
   the kit's fixtures.
 - The ten published MODELS 2025 cases can be imported into native histories
@@ -153,6 +177,9 @@ the frontend was not changed in this phase and was not re-tested in a browser.
 
 ## Claims it does not support
 
+- Convergence beyond the explored bounds as a proven property. The
+  exploration is complete within its bound, not complete; nothing here is a
+  proof.
 - Anything about LLM detection, classification or decision quality. No model
   was called.
 - A reproduction of the published results. The reconstructed histories are
