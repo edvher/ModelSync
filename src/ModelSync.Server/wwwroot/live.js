@@ -12,7 +12,16 @@
 import { h, api, fmt, badge, pageHead, field, select, errorBanner, tile } from "./ui.js";
 
 const FORM_KEY = "modelsync.live.form";
-const MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"];
+// Per API: its name, suggested model identifiers (free text — any identifier the account offers works), the
+// default model when switching to it, and what the endpoint field means.
+const APIS = {
+  anthropic: { name: "Anthropic (Claude)", models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"], key: "sk-ant-…",
+    modelLabel: "Model", endpoint: "default endpoint", endpointLabel: "Endpoint (optional)" },
+  openai: { name: "OpenAI (GPT)", models: ["gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini"], key: "sk-…",
+    modelLabel: "Model", endpoint: "https://api.openai.com/v1", endpointLabel: "Endpoint (optional)" },
+  "azure-openai": { name: "Azure OpenAI", models: [], key: "key of the Azure resource",
+    modelLabel: "Deployment name", endpoint: "https://<resource>.openai.azure.com", endpointLabel: "Resource endpoint (required)" },
+};
 const CASES = {
   isolated: "six isolated families (synthetic)",
   controls: "ten controls (synthetic)",
@@ -94,16 +103,34 @@ export async function liveView(view) {
 
   function drawConnection() {
     const c = state.connection;
-    const key = h("input", { type: "password", autocomplete: "off", placeholder: c.keySource === "entered" ? "a key is set — type to replace it" : "sk-ant-…", size: 34 });
+    const kind = APIS[c.api];
+    const openaiLike = c.api !== "anthropic";
+    const key = h("input", { type: "password", autocomplete: "off", placeholder: c.keySource === "entered" ? "a key is set — type to replace it" : kind.key, size: 34 });
     const model = h("input", { type: "text", value: c.model, list: "live-models", size: 22 });
-    const effort = select(c.efforts, c.effort, () => {});
+    // OpenAI models without reasoning reject an effort, so "none" sends no such parameter there.
+    const effort = select(openaiLike ? [["", "none (not sent)"], "low", "medium", "high"] : c.efforts, c.effort, () => {});
     const timeout = h("input", { type: "text", value: c.timeoutSeconds, size: 5, inputmode: "numeric" });
-    const baseUrl = h("input", { type: "text", value: c.baseUrl || "", placeholder: "default endpoint", size: 30 });
+    const baseUrl = h("input", { type: "text", value: c.baseUrl || "", placeholder: kind.endpoint, size: 30 });
+    const apiVersion = h("input", { type: "text", value: c.apiVersion || "", size: 12 });
+
+    // Switching the API takes effect at once: the key entered for one service is never sent to another.
+    const switchApi = async (api) => {
+      if (api === c.api) return;
+      try {
+        state.connection = await put("/api/live/connection", { api, model: APIS[api].models[0] || "", effort: api === "anthropic" ? "medium" : "", baseUrl: "" });
+        state.notice.connection = { kind: "", text: `Switched to ${APIS[api].name}. Enter the key for this service${api === "azure-openai" ? ", the resource endpoint and the deployment name" : ""} and save.` };
+        state.test = null; state.confirmed = false;
+      } catch (error) {
+        state.notice.connection = { kind: "bad", text: error.message };
+      }
+      drawConnection(); drawExperiment();
+    };
 
     const save = async () => {
       try {
         state.connection = await put("/api/live/connection", {
-          apiKey: key.value || null, model: model.value, effort: effort.value, timeoutSeconds: Number(timeout.value), baseUrl: baseUrl.value,
+          api: c.api, apiKey: key.value || null, model: model.value, effort: effort.value, timeoutSeconds: Number(timeout.value), baseUrl: baseUrl.value,
+          apiVersion: c.api === "azure-openai" ? apiVersion.value : null,
         });
         state.notice.connection = { kind: "good", text: "Connection saved. The key is held in the server's memory only and is gone when the server stops." };
         state.test = null;
@@ -118,7 +145,7 @@ export async function liveView(view) {
       drawConnection(); drawExperiment();
     };
     const test = async () => {
-      if (!confirm(`Send one small request to ${c.model}?\n\nIt checks key, endpoint and model. It is a real request and is billed (a few tokens).`)) return;
+      if (!confirm(`Send one small request to ${c.model} (${kind.name})?\n\nIt checks key, endpoint and model. It is a real request and is billed (a few tokens).`)) return;
       state.test = { pending: true };
       drawConnection();
       try {
@@ -130,14 +157,18 @@ export async function liveView(view) {
     };
 
     const keyState = c.keySource === "entered" ? badge("key set here", "good")
-      : c.keySource === "environment" ? badge("key from ANTHROPIC_API_KEY", "good") : badge("no key", "bad");
+      : c.keySource === "environment" ? badge(`key from ${c.keyVariable}`, "good") : badge("no key", "bad");
     const t = state.test;
     cards.connection.replaceChildren(h("div", { class: "card" },
-      h("div", { class: "ed-cardhead" }, h("h2", {}, "1 · Connection"), h("div", { class: "row tight" }, keyState, badge(c.model, "accent"), badge(`effort ${c.effort}`))),
+      h("div", { class: "ed-cardhead" }, h("h2", {}, "1 · Connection"), h("div", { class: "row tight" }, keyState, badge(c.model || "no model", c.model ? "accent" : "bad"), c.effort ? badge(`effort ${c.effort}`) : null)),
       banner("connection"),
+      h("div", { class: "row tight", style: "margin-bottom:12px" },
+        h("span", { class: "live-label" }, "Service"),
+        c.apis.map((api) => h("button", { class: api === c.api ? "ed-on" : "ghost", onclick: () => switchApi(api) }, APIS[api].name))),
       h("div", { class: "toolbar" },
-        field("API key", key), field("Model", model), field("Effort", effort), field("Timeout (s)", timeout), field("Endpoint (optional)", baseUrl),
-        h("datalist", { id: "live-models" }, MODELS.map((m) => h("option", { value: m }))),
+        field("API key", key), field(kind.modelLabel, model), field("Reasoning effort", effort), field("Timeout (s)", timeout), field(kind.endpointLabel, baseUrl),
+        c.api === "azure-openai" ? field("API version", apiVersion) : null,
+        h("datalist", { id: "live-models" }, kind.models.map((m) => h("option", { value: m }))),
         h("button", { onclick: save }, "Save"),
         c.keySource === "entered" ? h("button", { class: "ghost", onclick: forget }, "Forget key") : null,
         h("button", { class: "secondary", disabled: c.keySource === "none" || (t && t.pending), onclick: test }, t && t.pending ? "Testing…" : "Test connection")),
@@ -145,7 +176,9 @@ export async function liveView(view) {
         t.ok ? `Connected. The provider answered as ${t.returnedModel} in ${fmt.int(t.latencyMs)} ms (${fmt.int(t.inputTokens)} + ${fmt.int(t.outputTokens)} tokens).`
           : `No connection: ${t.error}${t.detail ? " — " + t.detail : ""}`) : null,
       h("p", { class: "muted small", style: "margin:10px 0 0" },
-        "The key never leaves the server process and is not written to any file, log or result. These settings are accepted from this machine only.")));
+        "The key never leaves the server process and is not written to any file, log or result. These settings are accepted from this machine only. ",
+        c.api === "openai" ? "The key must be an API key from platform.openai.com with API billing enabled; a ChatGPT subscription alone does not include API usage."
+          : c.api === "azure-openai" ? "The model field is the name of your deployment in the Azure resource, not the model family." : "")));
   }
 
   // ---------------------------------------------------------------- experiment
@@ -208,9 +241,10 @@ export async function liveView(view) {
       h("input", { type: "checkbox", checked: f.methods.includes(m), onchange: (event) => set("methods", event.target.checked ? [...f.methods, m] : f.methods.filter((x) => x !== m)) }), m)));
 
     const keyMissing = live && state.connection.keySource === "none";
-    const canStart = planned && !running() && !keyMissing && f.methods.length > 0 && (!live || state.confirmed);
+    const modelMissing = live && !state.connection.model;
+    const canStart = planned && !running() && !keyMissing && !modelMissing && f.methods.length > 0 && (!live || state.confirmed);
     const why = running() ? "an experiment is running" : !planned ? "plan it first — the plan shows what it can send at most"
-      : keyMissing ? "no API key in the connection" : live && !state.confirmed ? "tick the confirmation" : "";
+      : keyMissing ? "no API key in the connection" : modelMissing ? "no model in the connection" : live && !state.confirmed ? "tick the confirmation" : "";
 
     cards.experiment.replaceChildren(h("div", { class: "card" },
       h("div", { class: "ed-cardhead" }, h("h2", {}, "2 · Experiment"),

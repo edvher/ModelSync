@@ -71,7 +71,7 @@ resolution.
 | `src/ModelSync.Core` | Model state, operations, tree-shaped operation history, conflict detection/resolution, workspace service, conflict awareness. Pure .NET, no I/O. |
 | `src/ModelSync.Server` | gRPC server (checkout/apply/update/commit/subscribe/awareness), JSON APIs and the web frontend (workspace editor, operation tree, models, awareness, merge workbench, pipeline lab, benchmark, live runs, state space). |
 | `src/ModelSync.Research` | Research extension: frozen merges, candidate selection (batch + incremental), context extraction, analysis and decision contracts, plan generation, decision gate, reconciler, benchmark cases, scorer and reports. References Core only. |
-| `src/ModelSync.Research.Live` | The opt-in live model provider (official Anthropic SDK). Used by the CLI and by the frontend's live-run page; nothing calls it without an explicit go-ahead and a budget. |
+| `src/ModelSync.Research.Live` | The opt-in live model providers: Anthropic (official SDK) and OpenAI / Azure OpenAI (Chat Completions over HTTP). Used by the CLI and by the frontend's live-run page; nothing calls it without an explicit go-ahead and a budget. |
 | `src/ModelSync.Research.Corpus` | Ecore applicability evaluation on ModelSet: archive ingestion, C# Ecore reader, declared profile, import, fidelity check, instance exercise, sweep runner. References Core only. |
 | `src/ModelSync.Research.Cli` | `modelsync-research`: inspect cases, import the original cases, run the pipeline, plan / run / report benchmarks, verify sources, corpus coverage. Offline by default. |
 | `src/ModelSync.Sdk` | Client SDK: low-level `ModelSyncClient` and high-level `WorkspaceSession` with a local replica reconstructed purely by operation replay. |
@@ -125,7 +125,7 @@ dotnet run --project src/ModelSync.Server/ModelSync.Server.csproj
   | Merge workbench | merge a workspace deciding conflict by conflict, confirm semantic candidates, preview, publish atomically |
   | Pipeline lab | one built-in case in a sandbox: interaction graph, candidates, context payloads, findings, plans, transaction, oracle and score |
   | Benchmark | the offline experiment with coverage/token charts, outcome breakdown and per-run tables |
-  | Live runs | experiments against a real model from the browser: connection (API key, model, effort), offline plan, budgets, start with confirmation, progress, sessions to open, repeat or resume; a free rehearsal with the mock provider ([docs/live-runs.md](docs/live-runs.md)) |
+  | Live runs | experiments against a real model from the browser: connection (Anthropic, OpenAI or Azure OpenAI; API key, model, effort), offline plan, budgets, start with confirmation, progress, sessions to open, repeat or resume; a free rehearsal with the mock provider ([docs/live-runs.md](docs/live-runs.md)) |
   | State space | every state two workspaces and the public branch can reach within a depth bound; each replica with its tombstones, pending conflicts, next actions; the oracle on one state or on all |
 
 - JSON APIs: `/api/overview`, `/api/tree`, `/api/workspaces`,
@@ -254,15 +254,15 @@ it with its retained properties. For list items, delete always wins.
 dotnet test
 ```
 
-The suite (589 tests; 6 of them need the external inputs and are reported as
+The suite (594 tests; 6 of them need the external inputs and are reported as
 skipped without them) covers the synchronization engine (229 tests), the
 research extension including the original-case adapter and the evaluation
 hardening (243 tests, see
 [docs/modelsync-integration.md](docs/modelsync-integration.md)) and the
 corpus evaluation (80 tests), plus 14 tests of the state-space explorer, its
 oracle library and their server API, 17 tests of the workspace editor's
-API and its conflict recipes, and 6 tests of the live-run page's API (with
-the mock provider; no test contacts a model). For the engine:
+API and its conflict recipes, and 11 tests of the live-run page's API and the OpenAI
+provider (mock provider and a stub transport; no test contacts a model). For the engine:
 
 - model/state semantics incl. tombstoned lists and resurrect behavior,
 - operation tree branching, LCA, path computation and re-attachment,

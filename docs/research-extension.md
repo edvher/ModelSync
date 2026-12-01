@@ -190,7 +190,7 @@ operations flagged `IsResolution`.
 Everything is offline by default.
 
 ```bash
-# the test-suite (589 tests, no network; 6 are skipped without the external inputs)
+# the test-suite (594 tests, no network; 6 are skipped without the external inputs)
 dotnet test
 
 # the CLI

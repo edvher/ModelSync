@@ -354,13 +354,14 @@ they were written; the test counts in section 3 are those of that phase.
 | Documentation brought up to date; new [state-space-evaluation.md](state-space-evaluation.md) | `docs/`, `README.md`, `AGENTS.md` | – |
 | **Workspace editor**: frontend page to create, reset and delete workspaces, edit models and metamodels as native operations, and merge; twelve conflict recipes ([workspace-editor.md](workspace-editor.md)) | `wwwroot/editor.js`, `Services/EditorEndpoints.cs`, `Services/ConflictRecipes.cs` | `WorkspaceEditorTests` (17); a full session in a headless browser |
 | **Live runs from the frontend** (owner decision D31): connection, plan, budgets, confirmation, progress, sessions, resume; the server now references the live provider ([live-runs.md](live-runs.md)). Tested with the mock provider only; no live call was made | `wwwroot/live.js`, `Services/LiveRuns.cs`, `Services/LiveEndpoints.cs`, `AnthropicProvider.cs` | `LiveRunPageTests` (6); a rehearsal in a headless browser |
+| OpenAI and Azure OpenAI as live providers on that page (D32); stub transport only, never the real API | `OpenAiProvider.cs`, `Services/LiveRuns.cs`, `wwwroot/live.js` | `OpenAiProviderTests` (5) |
 | `ModelService.RemoveWorkspace` — the one addition to the core (D30) | `src/ModelSync.Core/WorkspaceRemoval.cs`, `OperationTree.RemoveBranch` | `WorkspaceRemovalTests` (6) |
 
 | Command | Exit | Result |
 |---|---|---|
 | `dotnet build` | 0 | 0 errors |
-| `dotnet test` | 0 | 589 passed, 0 skipped (both external inputs present) |
-| `dotnet test` without the external inputs | 0 | 583 passed, 6 skipped |
+| `dotnet test` | 0 | 594 passed, 0 skipped (both external inputs present) |
+| `dotnet test` without the external inputs | 0 | 588 passed, 6 skipped |
 | `dotnet run --project src/ModelSync.Exploration -- all --out … --check` | 0 | 39 + 352 + 601 + 1,995 states, all pass; none truncated |
 | the same per scenario with `--depth 7 / 6 / 7 / 4` | 0 | 285 + 2,129 + 1,532 + 13,749 states, all pass; none truncated |
 

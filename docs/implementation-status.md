@@ -31,8 +31,8 @@ commit `527e9b97ed2788100abd514db879376b75a9ea3d`.
 
 ```text
 dotnet build                                              0 errors
-dotnet test                                               exit 0 — 589 passed, 0 failed, 0 skipped (both external inputs present)
-dotnet test   (without the external inputs)               exit 0 — 583 passed, 0 failed, 6 skipped (4 golden tests on the published cases,
+dotnet test                                               exit 0 — 594 passed, 0 failed, 0 skipped (both external inputs present)
+dotnet test   (without the external inputs)               exit 0 — 588 passed, 0 failed, 6 skipped (4 golden tests on the published cases,
                                                                    2 tests on the real ModelSet archive)
 modelsync-research smoke                                  exit 0 — 36/36 selector runs match the kit's smoke-results.json
 modelsync-research sources verify                         exit 0 — eisenberg2025 HASH_VERIFIED 52/52 files, commit matches;
@@ -137,8 +137,9 @@ were not walked through again.
 - **Live runs from the frontend**: page *Live runs* with `/api/live/*`
   (connection with a memory-only key, offline plan, start with both budgets
   and a confirmation, progress, cancel, sessions, resume, mock rehearsal).
-  Exercised with the mock provider only — **the live path has never been
-  executed**.
+  Three services: Anthropic, OpenAI, Azure OpenAI (D32). Exercised with the
+  mock provider and, for OpenAI, a stub transport only — **no live path has
+  ever been executed**.
 - CLI `modelsync-research`; server endpoints `/api/research/*`; web frontend.
 
 ## Decisions and prerequisites that are the owner's

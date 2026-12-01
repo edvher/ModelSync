@@ -13,7 +13,7 @@ using ModelSync.Research.Selection;
 namespace ModelSync.Server.Services;
 
 /// <summary>Connection settings as the frontend sends them. The key is write-only: no answer ever contains it.</summary>
-public sealed record LiveConnectionRequest(string? ApiKey, string? Model, string? Effort, int? TimeoutSeconds, string? BaseUrl);
+public sealed record LiveConnectionRequest(string? ApiKey, string? Model, string? Effort, int? TimeoutSeconds, string? BaseUrl, string? Api = null, string? ApiVersion = null);
 
 /// <summary>
 /// One experiment as the frontend's form describes it — the same choices the CLI's
@@ -40,6 +40,8 @@ public sealed record LiveExperimentRequest
     public string? Model { get; init; }
     public string? Effort { get; init; }
     public int? TimeoutSeconds { get; init; }
+    /// <summary>Which API the live run talks to (anthropic, openai, azure-openai); filled in by the server like the model.</summary>
+    public string? Api { get; init; }
     /// <summary>The person's explicit go-ahead. Never stored as true: every start needs it again.</summary>
     public bool? Confirm { get; init; }
 }
@@ -71,10 +73,61 @@ public sealed partial class LiveRunService
     public static readonly string[] Efforts = { "low", "medium", "high", "xhigh", "max" };
     public static readonly string[] CaseSelectors = { "isolated", "controls", "combined", "library", "history", "original-isolated", "original-combined", "original" };
 
+    public static readonly string[] Apis = { "anthropic", "openai", "azure-openai" };
+
     private readonly object _gate = new();
-    private AnthropicConnection _connection = new(null);
-    private AnthropicProviderOptions _options = new();
     private LiveRun? _current;
+
+    // The connection. The key is memory only and is never read by an endpoint.
+    private string _api = "anthropic";
+    private string? _key;
+    private string _model = new AnthropicProviderOptions().Model;
+    private string _effort = "medium"; // "" = send none (OpenAI models without reasoning reject the parameter)
+    private int _timeout = 120;
+    private string? _baseUrl;
+    private string? _apiVersion;
+
+    /// <summary>
+    /// A frozen copy of the connection for one run or one test: how to build the provider, how to
+    /// check it, and how to take the key out of a text.
+    /// </summary>
+    internal sealed record Target(string Api, string Model, string? Effort, int TimeoutSeconds, Func<ILlmProvider> Create, Func<CancellationToken, Task<LlmResponse>> Ping, Func<string?, string?> Redact, bool HasKey);
+
+    private static string KeyVariable(string api) => api switch
+    {
+        "openai" => "OPENAI_API_KEY",
+        "azure-openai" => "AZURE_OPENAI_API_KEY",
+        _ => "ANTHROPIC_API_KEY"
+    };
+
+    private static readonly Target NoTarget = new("none", "", null, 0, () => new MockProvider(), _ => Task.FromResult(LlmResponse.Fail(LlmErrors.ProviderError, "mock", null, 0)), text => text, false);
+
+    private Target Snapshot(string? model = null, string? effort = null, int? timeout = null)
+    {
+        var (api, key, baseUrl, apiVersion) = (_api, _key, _baseUrl, _apiVersion);
+        var useModel = model ?? _model;
+        var useEffort = effort ?? _effort;
+        var useTimeout = timeout ?? _timeout;
+        var environment = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(KeyVariable(api)));
+        if (api == "anthropic")
+        {
+            var connection = new AnthropicConnection(key, baseUrl);
+            var options = new AnthropicProviderOptions(useModel, useEffort.Length == 0 ? "medium" : useEffort, useTimeout);
+            return new Target(api, useModel, options.Effort, useTimeout,
+                () => new AnthropicProvider(options, liveApproved: true, connection),
+                token => new AnthropicProvider(options, liveApproved: true, connection).PingAsync(token),
+                connection.Redact, connection.HasKey || environment);
+        }
+        else
+        {
+            var connection = new OpenAiConnection(key, baseUrl, azure: api == "azure-openai", apiVersion);
+            var options = new OpenAiProviderOptions(useModel, useEffort.Length == 0 ? null : useEffort, useTimeout);
+            return new Target(api, useModel, options.Effort, useTimeout,
+                () => new OpenAiProvider(options, liveApproved: true, connection),
+                token => new OpenAiProvider(options, liveApproved: true, connection).PingAsync(token),
+                connection.Redact, connection.HasKey);
+        }
+    }
 
     public LiveRunService(IHostApplicationLifetime lifetime, IConfiguration configuration)
     {
@@ -95,14 +148,18 @@ public sealed partial class LiveRunService
     {
         lock (_gate)
         {
-            var environment = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY"));
+            var environment = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(KeyVariable(_api)));
             return new
             {
-                keySource = _connection.HasKey ? "entered" : environment ? "environment" : "none",
-                model = _options.Model,
-                effort = _options.Effort,
-                timeoutSeconds = _options.TimeoutSeconds,
-                baseUrl = _connection.BaseUrl,
+                api = _api,
+                apis = Apis,
+                keySource = _key is not null ? "entered" : environment ? "environment" : "none",
+                keyVariable = KeyVariable(_api),
+                model = _model,
+                effort = _effort,
+                timeoutSeconds = _timeout,
+                baseUrl = _baseUrl,
+                apiVersion = _apiVersion ?? (_api == "azure-openai" ? OpenAiConnection.DefaultAzureApiVersion : null),
                 efforts = Efforts,
                 resultsRoot = ResultsRoot,
                 originalCasesAvailable = OriginalSource.Locate() is not null
@@ -115,23 +172,39 @@ public sealed partial class LiveRunService
     {
         lock (_gate)
         {
-            var effort = request.Effort?.Trim().ToLowerInvariant() ?? _options.Effort;
-            if (!Efforts.Contains(effort))
+            var api = request.Api?.Trim().ToLowerInvariant() ?? _api;
+            if (!Apis.Contains(api))
             {
-                throw new ArgumentException($"Unknown effort '{request.Effort}'. Known: {string.Join(", ", Efforts)}.");
+                throw new ArgumentException($"Unknown API '{request.Api}'. Known: {string.Join(", ", Apis)}.");
             }
 
-            var model = string.IsNullOrWhiteSpace(request.Model) ? _options.Model : request.Model.Trim();
-            var timeout = request.TimeoutSeconds ?? _options.TimeoutSeconds;
+            var effort = request.Effort?.Trim().ToLowerInvariant() ?? _effort;
+            if (effort.Length > 0 && !Efforts.Contains(effort))
+            {
+                throw new ArgumentException($"Unknown effort '{request.Effort}'. Known: {string.Join(", ", Efforts)}, or empty to send none.");
+            }
+
+            if (effort.Length == 0 && api == "anthropic")
+            {
+                effort = "medium"; // set explicitly there, so a run does not depend on a model default
+            }
+
+            var timeout = request.TimeoutSeconds ?? _timeout;
             if (timeout is < 5 or > 3600)
             {
                 throw new ArgumentException("The timeout is between 5 and 3600 seconds.");
             }
 
-            var baseUrl = request.BaseUrl is null ? _connection.BaseUrl : request.BaseUrl.Trim();
+            var baseUrl = request.BaseUrl is null ? _baseUrl : request.BaseUrl.Trim();
             if (!string.IsNullOrEmpty(baseUrl) && !(Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http"))
             {
                 throw new ArgumentException("The endpoint must be an absolute http(s) URL, or empty for the provider's default.");
+            }
+
+            // A key belongs to one API: changing the API drops the entered key unless a new one comes with the change.
+            if (api != _api)
+            {
+                _key = null;
             }
 
             if (!string.IsNullOrWhiteSpace(request.ApiKey))
@@ -139,8 +212,23 @@ public sealed partial class LiveRunService
                 _key = request.ApiKey.Trim();
             }
 
-            _connection = new AnthropicConnection(_key, baseUrl);
-            _options = new AnthropicProviderOptions(model, effort, timeout);
+            // A model identifier belongs to its API too: after a switch the old one is not carried over.
+            _model = !string.IsNullOrWhiteSpace(request.Model) ? request.Model.Trim() : api != _api ? "" : _model;
+            _api = api;
+            _effort = effort;
+            _timeout = timeout;
+            _baseUrl = string.IsNullOrEmpty(baseUrl) ? null : baseUrl;
+            _apiVersion = request.ApiVersion is null ? _apiVersion : string.IsNullOrWhiteSpace(request.ApiVersion) ? null : request.ApiVersion.Trim();
+        }
+    }
+
+    private static void RequireModel(Target target)
+    {
+        if (string.IsNullOrWhiteSpace(target.Model))
+        {
+            throw new InvalidOperationException(target.Api == "azure-openai"
+                ? "No deployment name: enter the name of your Azure OpenAI deployment in the connection settings."
+                : "No model: enter a model identifier in the connection settings.");
         }
     }
 
@@ -149,37 +237,31 @@ public sealed partial class LiveRunService
         lock (_gate)
         {
             _key = null;
-            _connection = new AnthropicConnection(null, _connection.BaseUrl);
         }
     }
-
-    // The connection object does not expose its key outside the provider assembly, so the service keeps the
-    // entered key to rebuild the connection when another setting changes. Memory only; never read by an endpoint.
-    private string? _key;
-
-    private bool KeyAvailable => _connection.HasKey || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY"));
 
     /// <summary>One minimal billed request that checks key, endpoint and model.</summary>
     public async Task<object> TestAsync(CancellationToken cancellationToken)
     {
-        AnthropicProvider provider;
+        Target target;
         lock (_gate)
         {
-            if (!KeyAvailable)
+            target = Snapshot();
+            if (!target.HasKey)
             {
-                throw new InvalidOperationException("No API key: enter one, or start the server with ANTHROPIC_API_KEY set.");
+                throw new InvalidOperationException($"No API key: enter one, or start the server with {KeyVariable(_api)} set.");
             }
 
-            provider = new AnthropicProvider(_options, liveApproved: true, _connection);
+            RequireModel(target);
         }
 
-        var response = await provider.PingAsync(cancellationToken);
+        var response = await target.Ping(cancellationToken);
         return new
         {
             ok = response.Error is null,
             error = response.Error,
-            detail = response.ErrorDetail,
-            requestedModel = provider.Model,
+            detail = target.Redact(response.ErrorDetail),
+            requestedModel = target.Model,
             returnedModel = response.ModelIdentifier,
             inputTokens = response.Usage.InputTokens,
             outputTokens = response.Usage.OutputTokens,
@@ -317,24 +399,28 @@ public sealed partial class LiveRunService
 
             var (config, cases, providerName) = Build(request);
             Func<ILlmProvider> inner;
+            var target = NoTarget;
             if (providerName == ProviderModes.Live)
             {
-                if (!KeyAvailable)
+                // A resumed session keeps the API and model it was started with; the run store refuses a different model anyway.
+                if (resume && request.Api is not null && request.Api != _api)
                 {
-                    throw new InvalidOperationException("No API key: enter one in the connection settings, or start the server with ANTHROPIC_API_KEY set.");
+                    throw new InvalidOperationException($"This session was run against '{request.Api}'; the connection is set to '{_api}'. Switch the connection to resume it.");
                 }
 
-                // A resumed session keeps the model it was started with; the run store refuses a different one anyway.
-                var options = resume && request.Model is not null
-                    ? new AnthropicProviderOptions(request.Model, request.Effort ?? _options.Effort, request.TimeoutSeconds ?? _options.TimeoutSeconds)
-                    : _options;
-                var connection = _connection;
-                request = request with { Model = options.Model, Effort = options.Effort, TimeoutSeconds = options.TimeoutSeconds };
-                inner = () => new AnthropicProvider(options, liveApproved: true, connection);
+                target = resume && request.Model is not null ? Snapshot(request.Model, request.Effort ?? "", request.TimeoutSeconds) : Snapshot();
+                if (!target.HasKey)
+                {
+                    throw new InvalidOperationException($"No API key: enter one in the connection settings, or start the server with {KeyVariable(_api)} set.");
+                }
+
+                RequireModel(target);
+                request = request with { Model = target.Model, Effort = target.Effort, TimeoutSeconds = target.TimeoutSeconds, Api = target.Api };
+                inner = target.Create;
             }
             else
             {
-                request = request with { Model = null, Effort = null, TimeoutSeconds = null };
+                request = request with { Model = null, Effort = null, TimeoutSeconds = null, Api = null };
                 inner = () => new MockProvider();
             }
 
@@ -345,7 +431,7 @@ public sealed partial class LiveRunService
             var stored = request with { Confirm = null, Provider = providerName };
             File.WriteAllText(Path.Combine(directory, "request.json"), JsonSerializer.Serialize(stored, RequestJson));
 
-            var run = new LiveRun(config, cases, providerName, probe.Model, directory, store, _connection);
+            var run = new LiveRun(config, cases, providerName, probe.Model, directory, store, target.Redact);
             var recording = Path.Combine(directory, "recording.jsonl");
             Func<ILlmProvider> factory = providerName == ProviderModes.Live
                 ? () => new CountingProvider(new RecordingProvider(inner(), recording), run)
@@ -465,11 +551,11 @@ public sealed class LiveRun : IRunSink
 {
     private readonly object _gate = new();
     private readonly RunStore _store;
-    private readonly AnthropicConnection _connection;
+    private readonly Func<string?, string?> _redact;
     private readonly List<LiveRunLine> _lines = new();
     private readonly IReadOnlyList<CaseDefinition> _cases;
 
-    internal LiveRun(ExperimentConfig config, IReadOnlyList<CaseDefinition> cases, string provider, string? model, string directory, RunStore store, AnthropicConnection connection)
+    internal LiveRun(ExperimentConfig config, IReadOnlyList<CaseDefinition> cases, string provider, string? model, string directory, RunStore store, Func<string?, string?> redact)
     {
         Config = config;
         _cases = cases;
@@ -477,7 +563,7 @@ public sealed class LiveRun : IRunSink
         Model = model;
         Directory = directory;
         _store = store;
-        _connection = connection;
+        _redact = redact;
         PlannedRuns = cases.Count * (config.Methods.Count + (config.IncludeDeterministicBaseline ? 1 : 0)) * config.Repetitions;
         ResumedRuns = store.Completed.Count;
         CarriedCalls = store.CarriedCalls;
@@ -520,7 +606,7 @@ public sealed class LiveRun : IRunSink
             if (response.Error is not null)
             {
                 FailedCalls++;
-                LastCallError = $"{response.Error}: {_connection.Redact(response.ErrorDetail)}";
+                LastCallError = $"{response.Error}: {_redact(response.ErrorDetail)}";
             }
         }
     }
@@ -568,7 +654,7 @@ public sealed class LiveRun : IRunSink
             lock (_gate)
             {
                 State = "FAILED";
-                Error = _connection.Redact(ex.Message);
+                Error = _redact(ex.Message);
             }
         }
         finally

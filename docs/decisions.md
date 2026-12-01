@@ -314,6 +314,24 @@ Not done: persisting the key, cost in money, concurrency, `recorded` replay
 and `reference-original` from the page. No live call was made while building
 it; the connection test and a live start are unexecuted code paths.
 
+## D32 — OpenAI and Azure OpenAI as live providers
+
+The owner's key is an OpenAI one. `OpenAiProvider` talks to the Chat
+Completions API over plain HTTP — no second SDK — and to an Azure OpenAI
+deployment with the same code (deployment in the address, key in `api-key`).
+It follows the Anthropic provider's rules: explicit go-ahead, one request per
+call, no tools or sampling parameters, the returned model identifier and
+usage passed through, errors redacted, refusal and truncation as failures.
+
+The schemas go out as a non-strict `json_schema` response format, because
+the kit's schemas are embedded verbatim and are not written for the strict
+subset; host-side validation is unchanged. Reasoning effort is optional
+there, since models without reasoning reject the parameter. The key and the
+model are dropped when the service is switched.
+
+It is offered on the live-run page only; the CLI's `--provider live` is
+unchanged. Tested against a stub transport, never against the real API.
+
 ## Deviations from the specification
 
 | Specification | Here | Why |

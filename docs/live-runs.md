@@ -13,21 +13,36 @@ MODELSYNC_ORIGINAL_CASES=/path/to/checkout dotnet run --project src/ModelSync.Se
 ![The live-run page after a rehearsal with the mock provider](figures/live-runs.png)
 
 **No live call has been made from this repository's development.** The page
-was built and tested with the mock provider only; the connection test and a
-live start have never been executed. The first live run is the first test of
+was built and tested with the mock provider only, and the OpenAI provider
+against a stub transport (what it sends, how it reads an answer); the
+connection test and a live start have never been executed against a real
+service. The first live run is the first test of
 whether the provider accepts the response schemas unchanged.
 
 ## The four steps
 
-**1 · Connection.** API key, model identifier, effort, timeout and,
+**1 · Connection.** The service — **Anthropic (Claude)**, **OpenAI (GPT)** or
+**Azure OpenAI** — then API key, model identifier, effort, timeout and,
 optionally, another endpoint. *Save* sends them to the server; *Forget key*
 removes the key. *Test connection* sends one minimal request (a few tokens,
 billed) and shows which model answered.
 
+- Per service:
+
+  | Service | Key | Model field | Endpoint field |
+  |---|---|---|---|
+  | Anthropic | from console.anthropic.com; or `ANTHROPIC_API_KEY` | a Claude model identifier | empty |
+  | OpenAI | an **API** key from platform.openai.com with API billing — a ChatGPT subscription alone does not include API usage; or `OPENAI_API_KEY` | e.g. `gpt-4o` | empty |
+  | Azure OpenAI | the key of the Azure resource; or `AZURE_OPENAI_API_KEY` | the **deployment name** | the resource, `https://<name>.openai.azure.com` (required), plus the API version |
+
+  A key belongs to one service: switching the service drops the entered key
+  and the model, so a key is never sent to another provider. For OpenAI the
+  reasoning effort can be *none* — models without reasoning reject the
+  parameter.
 - The key is kept in the server process's memory only. It is not written to a
   file, a log or a result, no answer of the server contains it, the browser
   does not store it, and it is gone when the server stops. A key in the
-  server's `ANTHROPIC_API_KEY` is used when none is entered.
+  server's environment (the variable named above) is used when none is entered.
 - Error texts of the provider are passed through a filter that removes the
   key before they are shown or recorded.
 
@@ -98,6 +113,11 @@ shows what the provider reports.
 - No cost in money: only calls and tokens are counted.
 - No concurrency: runs are sequential, as in the CLI.
 - `recorded` replay and the `reference-original` arm stay on the command line.
+  The CLI's own `--provider live` still means Anthropic; OpenAI is offered on
+  this page only.
+- For OpenAI the kit's schemas are sent as a non-strict `json_schema` response
+  format (they are not written for the API's strict subset); the host
+  validates every answer against the schema, as for every provider.
 - The controlled arms still use the placeholder lexicon (see
   [evaluation-protocol.md](evaluation-protocol.md)); a live run from this page
   measures them as they are.
