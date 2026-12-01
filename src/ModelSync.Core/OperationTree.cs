@@ -81,6 +81,46 @@ public sealed class OperationTree
         }
     }
 
+    /// <summary>
+    /// Removes a private workspace's branch. Operations that only this branch held — its
+    /// unpublished private delta — are no longer on any path from the root to a head, so they
+    /// are removed from the tree; operations that the public branch or another workspace still
+    /// replays are untouched. Nothing a remaining replica can observe changes.
+    /// </summary>
+    /// <returns>The discarded operations, in the order they had on the branch.</returns>
+    public IReadOnlyList<Operation> RemoveBranch(string workspaceId)
+    {
+        if (workspaceId == PublicWorkspaceId)
+        {
+            throw new InvalidOperationException("The public branch cannot be removed.");
+        }
+
+        lock (_gate)
+        {
+            if (!_heads.Remove(workspaceId, out var current))
+            {
+                throw new InvalidOperationException($"Unknown workspace '{workspaceId}'.");
+            }
+
+            // A node belongs to a remaining branch iff it is a head or an ancestor of one. Walking up
+            // from the removed head, a node without children that is not a head is on no such path.
+            var remainingHeads = _heads.Values.ToHashSet();
+            var discarded = new List<Operation>();
+            while (current != RootId && !remainingHeads.Contains(current) && _nodes[current].Children.Count == 0)
+            {
+                var node = _nodes[current];
+                discarded.Add(node.Operation);
+                _nodes.Remove(current);
+                var parent = node.Parent!.Value;
+                _nodes[parent].Children.Remove(current);
+                current = parent;
+            }
+
+            discarded.Reverse();
+            return discarded;
+        }
+    }
+
     public Guid Head(string workspaceId)
     {
         lock (_gate)
