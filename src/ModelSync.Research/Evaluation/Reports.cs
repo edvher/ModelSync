@@ -31,6 +31,26 @@ public sealed record MethodSummary
     public DetectionScore? DetectionCombinedExact { get; init; }
     public LocalizationScore? LocalizationLlm { get; init; }
     public LocalizationScore? LocalizationCombined { get; init; }
+
+    /// <summary>
+    /// Canonical view (each conflict once, whoever reported it), over the runs that carry it. The raw
+    /// scores above keep counting a native conflict the model repeats as a false positive.
+    /// </summary>
+    public DetectionScore? DetectionCombinedCanonical { get; init; }
+    public DetectionScore? DetectionCombinedCanonicalExact { get; init; }
+    /// <summary>Semantic conflicts only: raw model reports, and canonical semantic findings.</summary>
+    public DetectionScore? SemanticRaw { get; init; }
+    public DetectionScore? SemanticCanonical { get; init; }
+    public LocalizationScore? LocalizationCanonical { get; init; }
+    public int RunsWithCanonicalView { get; init; }
+    public int RawReports { get; init; }
+    public int CanonicalFindings { get; init; }
+    public int DuplicateReports { get; init; }
+    public int NativeConfirmations { get; init; }
+    public int Disagreements { get; init; }
+    public int AmbiguousReports { get; init; }
+    public int UnmatchedSyntacticReports { get; init; }
+    public int NearDuplicates { get; init; }
     /// <summary>Expected conflicts covered by any selected candidate / by a task the analyst answered.</summary>
     public int AttemptedConflicts { get; init; }
     public int ServedConflicts { get; init; }
@@ -145,6 +165,7 @@ public static class ReportWriter
             }
 
             var totals = runs.Select(r => r.PhaseTimingsMs.GetValueOrDefault("total")).OrderBy(t => t).ToList();
+            var canonical = runs.Where(r => r.Canonical is not null).Select(r => r.Canonical!).ToList();
             methods.Add(new MethodSummary
             {
                 Method = group.Key,
@@ -161,6 +182,20 @@ public static class ReportWriter
                 DetectionCombinedExact = Sum(runs.Select(r => r.DetectionCombinedExact)),
                 LocalizationLlm = LocalizationScore.Sum(runs.Select(r => r.LocalizationLlm)),
                 LocalizationCombined = LocalizationScore.Sum(runs.Select(r => r.LocalizationCombined)),
+                RunsWithCanonicalView = canonical.Count,
+                DetectionCombinedCanonical = canonical.Count == 0 ? null : Sum(canonical.Select(c => c.DetectionCombined)),
+                DetectionCombinedCanonicalExact = canonical.Count == 0 ? null : Sum(canonical.Select(c => c.DetectionCombinedExact)),
+                SemanticRaw = canonical.Count == 0 ? null : Sum(canonical.Select(c => c.SemanticRaw)),
+                SemanticCanonical = canonical.Count == 0 ? null : Sum(canonical.Select(c => c.SemanticCanonical)),
+                LocalizationCanonical = canonical.Count == 0 ? null : LocalizationScore.Sum(canonical.Select(c => c.LocalizationCombined)),
+                RawReports = canonical.Sum(c => c.RawReports),
+                CanonicalFindings = canonical.Sum(c => c.CanonicalFindings),
+                DuplicateReports = canonical.Sum(c => c.DuplicateReports),
+                NativeConfirmations = canonical.Sum(c => c.NativeConfirmations),
+                Disagreements = canonical.Sum(c => c.Disagreements),
+                AmbiguousReports = canonical.Sum(c => c.AmbiguousReports),
+                UnmatchedSyntacticReports = canonical.Sum(c => c.UnmatchedSyntacticReports),
+                NearDuplicates = canonical.Sum(c => c.NearDuplicates),
                 AttemptedConflicts = runs.Sum(r => r.CoverageAttempted?.Covered ?? 0),
                 ServedConflicts = runs.Sum(r => r.CoverageServed?.Covered ?? 0),
                 SemanticExpected = runs.Sum(r => r.SemanticExpected),
@@ -239,6 +274,7 @@ public static class ReportWriter
         File.WriteAllText(Path.Combine(directory, "summary.json"), JsonSerializer.Serialize(summary, Canonical.JsonIndented));
         File.WriteAllText(Path.Combine(directory, "metrics.csv"), MetricsCsv(result.Runs));
         File.WriteAllText(Path.Combine(directory, "coverage.csv"), CoverageCsv(result.Runs));
+        File.WriteAllText(Path.Combine(directory, "canonical.csv"), CanonicalCsv(result.Runs));
 
         var manifest = new
         {
@@ -339,6 +375,29 @@ public static class ReportWriter
                     }));
                 }
             }
+        }
+
+        return builder.ToString();
+    }
+
+    /// <summary>
+    /// One row per run: the raw combined score next to the canonical one, the semantic-only scores and
+    /// the counts that explain the difference. A separate file, so the columns of <c>metrics.csv</c> stay as they were.
+    /// </summary>
+    public static string CanonicalCsv(IEnumerable<RunRecord> runs)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("run_id,case_id,method,repetition,rules,tp_raw,fp_raw,fn_raw,tp_canonical,fp_canonical,fn_canonical," +
+                           "semantic_tp_raw,semantic_fp_raw,semantic_fn_raw,semantic_tp_canonical,semantic_fp_canonical,semantic_fn_canonical," +
+                           "raw_reports,canonical_findings,duplicate_reports,native_confirmations,disagreements,ambiguous,unmatched_syntactic,near_duplicates");
+        foreach (var r in runs)
+        {
+            var c = r.Canonical;
+            builder.AppendLine(string.Join(",", r.RunId, r.CaseId, r.Method, r.Repetition, c?.Version ?? "UNAVAILABLE",
+                r.DetectionCombined?.Tp, r.DetectionCombined?.Fp, r.DetectionCombined?.Fn,
+                c?.DetectionCombined.Tp, c?.DetectionCombined.Fp, c?.DetectionCombined.Fn,
+                c?.SemanticRaw.Tp, c?.SemanticRaw.Fp, c?.SemanticRaw.Fn, c?.SemanticCanonical.Tp, c?.SemanticCanonical.Fp, c?.SemanticCanonical.Fn,
+                c?.RawReports, c?.CanonicalFindings, c?.DuplicateReports, c?.NativeConfirmations, c?.Disagreements, c?.AmbiguousReports, c?.UnmatchedSyntacticReports, c?.NearDuplicates));
         }
 
         return builder.ToString();

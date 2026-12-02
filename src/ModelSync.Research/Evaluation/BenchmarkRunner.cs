@@ -118,6 +118,13 @@ public sealed record RunRecord
     /// <summary>Combined system with class-aware (lexicon type) matching.</summary>
     public DetectionScore? DetectionClassAware { get; init; }
     public IReadOnlyList<Finding> Findings { get; init; } = Array.Empty<Finding>();
+
+    /// <summary>
+    /// The canonical view: each conflict once, whoever reported it, with semantic-only scores and the
+    /// duplicate and disagreement counts. Null in records written before it existed; the raw scores
+    /// above are unchanged by it.
+    /// </summary>
+    public CanonicalScore? Canonical { get; init; }
     public IReadOnlyDictionary<string, int> AnalysisStatusCounts { get; init; } = new Dictionary<string, int>();
 
     // ---- decisions and execution
@@ -526,6 +533,7 @@ public sealed class BenchmarkRunner
             DetectionCombined = EvidenceScorer.Score(expected, native),
             DetectionCombinedExact = EvidenceScorer.Score(expected, native, exact: true),
             DetectionClassAware = EvidenceScorer.Score(expected, native, classAware: true),
+            Canonical = CanonicalScore.Of(expected, FindingCanonicalizer.Canonicalize(frozen.NativeConflicts, Array.Empty<Finding>())),
             LocalizationCombined = EvidenceScorer.Localization(expected, native, EvidenceScorer.ScoreWithMatches(expected, native).Matches),
             SemanticRecalledCombined = SemanticRecalled(expected, native),
             MandatoryExpected = definition.Oracle.ExpectedMandatoryGroups,
@@ -656,6 +664,7 @@ public sealed class BenchmarkRunner
             SemanticRecalledLlm = SemanticRecalled(expected, llm),
             SemanticRecalledCombined = SemanticRecalled(expected, combined),
             DetectionClassAware = EvidenceScorer.Score(expected, combined, classAware: true),
+            Canonical = CanonicalScore.Of(expected, FindingCanonicalizer.Canonicalize(frozen.NativeConflicts, trace.Findings)),
             Findings = trace.Findings,
             AnalysisStatusCounts = trace.Analyses.GroupBy(a => a.Status.ToString()).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal),
             GroupCount = trace.Groups.Count,

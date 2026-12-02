@@ -56,6 +56,8 @@ internal static class Cli
                         [--experiment-max-calls N] [--experiment-max-tokens N]  budget of the whole experiment
           benchmark report <DIR>                  Rebuild and print the summary from runs.jsonl (last record per run)
           benchmark table <DIR> [<DIR> ..]        Paper table (Markdown) per experiment, case group and arm, from run records
+          benchmark rescore <DIR> [<DIR> ..] [--out DIR]
+                                                  Canonical view of stored sessions (each conflict once); the sessions are only read
           benchmark export-cases --out DIR [--cases ..] [--seed N]
                                                   Write cases in the fixture layout (oracle kept separate)
 
@@ -98,8 +100,9 @@ internal static class Cli
                     "plan" => BenchmarkPlan(options),
                     "report" => BenchmarkReport(options),
                     "table" => BenchmarkTable(options),
+                    "rescore" => OptimizationCommand.Rescore(options),
                     "export-cases" => ExportCases(options),
-                    _ => Fail("benchmark needs: run | plan | report | table | export-cases")
+                    _ => Fail("benchmark needs: run | plan | report | table | rescore | export-cases")
                 },
                 "original" => OriginalCommand.Run(options),
                 "smoke" => Smoke(options),
