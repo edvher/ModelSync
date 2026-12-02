@@ -57,7 +57,7 @@ internal static class OptimizationCommand
         foreach (var directory in directories)
         {
             var runs = RunStore.ReadEffectiveRuns(Path.Combine(directory, "runs.jsonl"));
-            var session = Path.GetFileName(Path.GetFullPath(directory));
+            var session = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)));
             var rescored = CanonicalRescorer.Rescore(runs, CaseFinder(runs.Select(r => r.Seed).FirstOrDefault(42)));
             foreach (var group in rescored.GroupBy(r => r.Run.Method).OrderBy(g => g.Key, StringComparer.Ordinal))
             {
@@ -142,7 +142,7 @@ internal static class OptimizationCommand
             }
 
             var runs = RunStore.ReadEffectiveRuns(Path.Combine(directory, "runs.jsonl"));
-            var session = Path.GetFileName(Path.GetFullPath(directory));
+            var session = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)));
             var replayed = ResolutionReplay.Replay(runs, CaseFinder(runs.Select(r => r.Seed).FirstOrDefault(42)), profile);
             all.AddRange(replayed.Select(r => (session, r)));
             foreach (var group in replayed.GroupBy(r => r.Method).OrderBy(g => g.Key, StringComparer.Ordinal))

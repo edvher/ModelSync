@@ -4,6 +4,8 @@ root = sys.argv[1]
 tot = collections.Counter(); viol = collections.Counter()
 for name in sorted(os.listdir(root)):
     d = os.path.join(root, name)
+    if not os.path.isfile(os.path.join(d, "experiment.json")):
+        continue  # not a session directory
     ident = json.load(open(os.path.join(d, "experiment.json")))
     req = json.load(open(os.path.join(d, "request.json")))
     runs = {}

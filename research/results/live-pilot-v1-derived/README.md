@@ -7,7 +7,7 @@ root; both commands exited with 0.
 ## canonical-rescore/
 
 ```bash
-CLI benchmark rescore research/results/live-pilot-v1/* --out <dir>
+CLI benchmark rescore research/results/live-pilot-v1/*/ --out <dir>
 ```
 
 Adds the canonical view (rules `canonical-findings/1`: each conflict once, whoever reported it) to
@@ -23,7 +23,7 @@ every arm: the difference is exactly the native conflicts the model reported a s
 ## resolution-replay/
 
 ```bash
-CLI benchmark replay-resolution research/results/live-pilot-v1/* --profile-gate <g> --repair <r> --out <dir>
+CLI benchmark replay-resolution research/results/live-pilot-v1/*/ --profile-gate <g> --repair <r> --out <dir>
 ```
 
 Recomposes the stored findings and the stored side choices of the 396 model-arm runs under four
