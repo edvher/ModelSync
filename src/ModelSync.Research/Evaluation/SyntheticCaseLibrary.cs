@@ -27,7 +27,7 @@ public static class SyntheticCaseLibrary
     public static IReadOnlyList<CaseDefinition> All() => Isolated().Concat(Combined()).Concat(Controls()).ToList();
 
     /// <summary>Looks a case up by id (hand-written cases only, history controls included).</summary>
-    public static CaseDefinition? Find(string id) => All().Concat(History()).FirstOrDefault(c => c.Case.Id == id);
+    public static CaseDefinition? Find(string id) => All().Concat(History()).Concat(HistoryCasesV2.All()).FirstOrDefault(c => c.Case.Id == id);
 
     /// <summary>
     /// History controls: cases that differ in their operation histories where the branch-end

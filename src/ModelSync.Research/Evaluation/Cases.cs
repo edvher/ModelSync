@@ -465,6 +465,22 @@ public static class AssertionEvaluator
 
                 return true;
             }
+            case "OWNED_BY":
+            {
+                // The element is alive and the named owner holds it in the named containment property.
+                var owner = model.GetElement(assertion.Argument!);
+                var slot = owner?.GetProperty(assertion.Value!);
+                return element is not null && slot is not null && StructuralReader.VisibleReferences(slot).Contains(assertion.ElementId);
+            }
+            case "UNIQUE_CHILD_NAMES":
+            {
+                // No two alive children in the named containment property carry the same name.
+                var slot = element?.GetProperty(assertion.Argument!);
+                var names = (slot is null ? Enumerable.Empty<string>() : StructuralReader.VisibleReferences(slot))
+                    .Select(model.GetElement).Where(child => child is not null)
+                    .Select(child => child!.GetProperty("name")?.SingleValue?.Content).Where(name => name is not null).ToList();
+                return names.Count == names.Distinct(StringComparer.Ordinal).Count();
+            }
             default:
                 throw new InvalidOperationException($"Unknown assertion kind '{assertion.Kind}'.");
         }

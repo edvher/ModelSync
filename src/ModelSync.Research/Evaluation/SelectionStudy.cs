@@ -56,7 +56,17 @@ public sealed record SelectionRecord(
 public static class SelectionStudy
 {
     /// <summary>Runs one case under one arm.</summary>
-    public static SelectionRecord Run(CaseDefinition definition, string method, PipelineOptions options, Lexicon? lexicon = null)
+    /// <param name="definition">The case.</param>
+    /// <param name="method">The arm.</param>
+    /// <param name="options">Pipeline options (the method in them is replaced).</param>
+    /// <param name="lexicon">The lexicon whose size enters the request estimate.</param>
+    /// <param name="direct">
+    /// Freeze straight from the three histories instead of replaying the case through a
+    /// <see cref="ModelSync.Core.ModelService"/>. Both give the same frozen merge (the native detector
+    /// runs either way); the direct path skips the per-operation validation of new user operations
+    /// and is what makes very large generated cases practical.
+    /// </param>
+    public static SelectionRecord Run(CaseDefinition definition, string method, PipelineOptions options, Lexicon? lexicon = null, bool direct = false)
     {
         lexicon ??= Lexicon.Default();
         options = options with { Method = method, Context = options.Context with { Requirements = definition.Case.Requirements } };
@@ -70,8 +80,9 @@ public static class SelectionStudy
             return result;
         }
 
-        var runtime = Timed("materialize", () => CaseRuntime.Materialize(definition.Case));
-        var frozen = Timed("freeze", () => runtime.Freeze());
+        var frozen = direct
+            ? Timed("freeze", () => MergeFreezer.FromHistories(definition.Case.BaseOperations, definition.Case.LeftOperations, definition.Case.RightOperations))
+            : Timed("freeze", () => CaseRuntime.Materialize(definition.Case).Freeze());
 
         SelectionResult selection;
         IReadOnlyList<ContextTask> tasks;

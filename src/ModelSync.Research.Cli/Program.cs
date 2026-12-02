@@ -573,12 +573,57 @@ internal static class Cli
         "combined" => SyntheticCaseLibrary.Combined(),
         "controls" => SyntheticCaseLibrary.Controls(),
         "history" => SyntheticCaseLibrary.History(),
+        "history-v2" => HistoryCasesV2.All(),
         "generated" => CaseGenerator.Matrix(seed),
+        "stress" => StressCases(options),
         _ when selector.Split(',').All(id => id.Trim().StartsWith("orig-", StringComparison.Ordinal)) =>
             selector.Split(',').Select(id => OriginalCases(options).FirstOrDefault(c => c.Case.Id == id.Trim())
                 ?? throw new ArgumentException($"Unknown or not importable case '{id}'.")).ToList(),
         _ => selector.Split(',').Select(id => SyntheticCaseLibrary.Find(id.Trim()) ?? throw new ArgumentException($"Unknown case '{id}'.")).ToList()
     };
+
+    /// <summary>
+    /// The predeclared stress design (<c>--seeds N</c>, default 5; <c>--max-elements N</c>, default 10000),
+    /// or one point given by <c>--stress domain=class,elements=1000,changes=10,conflicts=1,distance=0,features=4,…</c>.
+    /// Infeasible combinations are printed with their reason.
+    /// </summary>
+    private static IReadOnlyList<CaseDefinition> StressCases(Args options)
+    {
+        var seeds = Enumerable.Range(1, options.Int("seeds", 5)).ToList();
+        if (options.Value("stress") is { } spec)
+        {
+            var f = new StressFactors();
+            foreach (var part in spec.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var pair = part.Split('=', 2);
+                var value = pair.Length == 2 ? pair[1] : throw new ArgumentException($"--stress: '{part}' is not name=value.");
+                f = pair[0] switch
+                {
+                    "domain" => f with { Domain = value },
+                    "elements" => f with { Elements = int.Parse(value) },
+                    "changes" => f with { ChangesPerBranch = int.Parse(value) },
+                    "conflicts" => f with { Conflicts = int.Parse(value) },
+                    "distance" => f with { DependencyDistance = int.Parse(value) },
+                    "features" => f with { FeaturesPerNode = int.Parse(value) },
+                    "shared-types" => f with { SharedTypes = bool.Parse(value) },
+                    "distractors" => f with { DistractorShare = double.Parse(value, System.Globalization.CultureInfo.InvariantCulture) },
+                    "ambiguity" => f with { LexicalAmbiguity = bool.Parse(value) },
+                    "history" => f with { HistoryFactor = int.Parse(value) },
+                    var other => throw new ArgumentException($"--stress: unknown factor '{other}'.")
+                };
+            }
+
+            return seeds.Select(seed => StressGenerator.Generate(f with { Seed = seed })).ToList();
+        }
+
+        var (feasible, rejected) = StressGenerator.Design(seeds, options.Int("max-elements", 10_000));
+        foreach (var (factors, reason) in rejected)
+        {
+            Console.WriteLine($"REJECTED {factors.Id}: {reason}");
+        }
+
+        return feasible.Select(StressGenerator.Generate).ToList();
+    }
 
     private static void PrintSummary(ExperimentSummary summary)
     {
@@ -821,7 +866,8 @@ internal sealed class Args
 {
     private static readonly HashSet<string> Flags = new(StringComparer.Ordinal)
     {
-        "show-operations", "payload", "no-publish", "static-hints", "skip-semantic-on-error", "live", "verbose", "resume"
+        "show-operations", "payload", "no-publish", "static-hints", "skip-semantic-on-error", "live", "verbose", "resume",
+        "event-view", "refine-evidence", "discovery-in-adaptive", "direct", "summary-only"
     };
 
     private readonly List<string> _positional = new();

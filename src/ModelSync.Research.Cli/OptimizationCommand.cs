@@ -15,7 +15,7 @@ internal static class OptimizationCommand
     /// <summary>Every case this checkout can rebuild: the built-in sets, the seeded generator and — with a checkout — the original cases.</summary>
     internal static Func<string, CaseDefinition?> CaseFinder(int seed)
     {
-        var known = SyntheticCaseLibrary.All().Concat(SyntheticCaseLibrary.History()).Concat(CaseGenerator.Matrix(seed))
+        var known = SyntheticCaseLibrary.All().Concat(SyntheticCaseLibrary.History()).Concat(HistoryCasesV2.All()).Concat(CaseGenerator.Matrix(seed))
             .GroupBy(c => c.Case.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         if (OriginalSource.Locate() is { } source)
         {
@@ -59,7 +59,7 @@ internal static class OptimizationCommand
         {
             foreach (var method in methods)
             {
-                records.Add(SelectionStudy.Run(definition, method, pipeline));
+                records.Add(SelectionStudy.Run(definition, method, pipeline, direct: options.Flag("direct")));
             }
         }
 
@@ -104,9 +104,15 @@ internal static class OptimizationCommand
         if (options.Value("out") is { } output)
         {
             Directory.CreateDirectory(output);
-            File.WriteAllLines(Path.Combine(output, "selection.jsonl"), records.Select(r => JsonSerializer.Serialize(r, Canonical.Json)));
+            // --summary-only: counts without the ranking and pruning trace (for very large sets, and for
+            // sources whose element ids must not be redistributed).
+            if (!options.Flag("summary-only"))
+            {
+                File.WriteAllLines(Path.Combine(output, "selection.jsonl"), records.Select(r => JsonSerializer.Serialize(r, Canonical.Json)));
+            }
+
             File.WriteAllText(Path.Combine(output, "selection.csv"), SelectionStudy.Csv(records));
-            Console.WriteLine($"\nWrote selection.jsonl and selection.csv to {output}");
+            Console.WriteLine($"\nWrote {(options.Flag("summary-only") ? "" : "selection.jsonl and ")}selection.csv to {output}");
         }
 
         return 0;
