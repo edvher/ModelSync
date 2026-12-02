@@ -33,6 +33,15 @@ public sealed record PipelineOptions
     /// <summary>Profile handling of the resolution stage (legacy: report only, no repair).</summary>
     public ProfileOptions Profile { get; init; } = new();
 
+    /// <summary>
+    /// The lexicon variant given to the analyst: null for the lexicon the runner was constructed
+    /// with (the placeholder by default), <c>category-only</c> for the variant without examples.
+    /// </summary>
+    public string? LexiconVariant { get; init; }
+
+    /// <summary>The lexicon variant without examples (see <c>research/lexicon/README.md</c>).</summary>
+    public const string CategoryOnlyLexicon = "category-only";
+
     /// <summary>Settings of the optimization arms. They have no effect on, and do not enter the identity of, a legacy arm.</summary>
     public OptimizationOptions Optimization { get; init; } = new();
 
@@ -59,6 +68,16 @@ public sealed record PipelineOptions
             if (SelectionMethods.IsV2(Method))
             {
                 extensions["optimization"] = Optimization.Identity(Method);
+            }
+
+            if (Reconciler.DecisionProtocol is not null)
+            {
+                extensions["decisionProtocol"] = Reconciler.DecisionProtocol;
+            }
+
+            if (LexiconVariant is not null)
+            {
+                extensions["lexicon"] = LexiconVariant;
             }
 
             return extensions.Count == 0 ? LegacyConfigHash : Canonical.ShortHash(new { legacy = LegacyConfigHash, extensions }, 16);
@@ -276,7 +295,7 @@ public sealed class ResearchPipeline
 
         var reconciler = new Reconciler(ledger, options.Reconciler with
         {
-            Requirements = options.Context.Requirements, Profile = options.Profile, Policy = options.Selection
+            Requirements = options.Context.Requirements, Checks = options.Context.Checks, Profile = options.Profile, Policy = options.Selection
         });
         var decideStart = watch.ElapsedMilliseconds;
         var decisions = await reconciler.DecideAsync(frozen, groups, plans, cancellationToken).ConfigureAwait(false);

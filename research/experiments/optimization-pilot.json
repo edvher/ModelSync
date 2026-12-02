@@ -1,0 +1,39 @@
+{
+  "schema": "modelsync-experiment/1",
+  "status": "PREPARED_NOT_RUN",
+  "purpose": "A small development pilot of the optimization arms: compact, typed and hybrid against the V1 selector and changed-only, on existing development cases, one repetition. It is development evidence — not an evaluation, no held-out case, no claim about detection or decision quality.",
+  "approval": {
+    "required": true,
+    "by": "repository owner",
+    "items": [
+      "the provider, the model identifier and the reasoning effort (entered when the run is started; none is stored here)",
+      "the per-run and the experiment budget below",
+      "that these nine cases are development cases and are not used for any final claim"
+    ]
+  },
+  "options": {
+    "experiment": "optimization-pilot",
+    "cases": "ov1,ov3,ov4,v1,combined-2c-2n,combined-4c-4n,neg-benign-shared-owner,hist2-policy-violation,hist2-policy-clean",
+    "methods": ["operation-guided", "changed-only", "operation-guided-compact", "operation-guided-typed", "operation-guided-hybrid"],
+    "repetitions": 1,
+    "seed": 42,
+    "radius": 1,
+    "analysis-max-output-tokens": 8192,
+    "resolution-max-output-tokens": 4096,
+    "max-retries": 1,
+    "max-calls": 24,
+    "max-tokens": 400000,
+    "experiment-max-calls": 330,
+    "experiment-max-tokens": 4500000,
+    "packing": "first-fit-decreasing",
+    "profile-gate": "report-only",
+    "repair": "none",
+    "decision-protocol": "v1",
+    "lexicon": "placeholder"
+  },
+  "notes": [
+    "The decision stage is the first-study contract and the profile treatment is report-only without repair in every arm, so that the arms differ in selection and representation only.",
+    "Output caps are those of the owner's later pilot sessions; a reasoning model spends the cap on reasoning too.",
+    "The experiment budget is the planner's upper bound rounded up; it is a hard limit at run time, and a run that would start after it is spent is recorded as NOT_RUN_BUDGET."
+  ]
+}

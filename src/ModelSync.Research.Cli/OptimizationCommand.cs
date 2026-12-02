@@ -15,7 +15,7 @@ internal static class OptimizationCommand
     /// <summary>Every case this checkout can rebuild: the built-in sets, the seeded generator and — with a checkout — the original cases.</summary>
     internal static Func<string, CaseDefinition?> CaseFinder(int seed)
     {
-        var known = SyntheticCaseLibrary.All().Concat(SyntheticCaseLibrary.History()).Concat(HistoryCasesV2.All()).Concat(CaseGenerator.Matrix(seed))
+        var known = SyntheticCaseLibrary.All().Concat(SyntheticCaseLibrary.History()).Concat(HistoryCasesV2.All()).Concat(RequirementCases.All()).Concat(CaseGenerator.Matrix(seed))
             .GroupBy(c => c.Case.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         if (OriginalSource.Locate() is { } source)
         {
@@ -116,6 +116,57 @@ internal static class OptimizationCommand
         }
 
         return 0;
+    }
+
+    /// <summary>
+    /// <c>benchmark resolve --cases SEL [--strategies A,B] [--profile-gate …] [--repair …] [--out DIR]</c>: the
+    /// resolution-only study. Every strategy decides the same oracle-derived groups; no model is called.
+    /// </summary>
+    internal static async Task<int> Resolve(Args options, IReadOnlyList<CaseDefinition> cases, ModelSync.Research.Pipeline.PipelineOptions pipeline)
+    {
+        var strategies = options.Value("strategies")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                         ?? DecisionStrategies.All.ToArray();
+        var seed = options.Int("seed", 42);
+        var records = new List<ResolutionRecord>();
+        foreach (var definition in cases)
+        {
+            foreach (var strategy in strategies)
+            {
+                records.Add(await ResolutionStudy.RunAsync(definition, strategy, seed, pipeline.Profile, pipeline.Selection));
+            }
+        }
+
+        Console.WriteLine($"resolution-only study — groups are {ResolutionStudy.GroupSource} (not detections), no model is called · {cases.Count} case(s)");
+        Console.WriteLine($"profile gate {pipeline.Profile.Gate}, repair {pipeline.Profile.Repair}, seed {seed}");
+        Console.WriteLine($"{"strategy",-18} {"cases",5} {"published",9} {"conv",5} {"decided",8} {"allowed",8} {"abstain",7} {"mand.abst",9} {"fallback",8} {"req held",9} {"introduced",10} {"preserved",10}");
+        foreach (var group in records.GroupBy(r => r.Strategy).OrderBy(g => Array.IndexOf(strategies, g.Key)))
+        {
+            var published = group.Where(r => r.Published).ToList();
+            Console.WriteLine(
+                $"{group.Key,-18} {group.Count(),5} {published.Count,9} {published.Count(r => r.Converged == true),5} " +
+                $"{group.Sum(r => r.DecidedConflicts) + "/" + group.Sum(r => r.ExpectedConflicts),8} {group.Sum(r => r.AllowedDecisions),8} {group.Sum(r => r.Abstained),7} " +
+                $"{group.Sum(r => r.MandatoryAbstentions),9} {group.Sum(r => r.Decisions.Count(d => d.Fallback)),8} " +
+                $"{published.Sum(r => r.RequirementsHeld ?? 0) + "/" + published.Sum(r => r.Requirements),9} {published.Sum(r => r.IntroducedViolations ?? 0),10} " +
+                $"{published.Sum(r => r.PreservationHeld ?? 0) + "/" + published.Sum(r => (r.PreservationHeld ?? 0) + (r.PreservationFailed ?? 0)),10}");
+        }
+
+        if (options.Flag("verbose"))
+        {
+            foreach (var r in records)
+            {
+                Console.WriteLine($"  {r.CaseId,-28} {r.Strategy,-18} {r.TransactionStatus,-16} " +
+                                  string.Join(" ", r.Decisions.Select(d => $"{d.Kind}:{d.Decision ?? d.Status}/{d.ReasonCode}")));
+            }
+        }
+
+        if (options.Value("out") is { } output)
+        {
+            Directory.CreateDirectory(output);
+            File.WriteAllLines(Path.Combine(output, "resolution.jsonl"), records.Select(r => JsonSerializer.Serialize(r, Canonical.Json)));
+            Console.WriteLine($"\nWrote resolution.jsonl to {output}");
+        }
+
+        return records.Any(r => r.MandatoryAbstentions > 0) ? 1 : 0;
     }
 
     /// <summary>

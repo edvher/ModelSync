@@ -254,7 +254,11 @@ public static class ExperimentPlanner
         "Detection inputs are the token estimates of the built contexts (characters / 4) including the fixed reserve for " +
         "instructions, lexicon and schema, so an actual request can be estimated lower. Decision calls are not built " +
         "in a dry run; each is bounded by the scoped context cap. Output is bounded by the response cap of each call. " +
-        "Upper bounds assume one semantic group per ready task and full use of retries. Estimates are not provider counts.";
+        "Upper bounds assume one semantic group per ready task and full use of retries. Estimates are not provider counts. " +
+        "Optimization arms: a pack is one call with the output cap once per task; every task may be asked again alone " +
+        "(retries), the adaptive arm may add retrieval turns up to its turn limit, each bounded by the scoped cap; " +
+        "the discovery stage adds up to its call limit with retries, and refinement up to its limit. " +
+        "The discovery stage itself is not run in a plan, so tasks it would add are not in the figures.";
 
     public static ExperimentPlan Plan(ExperimentConfig config, IReadOnlyList<CaseDefinition> cases)
     {
@@ -267,10 +271,17 @@ public static class ExperimentPlanner
             foreach (var method in config.Methods)
             {
                 var frozen = CaseRuntime.Materialize(definition.Case).Freeze();
-                var selection = NativeSelector.Select(frozen, method, options.Selection);
-                var tasks = new ContextBuilder(frozen, selection, options.Context with { Requirements = definition.Case.Requirements }).BuildAll();
-                var ready = tasks.Where(t => t.Status == ContextStatus.Ready).ToList();
+                var context = options.Context with { Requirements = definition.Case.Requirements, Checks = definition.Case.Checks };
                 var mandatory = GroupBuilder.Build(frozen, Array.Empty<Finding>()).Count(g => g.IsMandatory);
+                if (SelectionMethods.IsV2(method))
+                {
+                    runs.Add(PlanOptimizationArm(definition, method, frozen, options, context, mandatory, attemptsDecide));
+                    continue;
+                }
+
+                var selection = NativeSelector.Select(frozen, method, options.Selection);
+                var tasks = new ContextBuilder(frozen, selection, context).BuildAll();
+                var ready = tasks.Where(t => t.Status == ContextStatus.Ready).ToList();
                 long detect = ready.Sum(t => (long)t.EstimatedInputTokens);
                 var decisionsMax = mandatory + ready.Count;
                 var maxCalls = ready.Count * attemptsDetect + decisionsMax * attemptsDecide;
@@ -293,5 +304,61 @@ public static class ExperimentPlanner
             runs.Where(r => r.MaxCalls > options.Budget.MaxCalls || r.MaxTokens > options.Budget.MaxTotalTokens)
                 .Select(r => $"{r.CaseId}/{r.Method}").ToList(),
             Basis, runs);
+    }
+    /// <summary>
+    /// The plan of one run of an optimization arm. Upper bounds, in calls: the packs; every ready
+    /// task once more per retry; in the adaptive arm the further turns a task may take; the
+    /// discovery and refinement calls; and the decisions.
+    /// </summary>
+    private static RunPlan PlanOptimizationArm(
+        CaseDefinition definition, string method, Freezing.FrozenMerge frozen, Pipeline.PipelineOptions options, ContextPolicy context,
+        int mandatory, int attemptsDecide)
+    {
+        var settings = options.Optimization;
+        var selection = SelectionMethods.UsesHybridSelector(method)
+            ? HybridSelector.Select(frozen, method, options.Selection, settings.Hybrid)
+            : NativeSelector.Select(frozen, method, options.Selection);
+        var adaptive = method == SelectionMethods.OperationGuidedAdaptive;
+        var builder = new CompactContextBuilder(frozen, selection, context, settings.EventView, adaptive ? settings.Retrieval : null);
+        var tasks = builder.BuildAll();
+        var packs = builder.PackAll(tasks, settings.PackingFor(method), settings.MaxTasksPerPack);
+        var ready = tasks.Where(t => t.Status == ContextStatus.Ready).ToList();
+        var cap = options.Analyzer.MaxOutputTokens;
+        var scoped = context.MaxScopedInputTokens;
+
+        long detect = packs.Sum(p => (long)p.EstimatedInputTokens);
+        long maxTokens = detect + (long)ready.Count * cap;
+        var maxCalls = packs.Count;
+
+        // Retries: each task alone, with its own payload.
+        maxCalls += ready.Count * options.Analyzer.MaxRetries;
+        maxTokens += options.Analyzer.MaxRetries * ready.Sum(t => (long)t.EstimatedInputTokens + cap);
+
+        if (adaptive)
+        {
+            var turns = Math.Min(settings.Retrieval.MaxRounds, Math.Max(0, settings.Retrieval.MaxTurns - 1));
+            maxCalls += ready.Count * turns;
+            maxTokens += (long)ready.Count * Math.Min((long)turns * (builder.Limit + cap), settings.Retrieval.MaxCumulativeInputTokens + (long)turns * cap);
+        }
+
+        if (settings.UsesDiscovery(method))
+        {
+            var calls = settings.MaxDiscoveryCalls * (1 + options.Analyzer.MaxRetries);
+            maxCalls += calls;
+            maxTokens += (long)calls * (scoped + cap);
+        }
+
+        if (settings.Refinement.Enabled)
+        {
+            maxCalls += settings.Refinement.MaxRefinements;
+            maxTokens += (long)settings.Refinement.MaxRefinements * (scoped + cap);
+        }
+
+        var decisionsMax = mandatory + ready.Count;
+        maxCalls += decisionsMax * attemptsDecide;
+        maxTokens += (long)decisionsMax * attemptsDecide * (scoped + options.Reconciler.MaxOutputTokens);
+        return new RunPlan(definition.Case.Id, method, selection.Candidates.Count, ready.Count, tasks.Count - ready.Count, detect,
+            packs.Select(p => p.EstimatedInputTokens).DefaultIfEmpty(0).Max(), mandatory,
+            (ready.Count == 0 ? 0 : packs.Count) + mandatory, maxCalls, maxTokens);
     }
 }

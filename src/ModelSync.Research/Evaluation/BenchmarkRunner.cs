@@ -436,7 +436,7 @@ public sealed class BenchmarkRunner
     private static PipelineOptions OptionsFor(ExperimentConfig config, BenchmarkCase @case, string method) => config.Options with
     {
         Method = method == DeterministicMethod ? SelectionMethods.StaticOnly : method,
-        Context = config.Options.Context with { Requirements = @case.Requirements }
+        Context = config.Options.Context with { Requirements = @case.Requirements, Checks = @case.Checks }
     };
 
     private static RunRecord Header(CaseDefinition definition, string method, ExperimentConfig config, int repetition,
@@ -502,7 +502,13 @@ public sealed class BenchmarkRunner
             }
 
             var provider = _providerFactory();
-            var pipeline = new ResearchPipeline(provider, _lexicon);
+            var lexicon = options.LexiconVariant switch
+            {
+                null => _lexicon,
+                PipelineOptions.CategoryOnlyLexicon => Lexicon.CategoryOnly(),
+                var other => throw new InvalidOperationException($"Unknown lexicon variant '{other}'.")
+            };
+            var pipeline = new ResearchPipeline(provider, lexicon);
             var trace = await pipeline.RunAsync(runtime.Service, CaseRuntime.LeftWorkspace, options, Provenance.Generated, cancellationToken)
                 .ConfigureAwait(false);
             var record = Score(definition, runtime, trace, Header("", provider.Mode, provider.Model));

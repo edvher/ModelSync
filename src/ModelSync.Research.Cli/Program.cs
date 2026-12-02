@@ -105,11 +105,13 @@ internal static class Cli
                     "plan" => BenchmarkPlan(options),
                     "report" => BenchmarkReport(options),
                     "table" => BenchmarkTable(options),
+                    "stress-design" => StressDesign(options),
                     "select" => OptimizationCommand.Select(options, SelectCases(options, options.Value("cases") ?? "all", options.Int("seed", 42)), BuildOptions(options)),
+                    "resolve" => await OptimizationCommand.Resolve(options, SelectCases(options, options.Value("cases") ?? "requirements", options.Int("seed", 42)), BuildOptions(options)),
                     "rescore" => OptimizationCommand.Rescore(options),
                     "replay-resolution" => OptimizationCommand.ReplayResolution(options),
                     "export-cases" => ExportCases(options),
-                    _ => Fail("benchmark needs: run | plan | select | report | table | rescore | replay-resolution | export-cases")
+                    _ => Fail("benchmark needs: run | plan | select | resolve | stress-design | report | table | rescore | replay-resolution | export-cases")
                 },
                 "original" => OriginalCommand.Run(options),
                 "smoke" => Smoke(options),
@@ -574,6 +576,8 @@ internal static class Cli
         "controls" => SyntheticCaseLibrary.Controls(),
         "history" => SyntheticCaseLibrary.History(),
         "history-v2" => HistoryCasesV2.All(),
+        "requirements" => RequirementCases.All(),
+        "requirements-swapped" => RequirementCases.All().Select(RequirementCases.Swap).ToList(),
         "generated" => CaseGenerator.Matrix(seed),
         "stress" => StressCases(options),
         _ when selector.Split(',').All(id => id.Trim().StartsWith("orig-", StringComparison.Ordinal)) =>
@@ -609,11 +613,15 @@ internal static class Cli
                     "distractors" => f with { DistractorShare = double.Parse(value, System.Globalization.CultureInfo.InvariantCulture) },
                     "ambiguity" => f with { LexicalAmbiguity = bool.Parse(value) },
                     "history" => f with { HistoryFactor = int.Parse(value) },
+                    "seed" => f with { Seed = int.Parse(value) },
                     var other => throw new ArgumentException($"--stress: unknown factor '{other}'.")
                 };
             }
 
-            return seeds.Select(seed => StressGenerator.Generate(f with { Seed = seed })).ToList();
+            // A spec that names its seed is one case; otherwise one case per seed.
+            return spec.Contains("seed=", StringComparison.Ordinal)
+                ? new[] { StressGenerator.Generate(f) }
+                : seeds.Select(seed => StressGenerator.Generate(f with { Seed = seed })).ToList();
         }
 
         var (feasible, rejected) = StressGenerator.Design(seeds, options.Int("max-elements", 10_000));
@@ -623,6 +631,28 @@ internal static class Cli
         }
 
         return feasible.Select(StressGenerator.Generate).ToList();
+    }
+
+    /// <summary>
+    /// <c>benchmark stress-design [--seeds N] [--max-elements N]</c>: prints the predeclared design, one
+    /// <c>--stress</c> specification per line (rejected combinations as comments with their reason), so
+    /// that each point can be run in a process of its own.
+    /// </summary>
+    private static int StressDesign(Args options)
+    {
+        var (feasible, rejected) = StressGenerator.Design(Enumerable.Range(1, options.Int("seeds", 5)).ToList(), options.Int("max-elements", 10_000));
+        foreach (var f in feasible)
+        {
+            Console.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"domain={f.Domain},elements={f.Elements},changes={f.ChangesPerBranch},conflicts={f.Conflicts},distance={f.DependencyDistance},features={f.FeaturesPerNode},shared-types={f.SharedTypes},distractors={f.DistractorShare},ambiguity={f.LexicalAmbiguity},history={f.HistoryFactor},seed={f.Seed}"));
+        }
+
+        foreach (var (factors, reason) in rejected)
+        {
+            Console.WriteLine($"# REJECTED {factors.Id}: {reason}");
+        }
+
+        return 0;
     }
 
     private static void PrintSummary(ExperimentSummary summary)
@@ -806,7 +836,21 @@ internal static class Cli
         Reconciler = new ReconcilerOptions(
             options.Int("resolution-max-output-tokens", new ReconcilerOptions().MaxOutputTokens),
             options.Int("max-retries", new ReconcilerOptions().MaxRetries),
-            options.Flag("skip-semantic-on-error") ? SemanticFailurePolicy.SkipSemanticOnError : SemanticFailurePolicy.Block),
+            options.Flag("skip-semantic-on-error") ? SemanticFailurePolicy.SkipSemanticOnError : SemanticFailurePolicy.Block)
+        {
+            DecisionProtocol = (options.Value("decision-protocol") ?? "v1") switch
+            {
+                "v1" => null,
+                "v2" => DecisionProtocols.V2,
+                var other => throw new ArgumentException($"Unknown --decision-protocol '{other}' (v1 | v2).")
+            }
+        },
+        LexiconVariant = (options.Value("lexicon") ?? "placeholder") switch
+        {
+            "placeholder" => null,
+            "category-only" => PipelineOptions.CategoryOnlyLexicon,
+            var other => throw new ArgumentException($"Unknown --lexicon '{other}' (placeholder | category-only).")
+        },
         Optimization = OptimizationFrom(options)
     };
 
@@ -896,6 +940,36 @@ internal sealed class Args
             else
             {
                 throw new ArgumentException($"Option --{name} needs a value.");
+            }
+        }
+
+        // --config FILE: the "options" object of a JSON experiment file supplies defaults for the
+        // options of this command; anything given on the command line wins. The file is plain
+        // configuration — it never holds a credential, and loading it calls nothing.
+        if (_values.TryGetValue("config", out var path))
+        {
+            var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path)) as System.Text.Json.Nodes.JsonObject
+                       ?? throw new ArgumentException($"{path} is not a JSON object.");
+            if (root["options"] is not System.Text.Json.Nodes.JsonObject configured)
+            {
+                throw new ArgumentException($"{path} has no \"options\" object.");
+            }
+
+            foreach (var (name, value) in configured)
+            {
+                if (Flags.Contains(name))
+                {
+                    if (value is not null && value.GetValueKind() == System.Text.Json.JsonValueKind.True)
+                    {
+                        _flags.Add(name);
+                    }
+                }
+                else if (!_values.ContainsKey(name) && value is not null)
+                {
+                    _values[name] = value is System.Text.Json.Nodes.JsonArray list
+                        ? string.Join(",", list.Select(item => item!.ToString()))
+                        : value.ToString();
+                }
             }
         }
     }

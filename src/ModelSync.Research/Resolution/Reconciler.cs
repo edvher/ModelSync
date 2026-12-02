@@ -34,6 +34,12 @@ public sealed record ReconcilerOptions(
 
     /// <summary>The containment vocabulary the profile is evaluated with.</summary>
     public Selection.SelectionPolicy? Policy { get; init; }
+
+    /// <summary>Null: the first-study decision contract. <see cref="DecisionProtocols.V2"/>: effect summaries and reason codes.</summary>
+    public string? DecisionProtocol { get; init; }
+
+    /// <summary>Executable requirements, evaluated on every plan preview under protocol 2.</summary>
+    public IReadOnlyList<RequirementCheck> Checks { get; init; } = Array.Empty<RequirementCheck>();
 }
 
 /// <summary>The recorded outcome of deciding one group.</summary>
@@ -56,6 +62,9 @@ public sealed record DecisionRecord(
     string? Detail)
 {
     public bool AllowsMerge => DecisionStatuses.AllowsMerge(Status);
+
+    /// <summary>The reason code of protocol 2 (<see cref="ReasonCodes"/>); null under the first-study contract.</summary>
+    public string? ReasonCode { get; init; }
 }
 
 /// <summary>Overall state of a composed transaction.</summary>
@@ -377,11 +386,29 @@ public sealed class Reconciler
                 $"Malformed JSON: {ex.Message}");
         }
 
+        // Protocol 2 adds a reason code. It is validated against its schema and set aside; the
+        // decision itself then passes through exactly the same gate as under the first contract.
+        string? reason = null;
+        if (_options.DecisionProtocol == DecisionProtocols.V2)
+        {
+            var schema = JsonNode.Parse(ResearchContracts.Read(group.IsMandatory
+                ? ResearchContracts.MandatoryDecisionSchemaV2 : ResearchContracts.SemanticDecisionSchemaV2))!;
+            var violations = JsonSchemaLite.Validate(node, schema);
+            if (violations.Count > 0 || node is not JsonObject answer)
+            {
+                return new DecisionRecord(group.Id, group.KindLabel, DecisionStatuses.InvalidSchema, null, null, null, attempt, string.Join("; ", violations));
+            }
+
+            reason = answer["reasonCode"]!.GetValue<string>();
+            node = answer.DeepClone();
+            node.AsObject().Remove("reasonCode");
+        }
+
         var status = DecisionGate.Validate(gateGroup, node, frozen.Heads.Left, frozen.Heads.Right);
         var obj = node as JsonObject;
         string? Text(string name) => obj?[name] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null;
         return new DecisionRecord(group.Id, group.KindLabel, status, Text("decision"), Text("planId"), Text("rationale"), attempt,
-            DecisionStatuses.AllowsMerge(status) ? null : $"Decision rejected by the host gate: {status}.");
+            DecisionStatuses.AllowsMerge(status) ? null : $"Decision rejected by the host gate: {status}.") { ReasonCode = reason };
     }
 
     private LlmRequest BuildRequest(FrozenMerge frozen, DecisionGroup group, IReadOnlyList<ResolutionPlan> plans)
@@ -440,7 +467,75 @@ public sealed class Reconciler
             ? (LlmPurposes.MandatoryDecision, ResearchContracts.MandatoryPrompt, ResearchContracts.MandatoryDecisionSchema)
             : (LlmPurposes.SemanticDecision, ResearchContracts.SemanticPrompt, ResearchContracts.SemanticDecisionSchema);
 
+        if (_options.DecisionProtocol == DecisionProtocols.V2)
+        {
+            Summarize(frozen, group, plans, payload);
+            (prompt, schema) = group.IsMandatory
+                ? (ResearchContracts.MandatoryPromptV2, ResearchContracts.MandatoryDecisionSchemaV2)
+                : (ResearchContracts.SemanticPromptV2, ResearchContracts.SemanticDecisionSchemaV2);
+        }
+
         return new LlmRequest(purpose, ResearchContracts.Read(prompt), new[] { Canonical.SerializeNode(payload) },
             schema, ResearchContracts.Read(schema), _options.MaxOutputTokens);
+    }
+
+    /// <summary>
+    /// Protocol 2: adds to every plan what the host can compute about it — what it gives up, what
+    /// it adds, what it touches, which profile violations it would introduce and whether each
+    /// executable requirement holds on its preview — and the same for keeping both branches,
+    /// which is what an abstention on a semantic group amounts to. Feasibility stays the host's
+    /// verdict; nothing here names an expected side.
+    /// </summary>
+    private void Summarize(FrozenMerge frozen, DecisionGroup group, IReadOnlyList<ResolutionPlan> plans, JsonObject payload)
+    {
+        static JsonArray Texts(IEnumerable<string> values) => new(values.Select(v => (JsonNode?)JsonValue.Create(v)).ToArray());
+        var policy = _options.Policy ?? new Selection.SelectionPolicy();
+
+        JsonObject Outcome(ModelState state) => new()
+        {
+            ["introducedViolations"] = Texts(Validation.UmlProfileValidator.Compare(frozen.Base, state, policy).Introduced),
+            ["requirements"] = new JsonArray(_options.Checks.Select(c => (JsonNode?)new JsonObject
+            {
+                ["id"] = c.Id, ["holds"] = c.Holds(state, policy)
+            }).ToArray())
+        };
+
+        payload["protocol"] = DecisionProtocols.V2;
+        payload["executableRequirements"] = new JsonArray(_options.Checks.Select(c => (JsonNode?)new JsonObject { ["id"] = c.Id, ["text"] = c.Text }).ToArray());
+        payload["keepBoth"] = group.IsMandatory
+            ? null
+            : Outcome(TransactionComposer.Compose(frozen, new[] { group }, new Dictionary<string, string>(StringComparer.Ordinal), true, _options.Profile, policy).FinalState);
+
+        var array = payload["plans"]!.AsArray();
+        for (var i = 0; i < plans.Count; i++)
+        {
+            var plan = plans[i];
+            var given = plan.RejectedOperationIds.Select(alias => frozen.Find(alias)!).ToList();
+            var summary = new JsonObject
+            {
+                ["givesUp"] = Texts(given.Take(12).Select(op => $"{op.Id}: {op.Native}")),
+                ["givesUpCount"] = given.Count,
+                ["keepsOperations"] = plan.ChosenOperationIds.Count + plan.PreservedOperationCount,
+                ["compensations"] = Texts(plan.Effects),
+                ["repairs"] = new JsonArray(plan.Repairs.Select(r => (JsonNode?)new JsonObject
+                {
+                    ["rule"] = r.Rule, ["element"] = r.ElementId, ["operation"] = r.Operation, ["reason"] = r.Reason
+                }).ToArray()),
+                ["affectedElements"] = Texts(given.Select(op => op.Native.ElementId)
+                    .Concat(plan.ResolutionOperations.Select(op => op.ElementId)).Concat(plan.Repairs.Select(r => r.ElementId))
+                    .Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal))
+            };
+
+            if (plan.Feasible)
+            {
+                var preview = TransactionComposer.Compose(frozen, new[] { group },
+                    new Dictionary<string, string>(StringComparer.Ordinal) { [group.Id] = plan.Side }, true, _options.Profile, policy);
+                var outcome = Outcome(preview.FinalState);
+                summary["introducedViolations"] = outcome["introducedViolations"]!.DeepClone();
+                summary["requirements"] = outcome["requirements"]!.DeepClone();
+            }
+
+            array[i]!.AsObject()["summary"] = summary;
+        }
     }
 }

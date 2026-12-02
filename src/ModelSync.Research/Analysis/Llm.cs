@@ -509,7 +509,7 @@ public sealed class MockProvider : ILlmProvider
             }
         }
 
-        return new JsonObject
+        var answer = new JsonObject
         {
             ["groupId"] = payload["groupId"]!.GetValue<string>(),
             ["expectedHeads"] = payload["expectedHeads"]!.DeepClone(),
@@ -517,6 +517,13 @@ public sealed class MockProvider : ILlmProvider
             ["planId"] = planId,
             ["rationale"] = $"Mock decider policy {_decider}; no judgement involved."
         };
+        if (payload["protocol"]?.GetValue<string>() == Resolution.DecisionProtocols.V2)
+        {
+            // A fixed policy has no reason, and says so.
+            answer["reasonCode"] = decision == "ABSTAIN" ? Resolution.ReasonCodes.InsufficientDomainInformation : Resolution.ReasonCodes.NoPreference;
+        }
+
+        return answer;
     }
 
     private static JsonArray Ids(JsonNode? array)

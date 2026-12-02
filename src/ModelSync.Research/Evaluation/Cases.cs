@@ -43,6 +43,12 @@ public sealed record BenchmarkCase(
     IReadOnlyDictionary<string, string> Factors)
 {
     /// <summary>
+    /// Executable requirements of the case: shared input like <see cref="Requirements"/> (which
+    /// holds their texts too), evaluated by the host. Empty for every case of the first study.
+    /// </summary>
+    public IReadOnlyList<Resolution.RequirementCheck> Checks { get; init; } = Array.Empty<Resolution.RequirementCheck>();
+
+    /// <summary>
     /// Legacy content hash (v1): 64 bits over one concatenated list of rendered operations. Kept
     /// unchanged so that results recorded before <see cref="ContentHashV2"/> stay comparable.
     /// It does not separate the three histories and does not cover provenance or factors —
@@ -63,17 +69,29 @@ public sealed record BenchmarkCase(
     /// Title and description are presentation and are not part of the identity; the oracle is
     /// hashed separately (<see cref="CaseOracle.Hash"/>) because it is not case input.
     /// </summary>
-    public string ContentHashV2 => Canonical.Sha256(Canonical.Serialize(new
+    public string ContentHashV2
     {
-        schema = "modelsync-case/2",
-        id = Id,
-        provenance = Provenance,
-        @base = BaseOperations.Select(Describe).ToList(),
-        left = LeftOperations.Select(Describe).ToList(),
-        right = RightOperations.Select(Describe).ToList(),
-        requirements = Requirements,
-        factors = Factors.OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => new[] { f.Key, f.Value }).ToList()
-    }));
+        get
+        {
+            var content = Canonical.Serialize(new
+            {
+                schema = "modelsync-case/2",
+                id = Id,
+                provenance = Provenance,
+                @base = BaseOperations.Select(Describe).ToList(),
+                left = LeftOperations.Select(Describe).ToList(),
+                right = RightOperations.Select(Describe).ToList(),
+                requirements = Requirements,
+                factors = Factors.OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => new[] { f.Key, f.Value }).ToList()
+            });
+
+            // Executable requirements enter the identity only when a case has any: the hashes of
+            // every case of the first study are exactly what they were.
+            return Checks.Count == 0
+                ? Canonical.Sha256(content)
+                : Canonical.Sha256(content + Canonical.Serialize(new { checks = Checks.OrderBy(c => c.Id, StringComparer.Ordinal).ToList() }));
+        }
+    }
 
     /// <summary>Field-wise, order-stable rendering of one operation (no workspace, no timestamp).</summary>
     private static object Describe(Operation o) => new
@@ -268,6 +286,7 @@ public sealed class CaseBuilder
     private readonly List<OracleAssertion> _preserve = new();
     private readonly List<OracleAssertion> _constraints = new();
     private readonly List<string> _requirements = new();
+    private readonly List<Resolution.RequirementCheck> _checks = new();
     private readonly Dictionary<string, string> _factors = new(StringComparer.Ordinal);
 
     public CaseBuilder(string id, string family, string title, string description, string provenance)
@@ -298,6 +317,14 @@ public sealed class CaseBuilder
     public CaseBuilder Requirement(string text)
     {
         _requirements.Add(text);
+        return this;
+    }
+
+    /// <summary>Adds an executable requirement; its text is given to every arm like any other requirement.</summary>
+    public CaseBuilder Check(Resolution.RequirementCheck check)
+    {
+        _checks.Add(check);
+        _requirements.Add(check.Text);
         return this;
     }
 
@@ -352,7 +379,7 @@ public sealed class CaseBuilder
     public CaseDefinition Build() => new(
         new BenchmarkCase(Id, Family, Title, Description, Provenance,
             Base.Operations.ToList(), Left.Operations.ToList(), Right.Operations.ToList(),
-            _requirements.ToList(), new Dictionary<string, string>(_factors, StringComparer.Ordinal)),
+            _requirements.ToList(), new Dictionary<string, string>(_factors, StringComparer.Ordinal)) { Checks = _checks.ToList() },
         new CaseOracle(_conflicts.ToList(), _outcomes.ToList(), _preserve.ToList(), _constraints.ToList(), ExpectedMandatoryGroups));
 }
 
@@ -429,8 +456,17 @@ public sealed class CaseRuntime
 /// <summary>Evaluates oracle assertions on a final model. Used by the harness only.</summary>
 public static class AssertionEvaluator
 {
-    public static bool Holds(OracleAssertion assertion, ModelState model, SelectionPolicy policy)
+    public static bool Holds(OracleAssertion assertion, ModelState model, SelectionPolicy policy) =>
+        Holds(assertion.Kind, assertion.ElementId, assertion.Argument, assertion.Value, model, policy);
+
+    /// <summary>
+    /// Evaluates a check given by its parts. The same check kinds serve two roles that never mix:
+    /// an oracle's assertions (read only when scoring) and a case's executable requirements
+    /// (shared input, evaluated by the host on previews).
+    /// </summary>
+    public static bool Holds(string kind, string elementId, string? argument, string? value, ModelState model, SelectionPolicy policy)
     {
+        var assertion = new { Kind = kind, ElementId = elementId, Argument = argument, Value = value };
         var element = model.GetElement(assertion.ElementId);
         switch (assertion.Kind)
         {

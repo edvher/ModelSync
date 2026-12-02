@@ -30,6 +30,12 @@ public sealed record ContextPolicy
     /// identically to every arm.
     /// </summary>
     public IReadOnlyList<string> Requirements { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// The executable ones among the requirements. Their texts are in <see cref="Requirements"/>;
+    /// the host evaluates them on plan previews when the decision protocol asks for it.
+    /// </summary>
+    public IReadOnlyList<Resolution.RequirementCheck> Checks { get; init; } = Array.Empty<Resolution.RequirementCheck>();
 }
 
 /// <summary>Whether a context could be built within budget.</summary>
