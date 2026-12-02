@@ -62,6 +62,7 @@ public static class CallAccounting
         ["elements"] = "model", ["edges"] = "model", ["facts"] = "model", ["paths"] = "model", ["externalReferences"] = "model",
         ["leftOperations"] = "evidence", ["rightOperations"] = "evidence", ["leftChanges"] = "evidence", ["rightChanges"] = "evidence",
         ["leftBundles"] = "evidence", ["rightBundles"] = "evidence", ["inventory"] = "evidence", ["tasks"] = "evidence",
+        ["left"] = "evidence", ["right"] = "evidence", // protocol 2: the change tables of both branches
         ["plans"] = "plans", ["findings"] = "plans", ["nativeConflicts"] = "plans", ["nativeHints"] = "plans", ["planEffects"] = "plans",
         ["requirements"] = "requirements",
         ["retrieved"] = "retrieval"

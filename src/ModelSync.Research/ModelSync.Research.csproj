@@ -19,5 +19,7 @@
     <EmbeddedResource Include="../../research/llm-conflict-management/schemas/*.json" LinkBase="Resources/schemas" LogicalName="schemas/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../research/llm-conflict-management/prompts/*.md" LinkBase="Resources/prompts" LogicalName="prompts/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../research/lexicon/*.json" LinkBase="Resources/lexicon" LogicalName="lexicon/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../research/contracts-v2/schemas/*.json" LinkBase="Resources/v2/schemas" LogicalName="v2/schemas/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../research/contracts-v2/prompts/*.md" LinkBase="Resources/v2/prompts" LogicalName="v2/prompts/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -326,13 +326,23 @@ public class ContextBuilderTests
         builder.Constraint(new OracleAssertion("ELEMENT_ABSENT", sentinel, "attr-power", ConflictId: $"truth-{sentinel}"));
         var definition = builder.Build();
 
-        foreach (var method in SelectionMethods.All)
+        foreach (var method in SelectionMethods.Known)
         {
             var provider = new HybridProvider(payload =>
                 HybridProvider.Ok(HybridProvider.Decision(payload, "LEFT", HybridProvider.PlanId(payload, "LEFT"))));
             var runtime = CaseRuntime.Materialize(definition.Case);
             await new ModelSync.Research.Pipeline.ResearchPipeline(provider).RunAsync(runtime.Service, CaseRuntime.LeftWorkspace,
-                new ModelSync.Research.Pipeline.PipelineOptions { Method = method, Context = new ContextPolicy { IncludeStaticHints = true } });
+                new ModelSync.Research.Pipeline.PipelineOptions
+                {
+                    Method = method,
+                    Context = new ContextPolicy { IncludeStaticHints = true },
+                    // Every optional stage of the optimization arms is switched on, so that its prompt is checked too.
+                    Optimization = new ModelSync.Research.Pipeline.OptimizationOptions
+                    {
+                        DiscoveryInAdaptive = true,
+                        Refinement = new ModelSync.Research.Analysis.RefinementOptions(Enabled: true, AboveEffectsPerSide: 0)
+                    }
+                });
 
             Assert.NotEmpty(provider.Requests);
             foreach (var request in provider.Requests)

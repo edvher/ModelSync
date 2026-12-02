@@ -105,10 +105,11 @@ internal static class Cli
                     "plan" => BenchmarkPlan(options),
                     "report" => BenchmarkReport(options),
                     "table" => BenchmarkTable(options),
+                    "select" => OptimizationCommand.Select(options, SelectCases(options, options.Value("cases") ?? "all", options.Int("seed", 42)), BuildOptions(options)),
                     "rescore" => OptimizationCommand.Rescore(options),
                     "replay-resolution" => OptimizationCommand.ReplayResolution(options),
                     "export-cases" => ExportCases(options),
-                    _ => Fail("benchmark needs: run | plan | report | table | rescore | export-cases")
+                    _ => Fail("benchmark needs: run | plan | select | report | table | rescore | replay-resolution | export-cases")
                 },
                 "original" => OriginalCommand.Run(options),
                 "smoke" => Smoke(options),
@@ -431,9 +432,9 @@ internal static class Cli
 
         foreach (var method in config.Methods)
         {
-            if (!SelectionMethods.All.Contains(method))
+            if (!SelectionMethods.Known.Contains(method))
             {
-                throw new ArgumentException($"Unknown method '{method}'.");
+                throw new ArgumentException($"Unknown method '{method}'. Known: {string.Join(", ", SelectionMethods.Known)}.");
             }
         }
 
@@ -760,8 +761,43 @@ internal static class Cli
         Reconciler = new ReconcilerOptions(
             options.Int("resolution-max-output-tokens", new ReconcilerOptions().MaxOutputTokens),
             options.Int("max-retries", new ReconcilerOptions().MaxRetries),
-            options.Flag("skip-semantic-on-error") ? SemanticFailurePolicy.SkipSemanticOnError : SemanticFailurePolicy.Block)
+            options.Flag("skip-semantic-on-error") ? SemanticFailurePolicy.SkipSemanticOnError : SemanticFailurePolicy.Block),
+        Optimization = OptimizationFrom(options)
     };
+
+    /// <summary>Settings of the optimization arms; without an option these are the frozen defaults.</summary>
+    private static OptimizationOptions OptimizationFrom(Args options)
+    {
+        var defaults = new OptimizationOptions();
+        var packing = options.Value("packing") ?? defaults.Packing;
+        if (!PackingModes.All.Contains(packing))
+        {
+            throw new ArgumentException($"Unknown --packing '{packing}' ({string.Join(" | ", PackingModes.All)}).");
+        }
+
+        return defaults with
+        {
+            Packing = packing,
+            MaxTasksPerPack = options.Int("max-tasks-per-pack", defaults.MaxTasksPerPack),
+            EventView = options.Flag("event-view"),
+            Refinement = defaults.Refinement with { Enabled = options.Flag("refine-evidence") },
+            DiscoveryInAdaptive = options.Flag("discovery-in-adaptive"),
+            MaxDiscoveryCalls = options.Int("max-discovery-calls", defaults.MaxDiscoveryCalls),
+            Retrieval = defaults.Retrieval with
+            {
+                MaxRounds = options.Int("retrieval-rounds", defaults.Retrieval.MaxRounds),
+                MaxTurns = options.Int("retrieval-turns", defaults.Retrieval.MaxTurns),
+                MaxItems = options.Int("retrieval-max-items", defaults.Retrieval.MaxItems),
+                MaxCumulativeInputTokens = options.Int("retrieval-input-cap", defaults.Retrieval.MaxCumulativeInputTokens)
+            },
+            Hybrid = defaults.Hybrid with
+            {
+                MaxDepth = options.Int("hybrid-depth", defaults.Hybrid.MaxDepth),
+                TopKPerUnit = options.Int("hybrid-top-k", defaults.Hybrid.TopKPerUnit),
+                LexicalTopK = options.Int("lexical-top-k", defaults.Hybrid.LexicalTopK)
+            }
+        };
+    }
 
     private static MockProvider MockFrom(Args options) => new(
         (options.Value("analyst") ?? "flag") switch

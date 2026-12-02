@@ -38,6 +38,7 @@ public static class ResearchEndpoints
         {
             notice = "All cases are self-authored and synthetic. They are not the published MODELS 2025 artifacts.",
             methods = SelectionMethods.All,
+            optimizationMethods = SelectionMethods.V2,
             cases = SyntheticCaseLibrary.All().Select(d => new
             {
                 id = d.Case.Id,
@@ -62,7 +63,7 @@ public static class ResearchEndpoints
             }
 
             var chosen = method ?? SelectionMethods.OperationGuided;
-            if (!SelectionMethods.All.Contains(chosen))
+            if (!SelectionMethods.Known.Contains(chosen))
             {
                 return Results.BadRequest(new { error = $"Unknown method '{chosen}'." });
             }
@@ -195,8 +196,11 @@ public static class ResearchEndpoints
             branch = unit.Branch.ToString().ToUpperInvariant(),
             text = unit.Operation is not null
                 ? unit.Operation.Native.ToString()
-                : $"{unit.Change!.Kind} {unit.Change.ElementId}{(unit.Change.Property is null ? "" : "." + unit.Change.Property)}: {unit.Change.Before ?? "∅"} → {unit.Change.After ?? "∅"}",
-            element = unit.Operation?.Native.ElementId ?? unit.Change!.ElementId,
+                : unit.Atom is { } atom
+                    ? $"{atom.Kind} {atom.ElementId}{(atom.Property is null ? "" : "." + atom.Property)}{(atom.Key is null ? "" : $"[{atom.Key}]")}: {atom.Old ?? "∅"} → {atom.New ?? "∅"}{(atom.Flags.Count == 0 ? "" : " (" + string.Join(", ", atom.Flags) + ")")}"
+                    : $"{unit.Change!.Kind} {unit.Change.ElementId}{(unit.Change.Property is null ? "" : "." + unit.Change.Property)}: {unit.Change.Before ?? "∅"} → {unit.Change.After ?? "∅"}",
+            element = unit.Operation?.Native.ElementId ?? unit.Atom?.ElementId ?? unit.Change!.ElementId,
+            bundle = unit.Atom?.BundleId,
             footprint = unit.Footprint,
             sourceOperationIds = unit.SourceOperationIds
         };

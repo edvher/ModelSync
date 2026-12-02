@@ -79,7 +79,7 @@ internal sealed class HybridProvider : ILlmProvider
     public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
     {
         Requests.Add(request);
-        return request.Purpose == LlmPurposes.Analysis
+        return request.Purpose is LlmPurposes.Analysis or LlmPurposes.Retrieval or LlmPurposes.Discovery or LlmPurposes.Refinement
             ? _analyst.CompleteAsync(request, cancellationToken)
             : Task.FromResult(_decide(JsonNode.Parse(request.DataMessages[^1])!.AsObject()));
     }

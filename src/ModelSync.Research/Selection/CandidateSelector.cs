@@ -16,20 +16,65 @@ public static class SelectionMethods
     /// <summary>All state-derived differences and the complete structural context in one task.</summary>
     public const string StateFull = "state-full";
 
-    /// <summary>Every method, in report order.</summary>
+    // ---- Arms of the optimization study (spec v3 §G3). None of them is run by default.
+
+    /// <summary>As operations-full, with the compact bundle representation (compaction without selection).</summary>
+    public const string OperationsCompactFull = "operations-compact-full";
+    /// <summary>As changed-only, with the compact bundle representation.</summary>
+    public const string ChangedCompact = "changed-compact";
+    /// <summary>The V1 selector unchanged, with compact evidence and compact context.</summary>
+    public const string OperationGuidedCompact = "operation-guided-compact";
+    /// <summary>As state-scoped, with the compact context; it never sees operation history.</summary>
+    public const string StateCompact = "state-compact";
+    /// <summary>Weighted typed interaction graph and local tasks; no lexical or global discovery.</summary>
+    public const string OperationGuidedTyped = "operation-guided-typed";
+    /// <summary>Typed graph plus offline lexical retrieval.</summary>
+    public const string OperationGuidedHybrid = "operation-guided-hybrid";
+    /// <summary>Hybrid plus one global discovery call over the change inventory.</summary>
+    public const string OperationGuidedGlobal = "operation-guided-global";
+    /// <summary>Hybrid plus bounded, host-mediated context retrieval.</summary>
+    public const string OperationGuidedAdaptive = "operation-guided-adaptive";
+    /// <summary>The typed selector over state differences only: the matched state arm of the V2 selection.</summary>
+    public const string StateScopedV2 = "state-scoped-v2";
+
+    /// <summary>The six arms of the first study, in report order. This is the default set and it does not grow.</summary>
     public static readonly IReadOnlyList<string> All = new[]
     {
         StateFull, OperationsFull, StateScoped, StaticOnly, ChangedOnly, OperationGuided
     };
 
+    /// <summary>The arms added by the optimization study, in report order. Selectable, never a default.</summary>
+    public static readonly IReadOnlyList<string> V2 = new[]
+    {
+        OperationsCompactFull, ChangedCompact, OperationGuidedCompact, StateCompact,
+        OperationGuidedTyped, OperationGuidedHybrid, OperationGuidedGlobal, OperationGuidedAdaptive, StateScopedV2
+    };
+
+    /// <summary>Every selectable arm: the six legacy arms followed by the optimization arms.</summary>
+    public static readonly IReadOnlyList<string> Known = All.Concat(V2).ToList();
+
+    /// <summary>True for an arm of the optimization study (compact protocol <c>analysis/2</c>).</summary>
+    public static bool IsV2(string method) => V2.Contains(method);
+
+    /// <summary>True for the arms that use the hybrid selector instead of the V1 joins.</summary>
+    public static bool UsesHybridSelector(string method) =>
+        method is OperationGuidedTyped or OperationGuidedHybrid or OperationGuidedGlobal or OperationGuidedAdaptive or StateScopedV2;
+
     /// <summary>True for the arms whose evidence units are state differences rather than operations.</summary>
-    public static bool IsStateBased(string method) => method is StateScoped or StateFull;
+    public static bool IsStateBased(string method) => method is StateScoped or StateFull or StateCompact or StateScopedV2;
+
+    /// <summary>True for the arms that put everything into one task under the full-context limit.</summary>
+    public static bool IsSingleTask(string method) =>
+        method is StateFull or OperationsFull or ChangedOnly or OperationsCompactFull or ChangedCompact;
 
     /// <summary>The pure-selector method a study arm maps onto (state arms reuse the operation algorithms).</summary>
     public static string CoreMethod(string method) => method switch
     {
-        StateScoped => OperationGuided,
+        StateScoped or StateCompact => OperationGuided,
         StateFull => OperationsFull,
+        OperationsCompactFull => OperationsFull,
+        ChangedCompact => ChangedOnly,
+        OperationGuidedCompact => OperationGuided,
         _ => method
     };
 }

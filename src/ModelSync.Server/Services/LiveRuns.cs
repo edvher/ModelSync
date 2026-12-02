@@ -334,7 +334,7 @@ public sealed partial class LiveRunService
         var methods = request.Methods is { Count: > 0 } ? request.Methods.Select(m => m.Trim()).Distinct(StringComparer.Ordinal).ToList() : SelectionMethods.All.ToList();
         foreach (var method in methods)
         {
-            if (!SelectionMethods.All.Contains(method))
+            if (!SelectionMethods.Known.Contains(method))
             {
                 throw new ArgumentException($"Unknown method '{method}'.");
             }

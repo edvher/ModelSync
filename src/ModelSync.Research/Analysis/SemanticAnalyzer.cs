@@ -59,7 +59,26 @@ public sealed record Finding(
     IReadOnlyList<string> ElementIds,
     string Rationale,
     IReadOnlyList<string> CitedLeftIds,
-    IReadOnlyList<string> CitedRightIds);
+    IReadOnlyList<string> CitedRightIds)
+{
+    /// <summary>The analysis protocol that produced the finding; null for the first-study protocol.</summary>
+    public string? Protocol { get; init; }
+
+    /// <summary>Ids the analyst gave as explanation only (protocol 2). Never part of the conflicting evidence.</summary>
+    public IReadOnlyList<string> SupportingIds { get; init; } = Array.Empty<string>();
+
+    /// <summary>Ids the analyst could not place (protocol 2). Recorded, never silently added or dropped.</summary>
+    public IReadOnlyList<string> UncertainIds { get; init; } = Array.Empty<string>();
+
+    /// <summary>The operations behind <see cref="UncertainIds"/> that are not conflicting evidence.</summary>
+    public IReadOnlyList<string> UncertainOperationIds { get; init; } = Array.Empty<string>();
+
+    /// <summary>True when the analyst cited a whole bundle instead of single effects: the evidence is then inferred, not pinpointed.</summary>
+    public bool WholeBundleCited { get; init; }
+
+    /// <summary>The outcome of the optional refinement pass; null when the finding was not refined.</summary>
+    public FindingRefinement? Refinement { get; init; }
+}
 
 /// <summary>The result of analysing one candidate.</summary>
 public sealed record AnalysisOutcome(
@@ -69,6 +88,15 @@ public sealed record AnalysisOutcome(
     string? Detail,
     int Attempts)
 {
+    /// <summary>The request the task was first sent in (protocol 2).</summary>
+    public string? PackId { get; init; }
+
+    /// <summary>The retrieval rounds of the adaptive arm, in order; null when the task never asked for context.</summary>
+    public IReadOnlyList<Context.RetrievalRound>? Retrieval { get; init; }
+
+    /// <summary>Analysis turns the task took, when it went through retrieval.</summary>
+    public int? Turns { get; init; }
+
     /// <summary>True only for an accepted answer without findings.</summary>
     public bool IsNoConflict => Status == AnalysisStatus.Analyzed && Findings.Count == 0;
 }

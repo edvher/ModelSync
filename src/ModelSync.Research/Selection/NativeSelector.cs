@@ -25,6 +25,24 @@ public sealed record SelectionResult(
 {
     private Dictionary<string, EvidenceUnit>? _index;
 
+    /// <summary>The bundle view the units were taken from; null for the legacy arms and the state arms.</summary>
+    public BundleView? Bundles { get; init; }
+
+    /// <summary>The ranking, pruning and task-building trace of the hybrid selector; null for the V1 selector.</summary>
+    public SelectionTrace? Trace { get; init; }
+
+    /// <summary>
+    /// The ids the analyst may cite for one side of a candidate, grouped as they are presented:
+    /// bundle ids for the bundle arms, the unit ids otherwise. In candidate order.
+    /// </summary>
+    public IReadOnlyList<string> PresentedIds(Candidate candidate, Branch branch)
+    {
+        var ids = branch == Branch.Left ? candidate.Left : candidate.Right;
+        return Bundles is null
+            ? ids
+            : ids.Select(id => Unit(id).Atom!.BundleId).Distinct(StringComparer.Ordinal).ToList();
+    }
+
     /// <summary>Looks a unit up by id.</summary>
     public EvidenceUnit Unit(string id) =>
         (_index ??= Units.ToDictionary(u => u.Id, StringComparer.Ordinal))[id];
@@ -63,9 +81,14 @@ public static class NativeSelector
     public static SelectionResult Select(FrozenMerge frozen, string method, SelectionPolicy? policy = null)
     {
         policy ??= new SelectionPolicy();
-        if (!SelectionMethods.All.Contains(method))
+        if (!SelectionMethods.Known.Contains(method))
         {
             throw new ArgumentException($"Unknown selection method '{method}'.", nameof(method));
+        }
+
+        if (SelectionMethods.UsesHybridSelector(method))
+        {
+            return HybridSelector.Select(frozen, method, policy);
         }
 
         var stateBased = SelectionMethods.IsStateBased(method);
@@ -112,8 +135,53 @@ public static class NativeSelector
             events.Add(left.Count == 0 || right.Count == 0 ? "NO_CANDIDATE: one side has no changes" : "NO_CANDIDATE: no cross-branch interaction selected");
         }
 
-        return new SelectionResult(method, policy, candidates, left.Concat(right).ToList(), graph, hubs, staticPairs, events);
+        var result = new SelectionResult(method, policy, candidates, left.Concat(right).ToList(), graph, hubs, staticPairs, events);
+        return SelectionMethods.IsV2(method) && !stateBased ? Bundled(frozen, result) : result;
     }
+
+    /// <summary>
+    /// Re-expresses a V1 selection over operations in the compact bundle view: the same
+    /// candidates, each closed over the bundles its operations belong to. The selector itself is
+    /// untouched — only the evidence units change — so these arms measure the representation.
+    /// </summary>
+    private static SelectionResult Bundled(FrozenMerge frozen, SelectionResult selection)
+    {
+        var view = BundleView.Build(frozen, selection.Policy);
+        var units = view.Bundles.SelectMany(b => b.Effects).Select(atom => AtomUnit(atom, selection)).ToList();
+        var candidates = new List<Candidate>();
+        foreach (var candidate in selection.Candidates)
+        {
+            List<string> Atoms(IEnumerable<string> operations) => operations
+                .Select(alias => view.Bundle(view.Of(alias).BundleId)!).Distinct()
+                .OrderBy(b => b.FirstSequence).SelectMany(b => b.Effects.Select(e => e.Id)).ToList();
+
+            var left = Atoms(candidate.Left);
+            var right = Atoms(candidate.Right);
+            string AtomOf(string alias) => view.Of(alias).Id;
+            candidates.Add(new Candidate(
+                Canonical.ShortHash(new[] { left, right }), left, right, candidate.Elements, candidate.Reasons,
+                candidate.MandatoryPairs.Select(p => (AtomOf(p.Left), AtomOf(p.Right))).Distinct().ToList(),
+                candidate.Pairs.Select(p => new CandidatePair(view.Of(p.Left).BundleId, view.Of(p.Right).BundleId, p.Reasons, p.Via))
+                    .GroupBy(p => (p.Left, p.Right))
+                    .Select(g => new CandidatePair(g.Key.Left, g.Key.Right,
+                        g.SelectMany(p => p.Reasons).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+                        g.SelectMany(p => p.Via).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList()))
+                    .ToList()));
+        }
+
+        return new SelectionResult(
+            selection.Method, selection.Policy, candidates.OrderBy(c => c.Id, StringComparer.Ordinal).ToList(), units,
+            selection.Graph, selection.Hubs,
+            selection.StaticPairs.Select(p => (view.Of(p.Left).Id, view.Of(p.Right).Id)).Distinct().ToList(),
+            selection.Events) { Bundles = view };
+    }
+
+    /// <summary>An effect as an evidence unit: its footprint is the union of its operations' footprints.</summary>
+    internal static EvidenceUnit AtomUnit(EffectAtom atom, SelectionResult operations) => new(
+        atom.Id, atom.Branch,
+        atom.SourceOperationIds.SelectMany(alias => operations.Unit(alias).Footprint).Distinct(StringComparer.Ordinal)
+            .OrderBy(x => x, StringComparer.Ordinal).ToList(),
+        atom.SourceOperationIds, null, null) { Atom = atom };
 
     private static EvidenceUnit ToUnit(OpRecord op, IReadOnlyDictionary<string, IReadOnlyList<string>> footprints) =>
         new(op.Id, op.Branch, footprints[op.Id], new[] { op.Id }, op, null);

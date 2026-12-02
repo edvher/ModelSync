@@ -74,6 +74,7 @@ public static class LiveEndpoints
         live.MapGet("/options", (LiveRunService service) => Results.Json(new
         {
             methods = ModelSync.Research.Selection.SelectionMethods.All,
+            optimizationMethods = ModelSync.Research.Selection.SelectionMethods.V2,
             cases = LiveRunService.CaseSelectors,
             providers = new[] { ProviderModes.Live, ProviderModes.Mock }
         }));

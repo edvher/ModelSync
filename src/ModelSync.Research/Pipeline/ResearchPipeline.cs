@@ -33,6 +33,9 @@ public sealed record PipelineOptions
     /// <summary>Profile handling of the resolution stage (legacy: report only, no repair).</summary>
     public ProfileOptions Profile { get; init; } = new();
 
+    /// <summary>Settings of the optimization arms. They have no effect on, and do not enter the identity of, a legacy arm.</summary>
+    public OptimizationOptions Optimization { get; init; } = new();
+
     /// <summary>
     /// Stable hash of the configuration. Options added after the first experiments enter the hash
     /// only when they differ from their defaults, so the identity of a stored session whose
@@ -51,6 +54,11 @@ public sealed record PipelineOptions
             if (Reconciler.MaxOutputTokens != new ReconcilerOptions().MaxOutputTokens)
             {
                 extensions["resolutionMaxOutputTokens"] = Reconciler.MaxOutputTokens;
+            }
+
+            if (SelectionMethods.IsV2(Method))
+            {
+                extensions["optimization"] = Optimization.Identity(Method);
             }
 
             return extensions.Count == 0 ? LegacyConfigHash : Canonical.ShortHash(new { legacy = LegacyConfigHash, extensions }, 16);
@@ -78,6 +86,62 @@ public sealed record PipelineOptions
 }
 
 /// <summary>
+/// Settings of the optimization arms (spec v3 §B–D). The defaults are the frozen development
+/// policy <c>optimization/1</c>; every field is part of a run's configuration hash when — and
+/// only when — the run uses an optimization arm.
+/// </summary>
+public sealed record OptimizationOptions
+{
+    /// <summary>How tasks are put into requests. The compact V1-selector arms are sent unpacked by <see cref="PackingFor"/>.</summary>
+    public string Packing { get; init; } = PackingModes.FirstFitDecreasing;
+
+    /// <summary>Tasks one request may hold.</summary>
+    public int MaxTasksPerPack { get; init; } = 8;
+
+    /// <summary>Weights and bounds of the hybrid selector.</summary>
+    public HybridPolicy Hybrid { get; init; } = new();
+
+    /// <summary>Bounds of the adaptive arm's context retrieval.</summary>
+    public RetrievalPolicy Retrieval { get; init; } = new();
+
+    /// <summary>Serialize every event of every effect instead of the net effect with flagged history.</summary>
+    public bool EventView { get; init; }
+
+    /// <summary>The optional evidence refinement pass.</summary>
+    public RefinementOptions Refinement { get; init; } = new();
+
+    /// <summary>Also run the global discovery stage in the adaptive arm (it always runs in the global arm).</summary>
+    public bool DiscoveryInAdaptive { get; init; }
+
+    /// <summary>Discovery calls per run (tile pairs examined).</summary>
+    public int MaxDiscoveryCalls { get; init; } = 4;
+
+    /// <summary>
+    /// The packing that applies to an arm: the arms that keep the V1 selector send one request
+    /// per task, so that they differ from their legacy counterpart in the representation only.
+    /// </summary>
+    public string PackingFor(string method) => SelectionMethods.UsesHybridSelector(method) ? Packing : PackingModes.None;
+
+    /// <summary>True when the arm has a global discovery stage under these settings.</summary>
+    public bool UsesDiscovery(string method) =>
+        method == SelectionMethods.OperationGuidedGlobal || (method == SelectionMethods.OperationGuidedAdaptive && DiscoveryInAdaptive);
+
+    /// <summary>What of these settings applies to an arm — and therefore identifies its runs.</summary>
+    public object Identity(string method) => new
+    {
+        bundles = BundleView.Version,
+        protocol = CompactContextBuilder.Protocol,
+        packing = PackingFor(method),
+        MaxTasksPerPack,
+        hybrid = SelectionMethods.UsesHybridSelector(method) ? $"{HybridPolicy.Version}:{Hybrid.Hash}" : null,
+        retrieval = method == SelectionMethods.OperationGuidedAdaptive ? Retrieval : null,
+        EventView,
+        refinement = Refinement.Enabled ? Refinement : null,
+        discovery = UsesDiscovery(method) ? MaxDiscoveryCalls : (int?)null
+    };
+}
+
+/// <summary>
 /// The complete, inspectable trace of one pipeline run — every intermediate
 /// artifact from the frozen merge to the publish outcome. The frontend's
 /// research lab renders exactly this object; the benchmark runner scores it.
@@ -96,6 +160,12 @@ public sealed record PipelineTrace(
     IReadOnlyList<CallRecord> Calls,
     IReadOnlyDictionary<string, long> PhaseTimingsMs)
 {
+    /// <summary>The requests the tasks were sent in (optimization arms); empty for the legacy arms, where a task is a request.</summary>
+    public IReadOnlyList<ContextPack> Packs { get; init; } = Array.Empty<ContextPack>();
+
+    /// <summary>Findings of overlapping tasks that repeated earlier evidence and were not kept (optimization arms).</summary>
+    public int DuplicateFindings { get; init; }
+
     /// <summary>All validated findings of all candidates.</summary>
     public IReadOnlyList<Finding> Findings => Analyses.SelectMany(a => a.Findings).ToList();
 
@@ -149,19 +219,56 @@ public sealed class ResearchPipeline
         }
 
         var frozen = Timed("freeze", () => MergeFreezer.Freeze(service, workspaceId, provenance));
-        var selection = Timed("select", () => NativeSelector.Select(frozen, options.Method, options.Selection));
-        var tasks = Timed("context", () => new ContextBuilder(frozen, selection, options.Context).BuildAll());
-
         var ledger = new CallLedger(_provider, options.Budget, options.ExperimentBudget);
-        var analyzer = new SemanticAnalyzer(ledger, _lexicon, options.Analyzer);
+        SelectionResult selection;
+        IReadOnlyList<ContextTask> tasks;
+        IReadOnlyList<ContextPack> packs = Array.Empty<ContextPack>();
         var analyses = new List<AnalysisOutcome>();
-        var analysisStart = watch.ElapsedMilliseconds;
-        foreach (var task in tasks)
+        var duplicates = 0;
+        if (SelectionMethods.IsV2(options.Method))
         {
-            analyses.Add(await analyzer.AnalyzeAsync(task, selection, cancellationToken).ConfigureAwait(false));
-        }
+            // Optimization arms: bundles → (discovery) → selection → compact context → packs → protocol 2.
+            var settings = options.Optimization;
+            IReadOnlyList<GlobalProposal>? proposals = null;
+            DiscoveryTrace? discovery = null;
+            if (settings.UsesDiscovery(options.Method))
+            {
+                var discoverStart = watch.ElapsedMilliseconds;
+                var view = BundleView.Build(frozen, options.Selection);
+                (proposals, discovery) = await GlobalDiscovery.RunAsync(
+                    ledger, frozen, view, options.Context, options.Analyzer, settings.MaxDiscoveryCalls, cancellationToken).ConfigureAwait(false);
+                timings["discover"] = watch.ElapsedMilliseconds - discoverStart;
+            }
 
-        timings["analyze"] = watch.ElapsedMilliseconds - analysisStart;
+            selection = Timed("select", () => SelectionMethods.UsesHybridSelector(options.Method)
+                ? HybridSelector.Select(frozen, options.Method, options.Selection, settings.Hybrid, proposals, discovery)
+                : NativeSelector.Select(frozen, options.Method, options.Selection));
+            var retrieval = options.Method == SelectionMethods.OperationGuidedAdaptive ? settings.Retrieval : null;
+            var builder = new CompactContextBuilder(frozen, selection, options.Context, settings.EventView, retrieval);
+            var built = Timed("context", () => builder.BuildAll());
+            packs = Timed("pack", () => builder.PackAll(built, settings.PackingFor(options.Method), settings.MaxTasksPerPack));
+
+            var evidence = new EvidenceAnalyzer(ledger, _lexicon, options.Analyzer, builder, selection, retrieval, settings.Refinement);
+            var start = watch.ElapsedMilliseconds;
+            analyses.AddRange(await evidence.AnalyzeAsync(built, packs, cancellationToken).ConfigureAwait(false));
+            timings["analyze"] = watch.ElapsedMilliseconds - start;
+            tasks = evidence.FinalTasks;
+            duplicates = evidence.DuplicateFindings;
+        }
+        else
+        {
+            selection = Timed("select", () => NativeSelector.Select(frozen, options.Method, options.Selection));
+            tasks = Timed("context", () => new ContextBuilder(frozen, selection, options.Context).BuildAll());
+
+            var analyzer = new SemanticAnalyzer(ledger, _lexicon, options.Analyzer);
+            var analysisStart = watch.ElapsedMilliseconds;
+            foreach (var task in tasks)
+            {
+                analyses.Add(await analyzer.AnalyzeAsync(task, selection, cancellationToken).ConfigureAwait(false));
+            }
+
+            timings["analyze"] = watch.ElapsedMilliseconds - analysisStart;
+        }
 
         var findings = analyses.SelectMany(a => a.Findings).ToList();
         var groups = Timed("group", () => GroupBuilder.Build(frozen, findings));
@@ -203,6 +310,6 @@ public sealed class ResearchPipeline
 
         timings["total"] = watch.ElapsedMilliseconds;
         return new PipelineTrace(options, frozen, selection, tasks, analyses, groups, plans, decisions, transaction, apply,
-            ledger.Calls, timings);
+            ledger.Calls, timings) { Packs = packs, DuplicateFindings = duplicates };
     }
 }

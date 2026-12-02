@@ -29,6 +29,90 @@ internal static class OptimizationCommand
     }
 
     /// <summary>
+    /// <c>benchmark select --cases SEL --methods A,B [--out DIR] [--detail CASE]</c>: selection, context and
+    /// packing of every case under every arm, without a provider. Prints one line per arm and writes
+    /// <c>selection.jsonl</c> / <c>selection.csv</c> when a directory is given.
+    /// </summary>
+    internal static int Select(Args options, IReadOnlyList<CaseDefinition> cases, ModelSync.Research.Pipeline.PipelineOptions pipeline)
+    {
+        var methods = options.Value("methods")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                      ?? ModelSync.Research.Selection.SelectionMethods.Known.ToArray();
+        foreach (var method in methods)
+        {
+            if (!ModelSync.Research.Selection.SelectionMethods.Known.Contains(method))
+            {
+                throw new ArgumentException($"Unknown method '{method}'. Known: {string.Join(", ", ModelSync.Research.Selection.SelectionMethods.Known)}.");
+            }
+        }
+
+        pipeline = pipeline with
+        {
+            Context = pipeline.Context with
+            {
+                IncludeStaticHints = options.Flag("static-hints"),
+                MaxScopedInputTokens = options.Int("scoped-token-cap", pipeline.Context.MaxScopedInputTokens),
+                MaxFullInputTokens = options.Int("full-token-cap", pipeline.Context.MaxFullInputTokens)
+            }
+        };
+        var records = new List<SelectionRecord>();
+        foreach (var definition in cases)
+        {
+            foreach (var method in methods)
+            {
+                records.Add(SelectionStudy.Run(definition, method, pipeline));
+            }
+        }
+
+        Console.WriteLine($"selection only — no provider, no model call · {cases.Count} case(s) × {methods.Length} arm(s)");
+        Console.WriteLine("coverage = expected conflicts whose evidence is inside one task within budget; it is not detection");
+        Console.WriteLine($"{"method",-28} {"cases",5} {"tasks",6} {"limit",5} {"requests",8} {"covered",9} {"evidence",9} {"unique",7} {"elements",8} {"payload tok",11} {"request tok",11} {"max req",8} {"ms",6}");
+        foreach (var group in records.GroupBy(r => r.Method).OrderBy(g => Array.IndexOf(methods, g.Key)))
+        {
+            var expected = group.Sum(r => r.Coverage.Expected);
+            Console.WriteLine(
+                $"{group.Key,-28} {group.Count(),5} {group.Sum(r => r.Candidates),6} {group.Sum(r => r.ContextLimit),5} {group.Sum(r => r.Requests),8} " +
+                $"{group.Sum(r => r.Coverage.Covered) + "/" + expected,9} {group.Sum(r => r.EvidenceInTasks),9} {group.Sum(r => r.UniqueEvidenceInTasks),7} " +
+                $"{group.Sum(r => r.SelectedElements),8} {group.Sum(r => r.EstimatedPayloadTokens),11} {group.Sum(r => r.EstimatedRequestTokens),11} " +
+                $"{group.Max(r => r.MaxRequestTokens),8} {group.Sum(r => r.TimingsMs.GetValueOrDefault("total")),6}" +
+                (group.Any(r => !r.DiscoveryRun) ? "  (discovery stage not run: it needs a provider)" : ""));
+        }
+
+        if (options.Value("detail") is { } detail)
+        {
+            foreach (var record in records.Where(r => r.CaseId == detail))
+            {
+                Console.WriteLine($"\n{record.CaseId} · {record.Method}: {record.Candidates} task(s), covered {record.Coverage.Covered}/{record.Coverage.Expected}" +
+                                  (record.Coverage.MissedIds.Count > 0 ? $", missed {string.Join(", ", record.Coverage.MissedIds)}" : ""));
+                foreach (var line in record.Events)
+                {
+                    Console.WriteLine($"  event  {line}");
+                }
+
+                foreach (var pair in record.Trace?.Ranking ?? Array.Empty<ModelSync.Research.Selection.RankedPair>())
+                {
+                    Console.WriteLine($"  pair   {pair.Left,-6} × {pair.Right,-6} {pair.Score,6:F3} {string.Join("+", pair.Kinds),-40} via {pair.Via ?? "-",-14} " +
+                                      $"{(pair.Kept ? "kept" : pair.Pruned)}{(pair.Transient ? " (transient)" : "")}");
+                }
+
+                foreach (var line in record.Trace?.PruningLog ?? Array.Empty<string>())
+                {
+                    Console.WriteLine($"  log    {line}");
+                }
+            }
+        }
+
+        if (options.Value("out") is { } output)
+        {
+            Directory.CreateDirectory(output);
+            File.WriteAllLines(Path.Combine(output, "selection.jsonl"), records.Select(r => JsonSerializer.Serialize(r, Canonical.Json)));
+            File.WriteAllText(Path.Combine(output, "selection.csv"), SelectionStudy.Csv(records));
+            Console.WriteLine($"\nWrote selection.jsonl and selection.csv to {output}");
+        }
+
+        return 0;
+    }
+
+    /// <summary>
     /// <c>benchmark rescore DIR [DIR ..] --out DIR</c>: adds the canonical view to stored sessions and
     /// prints the raw and the canonical figures side by side. The sessions are only read.
     /// </summary>

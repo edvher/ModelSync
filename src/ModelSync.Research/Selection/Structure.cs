@@ -404,7 +404,11 @@ public sealed record EvidenceUnit(
     IReadOnlyList<string> Footprint,
     IReadOnlyList<string> SourceOperationIds,
     OpRecord? Operation,
-    StateChange? Change);
+    StateChange? Change)
+{
+    /// <summary>The effect this unit is, for the arms that use the compact bundle view.</summary>
+    public EffectAtom? Atom { get; init; }
+}
 
 /// <summary>Kind of a state-derived difference between the base and a branch head.</summary>
 public enum StateChangeKind

@@ -372,8 +372,81 @@ public sealed class MockProvider : ILlmProvider
     {
         // The last data message is always the task payload.
         var payload = JsonNode.Parse(request.DataMessages[^1])!.AsObject();
-        var answer = request.Purpose == LlmPurposes.Analysis ? Analyze(payload) : Decide(payload);
+        var answer = request.Purpose switch
+        {
+            LlmPurposes.Analysis or LlmPurposes.Retrieval =>
+                payload["protocol"]?.GetValue<string>() == Context.CompactContextBuilder.Protocol ? AnalyzePack(payload) : Analyze(payload),
+            // The mock proposes nothing and narrows nothing: both stages are mechanics only.
+            LlmPurposes.Discovery => new JsonObject { ["groups"] = new JsonArray() },
+            LlmPurposes.Refinement => new JsonObject
+            {
+                ["findingId"] = payload["findingId"]!.GetValue<string>(),
+                ["narrowed"] = false,
+                ["conflictingEvidence"] = new JsonObject { ["left"] = Ids(payload["left"]), ["right"] = Ids(payload["right"]) },
+                ["supportingContext"] = new JsonArray(),
+                ["uncertainEvidence"] = new JsonArray()
+            },
+            _ => Decide(payload)
+        };
         return Task.FromResult(LlmResponse.Ok(Canonical.SerializeNode(answer)));
+    }
+
+    /// <summary>
+    /// Protocol 2: every task of the pack is answered on its own. The flagging analyst cites every
+    /// effect of every change the task lists — the same mechanical upper bound as in protocol 1.
+    /// </summary>
+    private JsonObject AnalyzePack(JsonObject payload)
+    {
+        var effects = new Dictionary<string, JsonArray>(StringComparer.Ordinal);
+        foreach (var side in new[] { "left", "right" })
+        {
+            foreach (var change in payload[side]!.AsArray())
+            {
+                effects[change!["id"]!.GetValue<string>()] = change["effects"] is JsonArray list ? Ids(list) : new JsonArray(change["id"]!.GetValue<string>());
+            }
+        }
+
+        JsonArray Cite(JsonNode? ids)
+        {
+            var cited = new JsonArray();
+            foreach (var id in ids!.AsArray())
+            {
+                foreach (var effect in effects[id!.GetValue<string>()])
+                {
+                    cited.Add(effect!.GetValue<string>());
+                }
+            }
+
+            return cited;
+        }
+
+        var tasks = new JsonArray();
+        foreach (var task in payload["tasks"]!.AsArray())
+        {
+            var findings = new JsonArray();
+            if (_analyst == MockAnalyst.FlagEveryCandidate && task!["left"]!.AsArray().Count > 0 && task["right"]!.AsArray().Count > 0)
+            {
+                findings.Add(new JsonObject
+                {
+                    ["kind"] = "SEMANTIC",
+                    ["lexiconType"] = "UNKNOWN",
+                    ["conflictingEvidence"] = new JsonObject { ["left"] = Cite(task["left"]), ["right"] = Cite(task["right"]) },
+                    ["supportingContext"] = new JsonArray(),
+                    ["uncertainEvidence"] = new JsonArray(),
+                    ["elementIds"] = task["elements"]!.DeepClone(),
+                    ["rationale"] = "Mock analyst: flags every task it is shown; no judgement involved."
+                });
+            }
+
+            tasks.Add(new JsonObject
+            {
+                ["taskId"] = task!["taskId"]!.GetValue<string>(),
+                ["status"] = _analyst == MockAnalyst.InsufficientContext ? "INSUFFICIENT_CONTEXT" : "ANALYZED",
+                ["findings"] = findings
+            });
+        }
+
+        return new JsonObject { ["tasks"] = tasks };
     }
 
     private JsonObject Analyze(JsonObject payload)

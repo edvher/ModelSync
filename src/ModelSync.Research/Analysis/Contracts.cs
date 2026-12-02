@@ -113,6 +113,21 @@ public static class ResearchContracts
 
     public const string DefaultLexicon = "lexicon/placeholder-lexicon-v0.json";
 
+    // ---- Version 2 (optimization study). The first-study contracts above are never edited.
+    public const string AnalysisSchemaV2 = "v2/schemas/analysis-v2.schema.json";
+    public const string DiscoverySchema = "v2/schemas/discovery-v1.schema.json";
+    public const string RefinementSchema = "v2/schemas/refinement-v1.schema.json";
+    public const string MandatoryDecisionSchemaV2 = "v2/schemas/mandatory-decision-v2.schema.json";
+    public const string SemanticDecisionSchemaV2 = "v2/schemas/semantic-decision-v2.schema.json";
+    public const string AnalysisPromptV2 = "v2/prompts/semantic-analysis-v2.md";
+    public const string DiscoveryPrompt = "v2/prompts/global-discovery-v1.md";
+    public const string RefinementPrompt = "v2/prompts/evidence-refinement-v1.md";
+    public const string MandatoryPromptV2 = "v2/prompts/mandatory-resolution-v2.md";
+    public const string SemanticPromptV2 = "v2/prompts/semantic-resolution-v2.md";
+
+    /// <summary>The lexicon with category definitions only: no example, so none taken from a benchmark family.</summary>
+    public const string CategoryOnlyLexicon = "lexicon/category-only-lexicon-v1.json";
+
     private static readonly Dictionary<string, string> Cache = new(StringComparer.Ordinal);
 
     /// <summary>Reads an embedded contract by its logical name.</summary>
@@ -141,7 +156,9 @@ public static class ResearchContracts
     public static IReadOnlyDictionary<string, string> Hashes() => new[]
         {
             AnalysisSchema, MandatoryDecisionSchema, SemanticDecisionSchema,
-            AnalysisPrompt, MandatoryPrompt, SemanticPrompt, DefaultLexicon
+            AnalysisPrompt, MandatoryPrompt, SemanticPrompt, DefaultLexicon,
+            AnalysisSchemaV2, DiscoverySchema, RefinementSchema, MandatoryDecisionSchemaV2, SemanticDecisionSchemaV2,
+            AnalysisPromptV2, DiscoveryPrompt, RefinementPrompt, MandatoryPromptV2, SemanticPromptV2, CategoryOnlyLexicon
         }
         .ToDictionary(name => name, Hash, StringComparer.Ordinal);
 }
@@ -171,6 +188,12 @@ public sealed record Lexicon(string Id, string Version, string Status, IReadOnly
 
     /// <summary>The embedded placeholder lexicon.</summary>
     public static Lexicon Default() => Parse(ResearchContracts.Read(ResearchContracts.DefaultLexicon));
+
+    /// <summary>
+    /// The embedded category-only variant: the same category ids with abstract definitions and no
+    /// examples (see <c>research/lexicon/README.md</c> for the contamination audit behind it).
+    /// </summary>
+    public static Lexicon CategoryOnly() => Parse(ResearchContracts.Read(ResearchContracts.CategoryOnlyLexicon));
 
     /// <summary>Loads a lexicon file (same shape as the embedded one).</summary>
     public static Lexicon Load(string path) => Parse(File.ReadAllText(path));

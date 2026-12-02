@@ -457,7 +457,7 @@ public class PublishedCasesTests
             forbidden.AddRange(definition.Oracle.AllowedOutcomes.Select(o => o.Note).Where(n => n.Length > 0));
 
             var requests = 0;
-            foreach (var method in ModelSync.Research.Selection.SelectionMethods.All)
+            foreach (var method in ModelSync.Research.Selection.SelectionMethods.Known)
             {
                 var provider = new ModelSync.Tests.Research.HybridProvider(payload => ModelSync.Tests.Research.HybridProvider.Ok(
                     ModelSync.Tests.Research.HybridProvider.Decision(payload, "LEFT", ModelSync.Tests.Research.HybridProvider.PlanId(payload, "LEFT"))));
