@@ -54,9 +54,13 @@ internal static class Cli
                         [--max-calls N] [--max-tokens N]                        budget of one scenario run
                         [--analysis-max-output-tokens N] [--resolution-max-output-tokens N] [--max-retries N]
                         [--capture-requests DIR]                                local copy of every request as sent (off by default)
+                        [--profile-gate report-only|strict] [--repair none|dependency-aware]
+                                                  profile treatment of the resolution stage (default: report-only, none)
                         [--experiment-max-calls N] [--experiment-max-tokens N]  budget of the whole experiment
           benchmark report <DIR>                  Rebuild and print the summary from runs.jsonl (last record per run)
           benchmark table <DIR> [<DIR> ..]        Paper table (Markdown) per experiment, case group and arm, from run records
+          benchmark replay-resolution <DIR> [<DIR> ..] [--profile-gate ..] [--repair ..] [--out DIR]
+                                                  Recompose stored findings and decisions under a profile treatment (no provider)
           benchmark rescore <DIR> [<DIR> ..] [--out DIR]
                                                   Canonical view of stored sessions (each conflict once); the sessions are only read
           benchmark export-cases --out DIR [--cases ..] [--seed N]
@@ -102,6 +106,7 @@ internal static class Cli
                     "report" => BenchmarkReport(options),
                     "table" => BenchmarkTable(options),
                     "rescore" => OptimizationCommand.Rescore(options),
+                    "replay-resolution" => OptimizationCommand.ReplayResolution(options),
                     "export-cases" => ExportCases(options),
                     _ => Fail("benchmark needs: run | plan | report | table | rescore | export-cases")
                 },
@@ -734,6 +739,20 @@ internal static class Cli
     {
         Selection = new SelectionPolicy { Radius = options.Int("radius", 1) },
         Budget = new LlmBudget(options.Int("max-calls", 100), options.Int("max-tokens", 500_000)),
+        // Profile treatment of the resolution stage: report-only without repair unless asked for.
+        Profile = new ProfileOptions(
+            (options.Value("profile-gate") ?? "report-only") switch
+            {
+                "strict" => ProfileGate.Strict,
+                "report-only" => ProfileGate.ReportOnly,
+                var other => throw new ArgumentException($"Unknown --profile-gate '{other}' (report-only | strict).")
+            },
+            (options.Value("repair") ?? "none") switch
+            {
+                "dependency-aware" => RepairPolicy.DependencyAware,
+                "none" => RepairPolicy.None,
+                var other => throw new ArgumentException($"Unknown --repair '{other}' (none | dependency-aware).")
+            }),
         // Output caps and retries default to the library's values; reasoning models may need a higher cap (they spend it on reasoning too).
         Analyzer = new AnalyzerOptions(
             options.Int("analysis-max-output-tokens", new AnalyzerOptions().MaxOutputTokens),

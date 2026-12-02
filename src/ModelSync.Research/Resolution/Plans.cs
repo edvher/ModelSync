@@ -104,6 +104,12 @@ public sealed record ResolutionPlan(
     string PreviewHash)
 {
     public bool Feasible => Status == PlanStatus.Feasible;
+
+    /// <summary>Profile-authorized compensations among <see cref="ResolutionOperations"/>, with their reasons.</summary>
+    public IReadOnlyList<RepairStep> Repairs { get; init; } = Array.Empty<RepairStep>();
+
+    /// <summary>Merge-introduced profile violations of this plan's preview that concern the group's own elements; null when not evaluated.</summary>
+    public IReadOnlyList<string>? ProfileViolations { get; init; }
 }
 
 /// <summary>The result of composing side choices into one native transaction preview.</summary>
@@ -117,7 +123,17 @@ public sealed record Composition(
     IReadOnlyList<string?> OperationGroups,
     ModelState FinalState,
     IReadOnlyList<string> Issues,
-    IReadOnlyList<string> Unsupported);
+    IReadOnlyList<string> Unsupported)
+{
+    /// <summary>Compensations the dependency-aware repair appended, in order (empty unless the repair policy is on).</summary>
+    public IReadOnlyList<RepairStep> Repairs { get; init; } = Array.Empty<RepairStep>();
+
+    /// <summary>Consequences of a decision for which no safe compensation could be justified.</summary>
+    public IReadOnlyList<UnrepairedViolation> Unrepaired { get; init; } = Array.Empty<UnrepairedViolation>();
+
+    /// <summary>Profile violations of the preview by origin; null when the profile was not evaluated (legacy options).</summary>
+    public ProfileFindings? Profile { get; init; }
+}
 
 /// <summary>
 /// Deterministic generation of native resolution operations from side
@@ -157,8 +173,12 @@ public static class TransactionComposer
         FrozenMerge frozen,
         IReadOnlyList<DecisionGroup> groups,
         IReadOnlyDictionary<string, string> sides,
-        bool includeAutomatic = true)
+        bool includeAutomatic = true,
+        ProfileOptions? profile = null,
+        Selection.SelectionPolicy? policy = null)
     {
+        profile ??= new ProfileOptions();
+        policy ??= new Selection.SelectionPolicy();
         var workspace = frozen.WorkspaceId;
         var scratch = frozen.ReplayMerged();
         var operations = new List<Operation>();
@@ -264,7 +284,42 @@ public static class TransactionComposer
             issues.Add($"DANGLING_REFERENCE: {dangling}");
         }
 
-        return new Composition(operations, owners, scratch, issues, unsupported);
+        if (profile.IsLegacy)
+        {
+            return new Composition(operations, owners, scratch, issues, unsupported);
+        }
+
+        // 4) Opt-in: close the plan over what its decisions leave behind, then classify what remains.
+        RepairOutcome? repair = null;
+        if (profile.Repair == RepairPolicy.DependencyAware)
+        {
+            var defeated = new Dictionary<Guid, string>();
+            foreach (var (op, groupId) in rejected)
+            {
+                defeated.TryAdd(op.Native.Id, groupId);
+            }
+
+            foreach (var group in groups.Where(g => sides.ContainsKey(g.Id)))
+            {
+                var losing = Sides.Losing(sides[group.Id]);
+                foreach (var conflict in group.MandatoryConflicts)
+                {
+                    var alias = losing == Branch.Left ? conflict.LeftOperationId : conflict.RightOperationId;
+                    defeated.TryAdd(frozen.Find(alias)!.Native.Id, group.Id);
+                }
+            }
+
+            repair = ProfileRepair.Run(frozen, groups, sides, scratch, defeated, policy, workspace, profile.MaxRepairSteps);
+            operations.AddRange(repair.Operations);
+            owners.AddRange(repair.Groups);
+        }
+
+        return new Composition(operations, owners, scratch, issues, unsupported)
+        {
+            Repairs = repair?.Steps ?? Array.Empty<RepairStep>(),
+            Unrepaired = repair?.Unrepaired ?? Array.Empty<UnrepairedViolation>(),
+            Profile = ProfileFindings.Of(frozen, scratch, policy)
+        };
     }
 
     /// <summary>
@@ -461,18 +516,25 @@ public static class StructuralValidator
 public static class PlanGenerator
 {
     /// <summary>Both plans of one group (LEFT first).</summary>
-    public static IReadOnlyList<ResolutionPlan> Enumerate(FrozenMerge frozen, IReadOnlyList<DecisionGroup> groups, DecisionGroup group) =>
-        new[] { Build(frozen, groups, group, Sides.Left), Build(frozen, groups, group, Sides.Right) };
+    public static IReadOnlyList<ResolutionPlan> Enumerate(FrozenMerge frozen, IReadOnlyList<DecisionGroup> groups, DecisionGroup group,
+        ProfileOptions? profile = null, Selection.SelectionPolicy? policy = null) =>
+        new[] { Build(frozen, groups, group, Sides.Left, profile, policy), Build(frozen, groups, group, Sides.Right, profile, policy) };
 
     /// <summary>All plans of all groups, keyed by group id.</summary>
-    public static IReadOnlyDictionary<string, IReadOnlyList<ResolutionPlan>> EnumerateAll(FrozenMerge frozen, IReadOnlyList<DecisionGroup> groups) =>
-        groups.ToDictionary(g => g.Id, g => Enumerate(frozen, groups, g), StringComparer.Ordinal);
+    public static IReadOnlyDictionary<string, IReadOnlyList<ResolutionPlan>> EnumerateAll(FrozenMerge frozen, IReadOnlyList<DecisionGroup> groups,
+        ProfileOptions? profile = null, Selection.SelectionPolicy? policy = null) =>
+        groups.ToDictionary(g => g.Id, g => Enumerate(frozen, groups, g, profile, policy), StringComparer.Ordinal);
 
-    private static ResolutionPlan Build(FrozenMerge frozen, IReadOnlyList<DecisionGroup> groups, DecisionGroup group, string side)
+    private static ResolutionPlan Build(FrozenMerge frozen, IReadOnlyList<DecisionGroup> groups, DecisionGroup group, string side,
+        ProfileOptions? profile, Selection.SelectionPolicy? policy)
     {
-        var planId = "p-" + Canonical.ShortHash(new[] { group.Id, side, frozen.Heads.Left, frozen.Heads.Right }, 16);
+        profile ??= new ProfileOptions();
+        // The plan id of a legacy plan is unchanged; a plan built under another profile treatment is a different plan.
+        var planId = "p-" + Canonical.ShortHash(profile.IsLegacy
+            ? new[] { group.Id, side, frozen.Heads.Left, frozen.Heads.Right }
+            : new[] { group.Id, side, frozen.Heads.Left, frozen.Heads.Right, profile.Gate.ToString(), profile.Repair.ToString() }, 16);
         var composition = TransactionComposer.Compose(
-            frozen, groups, new Dictionary<string, string>(StringComparer.Ordinal) { [group.Id] = side }, includeAutomatic: false);
+            frozen, groups, new Dictionary<string, string>(StringComparer.Ordinal) { [group.Id] = side }, includeAutomatic: false, profile, policy);
 
         var own = composition.Operations.Where((_, i) => composition.OperationGroups[i] == group.Id).ToList();
         var stamped = TransactionComposer.Stamp(own, planId);
@@ -495,11 +557,59 @@ public static class PlanGenerator
             (status, detail) = (PlanStatus.Invalid, "The losing side has no effect in the merged model that could be compensated.");
         }
 
+        // Profile: a consequence of this decision that cannot be repaired makes the plan invalid, with the reason.
+        // Violations that belong to other, still undecided groups are not this plan's business.
+        var ownUnrepaired = composition.Unrepaired.Where(u => u.GroupId == group.Id).ToList();
+        IReadOnlyList<string>? ownViolations = null;
+        if (composition.Profile is not null)
+        {
+            var scope = ScopeElements(frozen, group, composition.Repairs.Where(r => r.GroupId == group.Id));
+            ownViolations = composition.Profile.MergeIntroduced.Where(v => scope.Contains(Validation.StructuralReport.SubjectOf(v))).ToList();
+        }
+
+        if (status == PlanStatus.Feasible && ownUnrepaired.Count > 0)
+        {
+            (status, detail) = (PlanStatus.Invalid, "PROFILE: " + string.Join("; ", ownUnrepaired.Select(u => $"{u.Trigger} — {u.Reason}")));
+        }
+        else if (status == PlanStatus.Feasible && profile.Gate == ProfileGate.Strict && group.IsMandatory && ownViolations is { Count: > 0 })
+        {
+            // Only for mandatory groups: a semantic-only plan that leaves a violation is still a valid choice next to ABSTAIN,
+            // and the transaction gate has the last word on what may be published.
+            (status, detail) = (PlanStatus.Invalid, "PROFILE: " + string.Join("; ", ownViolations));
+        }
+
         return new ResolutionPlan(
             planId, group.Id, side, frozen.Heads, chosen, rejected,
             frozen.LeftOps.Count + frozen.RightOps.Count - rejected.Count,
             stamped, stamped.Select(op => op.ToString()).ToList(),
-            status, detail, StateHasher.LogicalHash(composition.FinalState));
+            status, detail, StateHasher.LogicalHash(composition.FinalState))
+        {
+            Repairs = composition.Repairs.Where(r => r.GroupId == group.Id).ToList(),
+            ProfileViolations = ownViolations
+        };
+    }
+
+    /// <summary>The elements a group's decision is about: targets and referenced elements of its operations, and what its repairs touched.</summary>
+    private static HashSet<string> ScopeElements(FrozenMerge frozen, DecisionGroup group, IEnumerable<RepairStep> repairs)
+    {
+        var scope = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var alias in group.LeftOperationIds.Concat(group.RightOperationIds))
+        {
+            var native = frozen.Find(alias)!.Native;
+            scope.Add(native.ElementId);
+            if (native.Value is { Kind: ValueKind.Reference } value)
+            {
+                scope.Add(value.Content);
+            }
+        }
+
+        foreach (var conflict in group.MandatoryConflicts)
+        {
+            scope.UnionWith(conflict.ElementIds);
+        }
+
+        scope.UnionWith(repairs.Select(r => r.ElementId));
+        return scope;
     }
 
     /// <summary>The losing side's operations whose effects a plan overrides or compensates.</summary>

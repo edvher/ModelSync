@@ -30,8 +30,34 @@ public sealed record PipelineOptions
     /// <summary>When false the pipeline stops after composing the transaction (preview only, nothing is published).</summary>
     public bool Publish { get; init; } = true;
 
-    /// <summary>Stable hash of the configuration.</summary>
-    public string ConfigHash => Canonical.ShortHash(new
+    /// <summary>Profile handling of the resolution stage (legacy: report only, no repair).</summary>
+    public ProfileOptions Profile { get; init; } = new();
+
+    /// <summary>
+    /// Stable hash of the configuration. Options added after the first experiments enter the hash
+    /// only when they differ from their defaults, so the identity of a stored session whose
+    /// configuration did not use them is unchanged.
+    /// </summary>
+    public string ConfigHash
+    {
+        get
+        {
+            var extensions = new SortedDictionary<string, object>(StringComparer.Ordinal);
+            if (!Profile.IsLegacy)
+            {
+                extensions["profile"] = new { id = ProfileOptions.ProfileId, gate = Profile.Gate.ToString(), repair = Profile.Repair.ToString(), Profile.MaxRepairSteps };
+            }
+
+            if (Reconciler.MaxOutputTokens != new ReconcilerOptions().MaxOutputTokens)
+            {
+                extensions["resolutionMaxOutputTokens"] = Reconciler.MaxOutputTokens;
+            }
+
+            return extensions.Count == 0 ? LegacyConfigHash : Canonical.ShortHash(new { legacy = LegacyConfigHash, extensions }, 16);
+        }
+    }
+
+    private string LegacyConfigHash => Canonical.ShortHash(new
     {
         Method,
         Selection.Radius,
@@ -139,9 +165,12 @@ public sealed class ResearchPipeline
 
         var findings = analyses.SelectMany(a => a.Findings).ToList();
         var groups = Timed("group", () => GroupBuilder.Build(frozen, findings));
-        var plans = Timed("plan", () => PlanGenerator.EnumerateAll(frozen, groups));
+        var plans = Timed("plan", () => PlanGenerator.EnumerateAll(frozen, groups, options.Profile, options.Selection));
 
-        var reconciler = new Reconciler(ledger, options.Reconciler with { Requirements = options.Context.Requirements });
+        var reconciler = new Reconciler(ledger, options.Reconciler with
+        {
+            Requirements = options.Context.Requirements, Profile = options.Profile, Policy = options.Selection
+        });
         var decideStart = watch.ElapsedMilliseconds;
         var decisions = await reconciler.DecideAsync(frozen, groups, plans, cancellationToken).ConfigureAwait(false);
         timings["decide"] = watch.ElapsedMilliseconds - decideStart;

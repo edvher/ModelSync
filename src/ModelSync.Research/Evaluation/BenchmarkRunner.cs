@@ -158,6 +158,20 @@ public sealed record RunRecord
     public IReadOnlyList<string>? StructuralBaselineViolations { get; init; }
     public IReadOnlyList<string>? StructuralIntroducedViolations { get; init; }
     public IReadOnlyList<string>? StructuralNotEvaluated { get; init; }
+
+    /// <summary>The profile treatment of this run: REPORT_ONLY or STRICT, and the repair policy. Null in older records (report only, no repair).</summary>
+    public string? ProfileGate { get; init; }
+    public string? RepairPolicy { get; init; }
+    /// <summary>Compensations the dependency-aware repair appended, with their reasons.</summary>
+    public IReadOnlyList<RepairStep> Repairs { get; init; } = Array.Empty<RepairStep>();
+    /// <summary>Consequences of a decision for which no safe compensation could be justified.</summary>
+    public IReadOnlyList<UnrepairedViolation> Unrepaired { get; init; } = Array.Empty<UnrepairedViolation>();
+    /// <summary>Violations of the previewed merge that only exist because the branches were combined; null when not evaluated.</summary>
+    public IReadOnlyList<string>? ProfileMergeIntroduced { get; init; }
+    /// <summary>Violations one branch already had on its own (not the merge's doing).</summary>
+    public IReadOnlyList<string>? ProfileBranchInherited { get; init; }
+    /// <summary>True when the strict gate refused the transaction: a profile outcome, not a failed mandatory decision.</summary>
+    public bool ProfileRejected { get; init; }
     public bool? Converged { get; init; }
     public bool? HistoryHashEqual { get; init; }
     public IReadOnlyDictionary<string, string>? FinalStateHashes { get; init; }
@@ -695,6 +709,13 @@ public sealed class BenchmarkRunner
             StructuralBaselineViolations = structure?.Baseline,
             StructuralIntroducedViolations = structure?.Introduced,
             StructuralNotEvaluated = structure?.NotEvaluated,
+            ProfileGate = trace.Options.Profile.Gate == Resolution.ProfileGate.Strict ? "STRICT" : "REPORT_ONLY",
+            RepairPolicy = trace.Options.Profile.Repair == Resolution.RepairPolicy.DependencyAware ? "DEPENDENCY_AWARE" : "NONE",
+            Repairs = trace.Transaction.Repairs,
+            Unrepaired = trace.Transaction.Unrepaired,
+            ProfileMergeIntroduced = trace.Transaction.Profile?.MergeIntroduced,
+            ProfileBranchInherited = trace.Transaction.Profile?.BranchInherited,
+            ProfileRejected = trace.Transaction.Status == TransactionStatuses.ProfileRejected,
             Converged = converged,
             HistoryHashEqual = historyEqual,
             FinalStateHashes = logical,

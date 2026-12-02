@@ -26,6 +26,17 @@ public sealed record StructuralCheck(string Id, string Description, CheckStatus 
 public sealed record StructuralReport(IReadOnlyList<StructuralCheck> Checks)
 {
     public IEnumerable<string> Violations => Checks.SelectMany(c => c.Violations.Select(v => $"{c.Id}: {v}"));
+
+    /// <summary>
+    /// The element a violation line is about. Lines start with the check id and then either
+    /// "Kind id 'name' …" (most checks) or "id …" (the cycle checks).
+    /// </summary>
+    public static string SubjectOf(string violation)
+    {
+        var text = violation[(violation.IndexOf(": ", StringComparison.Ordinal) + 2)..];
+        var words = text.Split(' ', 3);
+        return words.Length >= 3 && words[2].StartsWith('\'') ? words[1] : words[0];
+    }
 }
 
 /// <summary>A final state compared with its baseline: what was already wrong, and what the merge introduced.</summary>

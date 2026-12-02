@@ -28,6 +28,12 @@ public sealed record ReconcilerOptions(
 {
     /// <summary>Legitimate requirements shared with every arm (never an expected answer).</summary>
     public IReadOnlyList<string> Requirements { get; init; } = Array.Empty<string>();
+
+    /// <summary>Profile handling: report-only without repair unless a run opts into more.</summary>
+    public ProfileOptions Profile { get; init; } = new();
+
+    /// <summary>The containment vocabulary the profile is evaluated with.</summary>
+    public Selection.SelectionPolicy? Policy { get; init; }
 }
 
 /// <summary>The recorded outcome of deciding one group.</summary>
@@ -61,6 +67,12 @@ public static class TransactionStatuses
     public const string Blocked = "BLOCKED";
     /// <summary>The decisions were admissible but their composition failed validation; nothing may be published.</summary>
     public const string Rejected = "REJECTED";
+    /// <summary>
+    /// Every decision was admissible and the composition is technically sound, but the previewed
+    /// model violates the declared profile in a way the merge itself introduced, and the strict
+    /// gate is on. Nothing is published. This is not a failed mandatory decision.
+    /// </summary>
+    public const string ProfileRejected = "PROFILE_REJECTED";
 }
 
 /// <summary>
@@ -86,7 +98,17 @@ public sealed record MergeTransaction(
     string? PreviewLogicalHash,
     IReadOnlyList<string> Issues,
     IReadOnlyList<string> UnresolvedFindingIds,
-    bool OperationalFallbackUsed);
+    bool OperationalFallbackUsed)
+{
+    /// <summary>Profile-authorized compensations among <see cref="Operations"/> and why each was derived.</summary>
+    public IReadOnlyList<RepairStep> Repairs { get; init; } = Array.Empty<RepairStep>();
+
+    /// <summary>Consequences of the decisions that could not be repaired.</summary>
+    public IReadOnlyList<UnrepairedViolation> Unrepaired { get; init; } = Array.Empty<UnrepairedViolation>();
+
+    /// <summary>Profile violations of the preview by origin; null when the profile was not evaluated.</summary>
+    public ProfileFindings? Profile { get; init; }
+}
 
 /// <summary>Result of trying to publish a transaction.</summary>
 /// <param name="Status">APPLIED, ALREADY_APPLIED, STALE, UP_TO_DATE, BLOCKED or PREVIEW_MISMATCH.</param>
@@ -249,7 +271,7 @@ public sealed class Reconciler
                 Array.Empty<Operation>(), null, issues, unresolved, fallbackUsed);
         }
 
-        var composition = TransactionComposer.Compose(frozen, groups, sides);
+        var composition = TransactionComposer.Compose(frozen, groups, sides, includeAutomatic: true, _options.Profile, _options.Policy);
         var operations = TransactionComposer.Stamp(composition.Operations, transactionId.ToString("N"));
         var problems = composition.Unsupported.Select(u => $"UNSUPPORTED: {u}").Concat(composition.Issues).ToList();
 
@@ -262,11 +284,32 @@ public sealed class Reconciler
             problems.Add("PREVIEW_MISMATCH: replaying the composed operations does not reproduce the preview.");
         }
 
-        return problems.Count > 0
-            ? new MergeTransaction(transactionId, TransactionStatuses.Rejected, frozen.Heads, outcomes, sides,
+        if (problems.Count > 0)
+        {
+            return new MergeTransaction(transactionId, TransactionStatuses.Rejected, frozen.Heads, outcomes, sides,
                 Array.Empty<Operation>(), null, problems, unresolved, fallbackUsed)
-            : new MergeTransaction(transactionId, TransactionStatuses.Ready, frozen.Heads, outcomes, sides,
-                operations, previewHash, Array.Empty<string>(), unresolved, fallbackUsed);
+            {
+                Repairs = composition.Repairs, Unrepaired = composition.Unrepaired, Profile = composition.Profile
+            };
+        }
+
+        // The strict gate runs last, on the final composed transaction: what the merge itself introduced must be gone.
+        if (_options.Profile.Gate == ProfileGate.Strict && composition.Profile is { MergeIntroduced.Count: > 0 } findings)
+        {
+            var violations = findings.MergeIntroduced.Select(v => $"PROFILE_VIOLATION: {v}")
+                .Concat(composition.Unrepaired.Select(u => $"UNREPAIRED: {u.Trigger} — {u.Reason}")).ToList();
+            return new MergeTransaction(transactionId, TransactionStatuses.ProfileRejected, frozen.Heads, outcomes, sides,
+                Array.Empty<Operation>(), null, violations, unresolved, fallbackUsed)
+            {
+                Repairs = composition.Repairs, Unrepaired = composition.Unrepaired, Profile = composition.Profile
+            };
+        }
+
+        return new MergeTransaction(transactionId, TransactionStatuses.Ready, frozen.Heads, outcomes, sides,
+            operations, previewHash, Array.Empty<string>(), unresolved, fallbackUsed)
+        {
+            Repairs = composition.Repairs, Unrepaired = composition.Unrepaired, Profile = composition.Profile
+        };
     }
 
     /// <summary>

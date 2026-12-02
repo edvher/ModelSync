@@ -2,6 +2,7 @@ using System.Text.Json;
 using ModelSync.Research;
 using ModelSync.Research.Evaluation;
 using ModelSync.Research.Original;
+using ModelSync.Research.Resolution;
 
 
 /// <summary>
@@ -103,6 +104,94 @@ internal static class OptimizationCommand
         if (output is not null)
         {
             Console.WriteLine($"Wrote canonical.csv, summary-rescored.json and rescore.json per session to {output}");
+        }
+
+        return 0;
+    }
+
+    internal static ProfileOptions Profile(Args options) => new(
+        (options.Value("profile-gate") ?? "report-only") switch
+        {
+            "strict" => ProfileGate.Strict,
+            "report-only" => ProfileGate.ReportOnly,
+            var other => throw new ArgumentException($"Unknown --profile-gate '{other}' (report-only | strict).")
+        },
+        (options.Value("repair") ?? "none") switch
+        {
+            "dependency-aware" => RepairPolicy.DependencyAware,
+            "none" => RepairPolicy.None,
+            var other => throw new ArgumentException($"Unknown --repair '{other}' (none | dependency-aware).")
+        });
+
+    /// <summary>
+    /// <c>benchmark replay-resolution DIR [DIR ..] [--profile-gate ..] [--repair ..] [--out DIR]</c>: recomposes the
+    /// stored findings and decisions of sessions under a profile treatment. Calls nothing; the sessions are only read.
+    /// </summary>
+    internal static int ReplayResolution(Args options)
+    {
+        var profile = Profile(options);
+        var output = options.Value("out");
+        var all = new List<(string Session, ReplayedResolution Run)>();
+        Console.WriteLine($"resolution replay · gate {profile.Gate} · repair {profile.Repair} · stored findings and decisions, no provider");
+        Console.WriteLine($"{"session",-20} {"method",-17} {"runs",4} {"replayed",8} {"published",9} {"viol.runs stored>now",20} {"repairs",7} {"profile-rej",11} {"blocked",7} {"inadm",5} {"preserved now",13} {"conv",5}");
+        for (var i = 2; options.Positional(i) is { } directory; i++)
+        {
+            if (output is not null && Path.GetFullPath(directory) == Path.GetFullPath(output))
+            {
+                throw new ArgumentException("--out must not be one of the sessions: stored sessions are never written to.");
+            }
+
+            var runs = RunStore.ReadEffectiveRuns(Path.Combine(directory, "runs.jsonl"));
+            var session = Path.GetFileName(Path.GetFullPath(directory));
+            var replayed = ResolutionReplay.Replay(runs, CaseFinder(runs.Select(r => r.Seed).FirstOrDefault(42)), profile);
+            all.AddRange(replayed.Select(r => (session, r)));
+            foreach (var group in replayed.GroupBy(r => r.Method).OrderBy(g => g.Key, StringComparer.Ordinal))
+            {
+                var done = group.Where(r => r.Status == ResolutionReplay.Replayed).ToList();
+                Console.WriteLine($"{session,-20} {group.Key,-17} {group.Count(),4} {done.Count,8} {done.Count(r => r.Published),9} " +
+                                  $"{done.Count(r => r.StoredIntroduced > 0) + ">" + done.Count(r => r.IntroducedViolations.Count > 0),20} {done.Sum(r => r.Repairs.Count),7} " +
+                                  $"{done.Count(r => r.TransactionStatus == TransactionStatuses.ProfileRejected),11} {done.Count(r => r.TransactionStatus is TransactionStatuses.Blocked or TransactionStatuses.Rejected),7} " +
+                                  $"{done.Sum(r => r.DecisionsNoLongerAdmissible),5} {done.Sum(r => r.PreservationHeld ?? 0) + "/" + done.Sum(r => r.PreservationChecked ?? 0),13} {done.Count(r => r.Converged == true),5}");
+            }
+        }
+
+        if (all.Count == 0)
+        {
+            throw new ArgumentException("benchmark replay-resolution needs at least one session directory.");
+        }
+
+        var replayedAll = all.Where(r => r.Run.Status == ResolutionReplay.Replayed).Select(r => r.Run).ToList();
+        Console.WriteLine($"total: {all.Count} runs · {replayedAll.Count} replayed · {replayedAll.Count(r => r.Published)} published · " +
+                          $"runs with introduced violations stored {replayedAll.Count(r => r.StoredIntroduced > 0)} → now {replayedAll.Count(r => r.IntroducedViolations.Count > 0)} · " +
+                          $"repairs {replayedAll.Sum(r => r.Repairs.Count)} · profile-rejected {replayedAll.Count(r => r.TransactionStatus == TransactionStatuses.ProfileRejected)}");
+        foreach (var reason in all.Where(r => r.Run.Status == ResolutionReplay.Unavailable).GroupBy(r => r.Run.Reason).OrderBy(g => g.Key, StringComparer.Ordinal))
+        {
+            Console.WriteLine($"UNAVAILABLE {reason.Count()} run(s): {reason.Key}");
+        }
+
+        if (output is not null)
+        {
+            Directory.CreateDirectory(output);
+            File.WriteAllLines(Path.Combine(output, "replay.jsonl"), all.Select(r => JsonSerializer.Serialize(new { session = r.Session, r.Run }, Canonical.Json)));
+            File.WriteAllText(Path.Combine(output, "replay.json"), JsonSerializer.Serialize(new
+            {
+                kind = "resolution replay",
+                note = "Stored findings and decisions recomposed under the stated profile treatment. No provider was called; detection is unchanged by construction.",
+                gate = profile.Gate.ToString(), repair = profile.Repair.ToString(), profileId = ProfileOptions.ProfileId,
+                runs = all.Count, replayed = replayedAll.Count, published = replayedAll.Count(r => r.Published),
+                runsWithIntroducedStored = replayedAll.Count(r => r.StoredIntroduced > 0),
+                runsWithIntroducedNow = replayedAll.Count(r => r.IntroducedViolations.Count > 0),
+                repairs = replayedAll.Sum(r => r.Repairs.Count),
+                repairsByRule = replayedAll.SelectMany(r => r.Repairs).GroupBy(s => s.Rule).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count()),
+                profileRejected = replayedAll.Count(r => r.TransactionStatus == TransactionStatuses.ProfileRejected),
+                blocked = replayedAll.Count(r => r.TransactionStatus is TransactionStatuses.Blocked or TransactionStatuses.Rejected),
+                decisionsNoLongerAdmissible = replayedAll.Sum(r => r.DecisionsNoLongerAdmissible),
+                preservationHeld = replayedAll.Sum(r => r.PreservationHeld ?? 0), preservationChecked = replayedAll.Sum(r => r.PreservationChecked ?? 0),
+                converged = replayedAll.Count(r => r.Converged == true),
+                remainingViolations = replayedAll.SelectMany(r => r.IntroducedViolations).GroupBy(v => v).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count()),
+                unavailable = all.Where(r => r.Run.Status == ResolutionReplay.Unavailable).GroupBy(r => r.Run.Reason!).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count())
+            }, Canonical.JsonIndented));
+            Console.WriteLine($"Wrote replay.jsonl and replay.json to {output}");
         }
 
         return 0;
