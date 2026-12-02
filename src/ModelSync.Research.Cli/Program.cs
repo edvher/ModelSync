@@ -53,6 +53,7 @@ internal static class Cli
                         [--model ID] [--effort LEVEL] [--live]
                         [--max-calls N] [--max-tokens N]                        budget of one scenario run
                         [--analysis-max-output-tokens N] [--resolution-max-output-tokens N] [--max-retries N]
+                        [--capture-requests DIR]                                local copy of every request as sent (off by default)
                         [--experiment-max-calls N] [--experiment-max-tokens N]  budget of the whole experiment
           benchmark report <DIR>                  Rebuild and print the summary from runs.jsonl (last record per run)
           benchmark table <DIR> [<DIR> ..]        Paper table (Markdown) per experiment, case group and arm, from run records
@@ -344,6 +345,13 @@ internal static class Cli
 
         var (config, cases) = BuildExperiment(options, providerName);
         var directory = options.Value("out") ?? Path.Combine("results", config.ExperimentId);
+
+        // Optional, local only: every request exactly as sent. Off unless asked for; never holds a credential.
+        if (options.Value("capture-requests") is { } captureDirectory)
+        {
+            var uncaptured = factory;
+            factory = () => new RequestCaptureProvider(uncaptured(), captureDirectory);
+        }
 
         // Durable session: records are appended as they are produced and never overwritten.
         var probe = factory();

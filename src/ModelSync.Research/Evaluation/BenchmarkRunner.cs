@@ -170,6 +170,9 @@ public sealed record RunRecord
     public int MaxCallEstimatedInputTokens { get; init; }
     public int? InputTokensTotal { get; init; }
     public int? OutputTokensTotal { get; init; }
+
+    /// <summary>Calls and tokens by phase and by part of the request, repetition of evidence, task sizes. Null in older records.</summary>
+    public RunAccounting? Accounting { get; init; }
     public IReadOnlyDictionary<string, long> PhaseTimingsMs { get; init; } = new Dictionary<string, long>();
     public DateTimeOffset StartedAt { get; init; }
     public DateTimeOffset FinishedAt { get; init; }
@@ -702,6 +705,7 @@ public sealed class BenchmarkRunner
             MaxCallEstimatedInputTokens = trace.Calls.Select(c => c.EstimatedInputTokens).DefaultIfEmpty(0).Max(),
             InputTokensTotal = trace.Calls.Any(c => c.InputTokens is not null) ? trace.Calls.Sum(c => c.InputTokens ?? 0) : null,
             OutputTokensTotal = trace.Calls.Any(c => c.OutputTokens is not null) ? trace.Calls.Sum(c => c.OutputTokens ?? 0) : null,
+            Accounting = RunAccounting.Of(trace.Calls, trace.Tasks, answered, trace.Selection.Candidates.Sum(c => c.Pairs.Count)),
             PhaseTimingsMs = trace.PhaseTimingsMs
         };
     }

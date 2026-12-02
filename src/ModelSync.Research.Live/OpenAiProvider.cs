@@ -180,7 +180,11 @@ public sealed partial class OpenAiProvider : ILlmProvider
                 usage = new LlmUsage(
                     Number(u, "prompt_tokens"),
                     Number(u, "completion_tokens"),
-                    u.TryGetProperty("prompt_tokens_details", out var details) && details.ValueKind == JsonValueKind.Object ? Number(details, "cached_tokens") : null);
+                    u.TryGetProperty("prompt_tokens_details", out var details) && details.ValueKind == JsonValueKind.Object ? Number(details, "cached_tokens") : null)
+                {
+                    ReasoningTokens = u.TryGetProperty("completion_tokens_details", out var completion) && completion.ValueKind == JsonValueKind.Object
+                        ? Number(completion, "reasoning_tokens") : null
+                };
             }
 
             if (!root.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() == 0)

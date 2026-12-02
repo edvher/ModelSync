@@ -51,6 +51,17 @@ public sealed record MethodSummary
     public int AmbiguousReports { get; init; }
     public int UnmatchedSyntacticReports { get; init; }
     public int NearDuplicates { get; init; }
+
+    /// <summary>Calls and tokens by phase, over the runs that carry the accounting.</summary>
+    public IReadOnlyList<PhaseAccounting> Phases { get; init; } = Array.Empty<PhaseAccounting>();
+    /// <summary>Estimated input by part of the request (estimates, not billed counts).</summary>
+    public InputComponents? EstimatedComponents { get; init; }
+    /// <summary>Evidence ids served to the analyst, counted per task, and each once.</summary>
+    public int EvidenceServed { get; init; }
+    public int UniqueEvidenceServed { get; init; }
+    public int TasksSelected { get; init; }
+    public int TasksInBudget { get; init; }
+    public int TasksServed { get; init; }
     /// <summary>Expected conflicts covered by any selected candidate / by a task the analyst answered.</summary>
     public int AttemptedConflicts { get; init; }
     public int ServedConflicts { get; init; }
@@ -166,6 +177,7 @@ public static class ReportWriter
 
             var totals = runs.Select(r => r.PhaseTimingsMs.GetValueOrDefault("total")).OrderBy(t => t).ToList();
             var canonical = runs.Where(r => r.Canonical is not null).Select(r => r.Canonical!).ToList();
+            var accounting = runs.Where(r => r.Accounting is not null).Select(r => r.Accounting!).ToList();
             methods.Add(new MethodSummary
             {
                 Method = group.Key,
@@ -196,6 +208,16 @@ public static class ReportWriter
                 AmbiguousReports = canonical.Sum(c => c.AmbiguousReports),
                 UnmatchedSyntacticReports = canonical.Sum(c => c.UnmatchedSyntacticReports),
                 NearDuplicates = canonical.Sum(c => c.NearDuplicates),
+                Phases = accounting.SelectMany(a => a.Phases).GroupBy(p => p.Phase).OrderBy(g => g.Key, StringComparer.Ordinal)
+                    .Select(g => new PhaseAccounting(g.Key, g.Sum(p => p.Calls), g.Sum(p => p.Retries), g.Sum(p => p.Failed), g.Sum(p => p.NotSentForBudget),
+                        g.Sum(p => p.EstimatedInputTokens), SumKnown(g.Select(p => p.ReportedInputTokens)), SumKnown(g.Select(p => p.ReportedOutputTokens)),
+                        SumKnown(g.Select(p => p.ReasoningTokens)), SumKnown(g.Select(p => p.CachedInputTokens)), g.Sum(p => p.LatencyMs))).ToList(),
+                EstimatedComponents = accounting.Count == 0 ? null : InputComponents.Sum(accounting.Select(a => a.EstimatedComponents)),
+                EvidenceServed = accounting.Sum(a => a.EvidenceServed),
+                UniqueEvidenceServed = accounting.Sum(a => a.UniqueEvidenceServed),
+                TasksSelected = accounting.Sum(a => a.TasksSelected),
+                TasksInBudget = accounting.Sum(a => a.TasksInBudget),
+                TasksServed = accounting.Sum(a => a.TasksServed),
                 AttemptedConflicts = runs.Sum(r => r.CoverageAttempted?.Covered ?? 0),
                 ServedConflicts = runs.Sum(r => r.CoverageServed?.Covered ?? 0),
                 SemanticExpected = runs.Sum(r => r.SemanticExpected),
@@ -249,6 +271,13 @@ public static class ReportWriter
 
     private static double? Ratio(double numerator, double denominator) => denominator == 0 ? null : numerator / denominator;
 
+    /// <summary>Sum of the known values; null when none is known (unknown usage is never reported as zero).</summary>
+    private static long? SumKnown(IEnumerable<long?> values)
+    {
+        var known = values.Where(v => v is not null).Select(v => v!.Value).ToList();
+        return known.Count == 0 ? null : known.Sum();
+    }
+
     /// <summary>
     /// Writes <c>runs.jsonl</c>, <c>calls.jsonl</c>, <c>metrics.csv</c>,
     /// <c>coverage.csv</c>, <c>summary.json</c> and <c>manifest.json</c> into
@@ -275,6 +304,7 @@ public static class ReportWriter
         File.WriteAllText(Path.Combine(directory, "metrics.csv"), MetricsCsv(result.Runs));
         File.WriteAllText(Path.Combine(directory, "coverage.csv"), CoverageCsv(result.Runs));
         File.WriteAllText(Path.Combine(directory, "canonical.csv"), CanonicalCsv(result.Runs));
+        File.WriteAllText(Path.Combine(directory, "accounting.csv"), AccountingCsv(result.Runs));
 
         var manifest = new
         {
@@ -398,6 +428,26 @@ public static class ReportWriter
                 c?.DetectionCombined.Tp, c?.DetectionCombined.Fp, c?.DetectionCombined.Fn,
                 c?.SemanticRaw.Tp, c?.SemanticRaw.Fp, c?.SemanticRaw.Fn, c?.SemanticCanonical.Tp, c?.SemanticCanonical.Fp, c?.SemanticCanonical.Fn,
                 c?.RawReports, c?.CanonicalFindings, c?.DuplicateReports, c?.NativeConfirmations, c?.Disagreements, c?.AmbiguousReports, c?.UnmatchedSyntacticReports, c?.NearDuplicates));
+        }
+
+        return builder.ToString();
+    }
+
+    /// <summary>One row per run and phase: calls and tokens, estimates and provider figures in separate columns (empty = not reported).</summary>
+    public static string AccountingCsv(IEnumerable<RunRecord> runs)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("run_id,case_id,method,repetition,phase,calls,retries,failed,not_sent_for_budget,estimated_input_tokens," +
+                           "reported_input_tokens,reported_output_tokens,reasoning_tokens,cached_input_tokens,latency_ms,tasks_selected,tasks_in_budget,tasks_served,evidence_served,unique_evidence_served");
+        foreach (var r in runs.Where(r => r.Accounting is not null))
+        {
+            var a = r.Accounting!;
+            foreach (var p in a.Phases)
+            {
+                builder.AppendLine(string.Join(",", r.RunId, r.CaseId, r.Method, r.Repetition, p.Phase, p.Calls, p.Retries, p.Failed, p.NotSentForBudget, p.EstimatedInputTokens,
+                    p.ReportedInputTokens, p.ReportedOutputTokens, p.ReasoningTokens, p.CachedInputTokens, p.LatencyMs,
+                    a.TasksSelected, a.TasksInBudget, a.TasksServed, a.EvidenceServed, a.UniqueEvidenceServed));
+            }
         }
 
         return builder.ToString();

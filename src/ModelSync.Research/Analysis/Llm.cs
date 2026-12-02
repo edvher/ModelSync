@@ -21,6 +21,12 @@ public static class LlmPurposes
     public const string Analysis = "semantic-analysis";
     public const string MandatoryDecision = "mandatory-resolution";
     public const string SemanticDecision = "semantic-resolution";
+    /// <summary>Global discovery over a change inventory: proposes groups of ids, never findings.</summary>
+    public const string Discovery = "global-discovery";
+    /// <summary>A bounded second pass that narrows the evidence of an ambiguous finding.</summary>
+    public const string Refinement = "evidence-refinement";
+    /// <summary>A further analysis turn after the host served a context request.</summary>
+    public const string Retrieval = "context-retrieval";
 }
 
 /// <summary>Stable error codes for a failed call. A failure is never interpreted as "no conflict" or as abstention.</summary>
@@ -67,6 +73,9 @@ public sealed record LlmRequest(
 public sealed record LlmUsage(int? InputTokens, int? OutputTokens, int? CachedInputTokens)
 {
     public static readonly LlmUsage Unknown = new(null, null, null);
+
+    /// <summary>Output tokens the provider says were spent on reasoning — part of <see cref="OutputTokens"/>, not in addition to it.</summary>
+    public int? ReasoningTokens { get; init; }
 }
 
 /// <summary>The raw outcome of one provider call.</summary>
@@ -197,7 +206,20 @@ public sealed record CallRecord(
     string? ErrorDetail,
     string? FinishReason,
     string? RawResponse,
-    DateTimeOffset Timestamp);
+    DateTimeOffset Timestamp)
+{
+    /// <summary>One of <see cref="CallPhases"/>. Null in records written before phases were recorded (derive it from the purpose).</summary>
+    public string? Phase { get; init; }
+
+    /// <summary>The output cap this call was sent with.</summary>
+    public int? MaxOutputTokens { get; init; }
+
+    /// <summary>Provider-reported reasoning tokens (part of the output tokens); null when not reported.</summary>
+    public int? ReasoningTokens { get; init; }
+
+    /// <summary>Where the estimated input goes. Estimates by <see cref="InputComponents.Method"/>, not billed counts.</summary>
+    public InputComponents? EstimatedComponents { get; init; }
+}
 
 /// <summary>
 /// Sends requests through a provider while enforcing the budget and keeping
@@ -292,7 +314,13 @@ public sealed class CallLedger
             ErrorDetail: response.ErrorDetail,
             FinishReason: response.FinishReason,
             RawResponse: response.RawContent,
-            Timestamp: response.Timestamp));
+            Timestamp: response.Timestamp)
+        {
+            Phase = CallPhases.Of(request.Purpose),
+            MaxOutputTokens = request.MaxOutputTokens,
+            ReasoningTokens = response.Usage.ReasoningTokens,
+            EstimatedComponents = CallAccounting.Components(request)
+        });
         return response;
     }
 }
