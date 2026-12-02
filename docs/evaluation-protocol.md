@@ -365,3 +365,41 @@ including retries and decisions, detection-stage and resolution-stage tokens
 separately, context-limit runs explicitly, and scenario-level bootstrap
 intervals. With ten source cases the study is descriptive; a non-inferiority
 margin for recall has to be declared before the final run, not after.
+
+## After the first pilot: additional arms, views and treatments
+
+The owner's first live pilot is archived as development evidence
+(`research/results/live-pilot-v1/`). What was added afterwards is described in
+[optimization-v3.md](optimization-v3.md); for the protocol it means:
+
+- **Two scores per run.** The raw score is unchanged. The canonical score
+  counts each conflict once (`canonical-findings/1`): a native conflict the
+  model repeats is a confirmation, not a true positive plus a false positive.
+  Report both; never replace one by the other.
+- **Nine additional arms**, none of them a default: four that keep the V1
+  selector and change the representation, five that use the hybrid selector.
+  Comparisons are staged — V1 against compact (representation), compact against
+  typed (selection), typed against hybrid (lexical retrieval), hybrid against
+  global and adaptive (extra stages), packed against unpacked — with the
+  decision contract, the profile treatment, the lexicon and the output caps held
+  equal. `state-compact` and `state-scoped-v2` are the matched state arms.
+- **Profile treatment is a factor**: report-only (the first study), repair
+  without a gate, or the strict gate with repair. Report publication and
+  rejection rates next to introduced violations; `PROFILE_REJECTED` is not
+  `BLOCKED`.
+- **A no-model decision baseline.** Wherever requirement-guided decisions are
+  reported, the requirement-aware rule on the same groups and plans is reported
+  next to them, with its fallback decisions counted separately.
+- **History has two questions**: final-state conflict with history as context,
+  and history-sensitive policy conflict. They are separate strata, and for the
+  second a state arm receives identical input for both traces.
+- **Cost**: calls and estimated input by phase (discovery, analysis, refinement,
+  retrieval, resolution), failed and not-sent calls included, estimates apart
+  from provider-reported usage.
+- **Development and held-out data.** The 23 cases of the pilot, the 50
+  development cases, the corrected history set and the requirement cases are
+  development data: prompts, weights and rules were written with them in view.
+  A final evaluation needs cases designed and hashed before any call and never
+  used for tuning. No such set exists yet.
+- **What may be claimed now**: the offline figures as estimates, coverage and
+  mechanics. Nothing about the detection or decision quality of the new arms.

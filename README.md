@@ -95,6 +95,8 @@ Research extension:
 - [docs/context-selection.md](docs/context-selection.md) — the selection algorithm, footprints, hubs, incremental index, known misses.
 - [docs/core-semantics.md](docs/core-semantics.md) — native operations, compensation, the merge transaction.
 - [docs/live-runs.md](docs/live-runs.md) — running live experiments from the frontend: connection, plan, budgets, sessions, what protects the key.
+- [docs/optimization-v3.md](docs/optimization-v3.md) — the work after the first live pilot: canonical scoring, repair and the strict profile gate, change bundles, the hybrid selector, compact context and packing, bounded retrieval, requirement-guided decisions, new fixtures, and the offline results.
+- [docs/optimization-acceptance.md](docs/optimization-acceptance.md) — requirement → test mapping for that work, the commands run with their results, and what was not done.
 - [docs/evaluation-protocol.md](docs/evaluation-protocol.md) — cases, arms, metrics, budgets and sessions, the offline runs and how to read them.
 - [docs/original-cases.md](docs/original-cases.md) — the published MODELS 2025 cases: adapter rules, native encoding, oracles, findings, the `reference-original` arm.
 - [docs/repository-delta-report.md](docs/repository-delta-report.md) — requirement matrix, commands and results of the latest phase, the paper table.
@@ -163,6 +165,13 @@ msr benchmark run --cases all --out results/offline-mock
 msr benchmark plan --cases controls        # dry run: calls and tokens an experiment would send at most
 msr smoke                                  # selector parity with the research kit
 
+# optimization arms (opt-in; the six default arms are unchanged) — see docs/optimization-v3.md
+msr benchmark select --cases all --methods operation-guided,operation-guided-typed   # selection, context, packing: no provider
+msr benchmark run --cases all --methods operation-guided-typed --profile-gate strict --repair dependency-aware --out results/typed-mock
+msr benchmark resolve --cases requirements --verbose        # decision strategies without a model, on oracle-derived groups
+msr benchmark rescore research/results/live-pilot-v1/pilot-03-combined --out results/rescore   # each conflict counted once
+msr benchmark plan --config research/experiments/optimization-pilot.json                      # the prepared pilot: plan only
+
 export MODELSYNC_ORIGINAL_CASES=/path/to/llm-model-conflict-analysis   # a clone, outside this repository
 msr sources verify                         # recompute hashes against research/sources.lock.json
 msr original verify --verbose              # import the ten published cases, check the round trip
@@ -178,8 +187,11 @@ frontend's *Live runs* page, which asks for the same and a confirmation
 ([docs/live-runs.md](docs/live-runs.md)). A run directory is an append-only session:
 it is never overwritten (`--resume` continues it). The built-in cases are
 self-authored and synthetic; the published benchmark cases and the ModelSet
-corpus are read from local copies and are not included here. No live model
-call has been made in this repository. See
+corpus are read from local copies and are not included here. The only live
+results are the owner's pilot, started from the *Live runs* page and archived as
+development evidence in `research/results/live-pilot-v1/`; no agent working on
+this repository has made a live call, and none of the optimization arms has been
+run against a model. See
 [docs/evaluation-protocol.md](docs/evaluation-protocol.md).
 
 ## Using the SDK
@@ -254,8 +266,10 @@ it with its retained properties. For list items, delete always wins.
 dotnet test
 ```
 
-The suite (594 tests; 6 of them need the external inputs and are reported as
-skipped without them) covers the synchronization engine (229 tests), the
+The suite (723 tests; 6 of them need the external inputs and are reported as
+skipped without them; 129 of them belong to the optimization work —
+`tests/ModelSync.Tests/Optimization/` and the extended leakage and live-page
+tests) covers the synchronization engine (229 tests), the
 research extension including the original-case adapter and the evaluation
 hardening (243 tests, see
 [docs/modelsync-integration.md](docs/modelsync-integration.md)) and the

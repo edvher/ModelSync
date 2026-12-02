@@ -368,3 +368,14 @@ they were written; the test counts in section 3 are those of that phase.
 Nothing in the research pipeline or in an archived result set was changed by
 these, and `ModelSync.Core` only gained the additive workspace removal. The verdict files are a new result set,
 `research/results/state-space-v1/`.
+
+## Addendum — later work
+
+This report records the repository-audit phase and is kept as it was written;
+its test counts and commands are those of that phase. The work that followed
+the owner's first live pilot (third delta specification: scoring, resolution
+hardening, compact representation, a second selector, cost-aware requests,
+requirement-guided decisions, new fixtures) has its own record:
+[optimization-v3.md](optimization-v3.md) and
+[optimization-acceptance.md](optimization-acceptance.md). The suite now has 723
+tests.

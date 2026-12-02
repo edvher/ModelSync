@@ -332,6 +332,123 @@ model are dropped when the service is switched.
 It is offered on the live-run page only; the CLI's `--provider live` is
 unchanged. Tested against a stub transport, never against the real API.
 
+## D33 — A conflict is counted once; the raw score stays
+
+Rules `canonical-findings/1`: a native conflict that needs a decision is one
+finding; a SYNTACTIC report is folded into it only when its evidence contains
+exactly one native pair; a SEMANTIC report is never folded into a native
+conflict; exact duplicates are one finding; evidence is never widened. The
+canonical score is written next to the raw one, which is unchanged. Reason: in
+the pilot a model that repeated a native conflict was charged a false positive
+for agreeing with the detector.
+
+## D34 — Calls are accounted by phase and by part of the request
+
+Every call has a phase and an estimate of where its input goes. Estimates are
+characters / 4 and are never mixed with provider-reported usage. Requests can
+be captured to a local directory on demand; captured requests are not result
+artifacts.
+
+## D35 — Repair what a decision leaves behind; a strict gate is opt-in
+
+`ProfileRepair` appends native operations under three rules (a created element
+whose every attach lost: delete it; a pre-existing element whose move lost:
+back to its base owner; a reference written in the merge to a removed element:
+back to its base value). Violations are classified as baseline,
+branch-inherited or merge-introduced; the strict gate refuses only
+merge-introduced ones, as `PROFILE_REJECTED`. Report-only without repair stays
+the default and reproduces the first study. Bounded joint assignments over
+coupled native conflicts were not implemented.
+
+## D36 — Later options are identity-neutral at their default
+
+A pipeline option added after the first experiments enters `ConfigHash` only
+when it differs from its default, and a case field added later enters the case
+hash only when a case has it. Otherwise every stored session would lose its
+identity and could no longer be resumed.
+
+## D37 — The owner's live pilot is frozen as development evidence
+
+`research/results/live-pilot-v1/` holds the seven sessions without raw calls
+and without a recording (they contain the model's text, not needed for the
+figures). Analyses of it go to `live-pilot-v1-derived/`. It is development
+data: nothing tuned on it is evaluated on it.
+
+## D38 — Change bundles are a view, with citable effects
+
+Rules `change-bundles/1`. The view partitions the recorded operations; it is
+presentation and no second merge path. Effects, not only bundles, are citable,
+and a cited bundle is marked — otherwise compaction would make broad evidence
+look precise. Grouping is by causal relation the native identities justify; an
+ambiguous containment slot stays with its holder.
+
+## D39 — Version-2 contracts live beside the kit
+
+`research/contracts-v2/` holds the prompts and schemas of `analysis/2`,
+`discovery/1`, `refinement/1` and `decision/2`. The kit directory is not
+edited and the six legacy arms keep its contracts. The v2 schemas are stored
+minified: a schema is sent with every request and its size is part of the
+measured overhead.
+
+## D40 — A second selector, not a changed one
+
+`HybridSelector` is separate from `CandidateSelector`. Native seeds are kept
+unconditionally; relations are weighted by kind with a node-specificity factor;
+only strong interactions form components; weak pairs are grouped around their
+meeting node. Two choices came out of testing: an owner relation is weak
+(treating it as strong let a package rename pull in every edit below the
+package), and a shared namespace relates nothing even when the namespace itself
+is edited. The weights are ranking heuristics chosen on development cases and
+frozen as `hybrid-selection/1`; they are not validated on held-out data.
+
+## D41 — Packing is first-fit decreasing; an answer is per task
+
+A pack is sent once with the output cap once per task. A task without a valid
+answer is asked again alone, a bounded number of times; a task that is not
+returned has no answer. The four arms that keep the V1 selector are sent
+unpacked so that they differ from their legacy arm in the representation only.
+
+## D42 — A stage that fails has failed
+
+Global discovery and context retrieval are bounded and host-mediated. A failed
+discovery stage, a repeated or fruitless context request, or a spent bound is
+reported as such. There is no fallback to the full model: a fallback would have
+to be an arm of its own with its whole cost counted.
+
+## D43 — Executable requirements are input; the no-model rule is the baseline
+
+Decision protocol 2 gives each plan a host-computed effect summary and asks for
+a reason code. Executable requirements are part of a case's shared input and
+are kept apart from the oracle. The requirement-aware strategy is a documented
+rule without a model; its fallback (fewest given-up operations, LEFT on a tie)
+is positional by rule and flagged in every record. The resolution-only study
+uses oracle-derived groups, labelled, and is never an end-to-end result.
+
+## D44 — History cases: corrected, not relabelled
+
+The three cases of the first history set keep their content, hashes and
+scores. Their expectation that a voltage alone conflicts with a power rating
+assumed an equivalence nothing states; `HistoryCasesV2` adds a corrected pair
+with a stated requirement and both attributes, and a matched pair of traces
+that differ only in an executable trace predicate. Detection of a
+history-sensitive violation is a separate scope and is not resolvable by
+appended operations.
+
+## D45 — The V1 selector is measured as it is
+
+In the stress design the V1 selector runs out of memory at 10,000 elements and
+1,000 changes per branch. V1 was not optimized: it is the method of the first
+study, and changing it would change that study. The failure is recorded as a
+result; scale improvements belong to the V2 selector.
+
+## D46 — Not built in this round
+
+An incremental dependency index for the hybrid selector (Phase F); joint
+assignments; embedding retrieval; an exact tokenizer; a size-aware arm that
+chooses between `changed-compact` and the typed selector, although the stress
+data show where it would apply; a behaviour-tree domain; a 100,000-element
+run; a held-out case set. No live run of any new arm.
+
 ## Deviations from the specification
 
 | Specification | Here | Why |

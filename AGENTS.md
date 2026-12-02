@@ -6,9 +6,10 @@ Guidance for anyone — human or coding agent — changing this repository.
 
 ```bash
 dotnet build                 # .NET 10 SDK
-dotnet test                  # 594 tests, offline, a few seconds (6 are skipped without the external inputs)
+dotnet test                  # 723 tests, offline, about ten seconds (6 are skipped without the external inputs)
 dotnet run --project src/ModelSync.Research.Cli -- smoke          # selector parity with the research kit
 dotnet run --project src/ModelSync.Research.Cli -- benchmark run  # offline mock benchmark (append-only session)
+dotnet run --project src/ModelSync.Research.Cli -- benchmark select --cases all   # selection, context and packing only: no provider
 dotnet run --project src/ModelSync.Server -- --seed-demo          # server + frontend on http://localhost:5000
 dotnet run --project src/ModelSync.Exploration -- all --out <dir> --check   # state spaces + oracle verdicts (exit 1 on a failure)
 ```
@@ -82,6 +83,23 @@ See `docs/core-semantics.md`, `docs/list-synchronization.md`, `docs/conflict-cat
 - **Results are append-only.** A run directory is a session. Never delete or rewrite `runs.jsonl` / `calls.jsonl` of a session you did not just create; use `--resume` or a new directory. Do not overwrite an archived result set — add a new one (`…-v2`).
 - **Do not invent results.** Numbers in docs must come from a command you ran; say which, with its exit code.
 
+## Optimization arms (v3)
+
+See `docs/optimization-v3.md` and `docs/optimization-acceptance.md`.
+
+- **The first study is frozen.** `SelectionMethods.All` is the six legacy arms and does not grow; their selector (`CandidateSelector`), context (`ContextBuilder`), analyzer, prompts, schemas and config hashes do not change. New arms go into `SelectionMethods.V2`, are never a default, and are selectable from the CLI and the live-run page. After touching anything they share, check that the mock table of `benchmark run --cases all` is unchanged and that `smoke` still matches 36/36.
+- **New options are identity-neutral at their default.** A pipeline option added later enters `ConfigHash` only when it differs from its default; a case field added later enters the case hash only when a case has it. A stored session must stay resumable.
+- **Contracts are versioned, not edited.** `research/llm-conflict-management/` is the kit; version-2 prompts and schemas live in `research/contracts-v2/` and get a new file for every change. Rules with a version string (`canonical-findings/1`, `change-bundles/1`, `hybrid-selection/1`, `uml-class-profile/1`, `analysis/2`, `decision/2`) get a new version when their behaviour changes, and new results go to a new directory.
+- **Bundles are presentation.** `BundleView` is derived from the frozen histories; replay, conflict detection and transactions use the original operations. Every operation belongs to exactly one effect of one bundle (checked on construction). A flagged effect keeps its events; a list item keeps its identity and anchor.
+- **Evidence is what was cited as conflicting.** Supporting context and uncertain evidence are recorded and never widen a finding; a cited bundle is marked as not pinpointed; a refinement can only narrow within what was cited.
+- **A candidate is a task, a proposal is a proposal.** Neither is a finding or a decision group. Native seeds are never pruned; a weak link never merges two regions; every pruning decision is counted and logged; an unreturned task has no answer.
+- **No fallback to more context.** A failed discovery stage, an exhausted retrieval loop or a task over budget is reported as that (`FAILED`, `INSUFFICIENT_CONTEXT`, `CONTEXT_LIMIT`). Do not add a path that silently sends the full model instead.
+- **A state arm never sees history.** No operation alias, sequence number or event may reach a payload of `state-*` arms; the host's alias mapping is for scoring only.
+- **Repair follows a decision.** `ProfileRepair` appends native operations that a decided group makes necessary; it never deletes a pre-existing element, never cascades across a shared reference, never resurrects a list item, and repairs nothing no decision caused. `PROFILE_REJECTED` (the strict gate) is not `BLOCKED` (a mandatory choice that failed); keep them apart in reports and on the page.
+- **An executable requirement is input, not oracle.** `RequirementCheck` is evaluated by the host on previews and is shown to every arm as text. It never names an expected side. Oracle-derived groups exist only in `ResolutionStudy` and are labelled `ORACLE_DERIVED`; they are never counted as detected and never enter an end-to-end run.
+- **A process that ran out of memory or time is a result.** Record it (`failures.csv`); do not rerun it with a larger limit and report only the success.
+- **Offline is offline.** Selection-only figures are estimates and coverage; mock figures are mechanics. Do not write that a new arm detects or decides better until a model has been run with the owner's approval.
+
 ## State-space exploration
 
 - `StateSpaceOracle` is the one definition of the invariants. Tests, the exploration CLI and the frontend's state-space page all call it; do not re-implement a check in one of them.
@@ -115,7 +133,7 @@ See `docs/core-semantics.md`, `docs/list-synchronization.md`, `docs/conflict-cat
 - No live call in tests or in CI. `LiveRunPageTests` exercise the live-run page with the mock provider and must never be able to start a live run (they do not when the environment carries a key); `OpenAiProviderTests` use a stub transport and open no connection.
 - The server makes a live call only through `LiveRunService`, on a person's action in the frontend (owner decision, D31): a key, the per-run budget, the experiment budget and an explicit confirmation with every start and every resume. `/api/live/*` answers the local machine only. Do not add a path that starts a live call without all of these, and do not persist the key.
 - From the CLI a live run needs `--provider live --live`, an explicit per-run budget (`--max-calls` / `--max-tokens`), and the repository owner's approval of model and budget. For anything larger than one case also set the experiment budget (`--experiment-max-calls` / `--experiment-max-tokens`) and run `benchmark plan` first.
-- The prepared pilot is in `research/experiments/pilot/`. It has not been run. Do not run it, or the `reference-original` arm, without that approval. An agent working on this repository does not start a live run or the connection test itself; the page is for the owner.
+- The prepared pilots are in `research/experiments/pilot/` and `research/experiments/optimization-pilot.json`. Neither has been run by an agent. Do not run them, or the `reference-original` arm, without that approval. An agent working on this repository does not start a live run or the connection test itself; the page is for the owner.
 
 ## Conventions
 

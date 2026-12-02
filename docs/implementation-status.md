@@ -6,7 +6,11 @@ delta specifications (repository audit, ModelSet). The full requirement
 matrix of the audit phase is in
 [repository-delta-report.md](repository-delta-report.md). The state-space
 evaluation of the native engine, added afterwards, is described in
-[state-space-evaluation.md](state-space-evaluation.md).
+[state-space-evaluation.md](state-space-evaluation.md). The work after the
+owner's first live pilot — the third delta specification — is described in
+[optimization-v3.md](optimization-v3.md); its requirement-to-test mapping, the
+commands run for it and what was not done are in
+[optimization-acceptance.md](optimization-acceptance.md).
 
 ## Summary
 
@@ -17,8 +21,9 @@ evaluation of the native engine, added afterwards, is described in
 | 2 · Context extraction | done (batch + incremental join) | `Selection/`, `Context/`; [context-selection.md](context-selection.md) |
 | 3 · Resolver | done | `Analysis/`, `Resolution/`; native acceptance tests |
 | 4 · Benchmark | done for the offline arms, on synthetic and original cases; scoring, identities, budgets and durable sessions hardened | `Evaluation/`; `research/results/` |
-| 5 · Live pilot | **prepared, not run** | `research/experiments/pilot/` |
-| 6 · Final study | **not started** | needs the pilot and the owner's decisions listed below |
+| 5 · Live pilot | **run by the owner** from the live-run page (7 sessions, 619 runs, 703 calls, one model); frozen as development evidence. The pilot prepared in `research/experiments/pilot/` itself was not run. | `research/results/live-pilot-v1/`, `live-pilot-v1-derived/` |
+| – · Optimization and hardening (v3 delta) | **done offline, except Phase F**: canonical scoring, call accounting, dependency-aware repair with an opt-in strict gate, change bundles, hybrid selector, compact context, packing, bounded retrieval, decision protocol 2 with no-model strategies, corrected history fixtures, stress generator. Not built: incremental index, joint assignments, embeddings, a size-aware arm. **No new arm has been run against a model.** | [optimization-v3.md](optimization-v3.md); `research/results/optimization-v3-offline/` |
+| 6 · Final study | **not started** | needs a held-out case set, a frozen policy and the owner's decisions listed below |
 | 7 · Supplementary corpus | **partly** — ModelSet/Ecore applicability done on all 5,475 files; Arachne case studies not acquired | [modelset-applicability.md](modelset-applicability.md); `research/results/modelset-v0.9.4/` |
 | – · State-space evaluation of the engine (not a kit phase) | done within stated bounds: four scenarios, eleven invariants, every state passes at default and maximum depth | `ModelSync.Exploration`; `research/results/state-space-v1/`; [state-space-evaluation.md](state-space-evaluation.md) |
 | 8 · Artifact release | partly | README, AGENTS.md, docs, verified source lock, dataset manifest; no archive/DOI |
@@ -31,8 +36,8 @@ commit `527e9b97ed2788100abd514db879376b75a9ea3d`.
 
 ```text
 dotnet build                                              0 errors
-dotnet test                                               exit 0 — 594 passed, 0 failed, 0 skipped (both external inputs present)
-dotnet test   (without the external inputs)               exit 0 — 588 passed, 0 failed, 6 skipped (4 golden tests on the published cases,
+dotnet test                                               exit 0 — 723 passed, 0 failed, 0 skipped (both external inputs present)
+dotnet test   (without the external inputs)               exit 0 — 717 passed, 0 failed, 6 skipped (4 golden tests on the published cases,
                                                                    2 tests on the real ModelSet archive)
 modelsync-research smoke                                  exit 0 — 36/36 selector runs match the kit's smoke-results.json
 modelsync-research sources verify                         exit 0 — eisenberg2025 HASH_VERIFIED 52/52 files, commit matches;
@@ -52,6 +57,22 @@ modelsync-exploration all --check          (default depths) exit 0 — paper-lis
                                                                    mixed 1,995/1,995 states pass; 53,766 checks; none truncated
 modelsync-exploration <scenario> --depth <max> --check     exit 0 — paper-list d7 285/285, lifecycle d6 2,129/2,129, list d7 1,532/1,532,
                                                                    mixed d4 13,749/13,749 states pass; 318,510 checks; none truncated
+```
+
+Commands of the optimization work (all exit 0 unless stated; the full list
+with results is in [optimization-acceptance.md](optimization-acceptance.md)):
+
+```text
+modelsync-research benchmark run --cases all                        350 runs; per-arm table identical to the pre-change baseline
+modelsync-research benchmark run --cases all --methods <15 arms>    800 runs, all merged and converged (mock)
+modelsync-research benchmark select --cases all|history|history-v2|original
+                                                                    selection, context and packing only; no provider
+research/results/optimization-v3-offline/run_stress.sh              115 design points × 3 selector families; 5 processes
+                                                                    OUT_OF_MEMORY (the V1 selector at 10,000 elements × 1,000 changes)
+modelsync-research benchmark resolve --cases requirements|library   decision strategies on oracle-derived groups; no model
+modelsync-research benchmark rescore / replay-resolution <pilot>    canonical scores and resolution replays of the stored sessions
+modelsync-research benchmark plan --config research/experiments/optimization-pilot.json
+                                                                    54 runs, 62–257 calls, upper bound 3,153,472 tokens; nothing sent
 ```
 
 `modelsync-exploration` = `dotnet run --project src/ModelSync.Exploration --`.
@@ -141,12 +162,28 @@ were not walked through again.
   mock provider and, for OpenAI, a stub transport only — **no live path has
   ever been executed**.
 - CLI `modelsync-research`; server endpoints `/api/research/*`; web frontend.
+- Optimization work (opt-in, the first study unchanged):
+  canonical findings and rescoring; call accounting by phase and component;
+  `ProfileRepair`, the strict profile gate and resolution replay;
+  `BundleView` (bundles and effects) with nine new arms;
+  `HybridSelector` with lexical retrieval, a selection trace and local tasks;
+  `CompactContextBuilder` (protocol `analysis/2`), packing, `EvidenceAnalyzer`
+  with conflicting / supporting / uncertain evidence and optional refinement;
+  `GlobalDiscovery` and the bounded retrieval loop;
+  decision protocol 2, executable requirements, `StrategyProvider` and
+  `ResolutionStudy`; `HistoryCasesV2`, `TracePredicates`, `StressGenerator`,
+  `RequirementCases`; `SelectionStudy` and a planner that covers the new stages;
+  version-2 contracts in `research/contracts-v2/`, a category-only lexicon;
+  the new arms and settings on the live-run page.
 
 ## Decisions and prerequisites that are the owner's
 
 | Item | Kind | What is needed |
 |---|---|---|
-| Live pilot | **approval** | Model identifier, effort and the budget in `research/experiments/pilot/` (ceiling: 332 calls, 1.6 M tokens). An API key in the environment, or entered on the *Live runs* page, from which the owner can now start it. Open technical risk: whether the provider accepts the kit's schemas unchanged has never been tested. |
+| Optimization pilot | **approval** | Provider, model, effort and the budget in `research/experiments/optimization-pilot.json` (9 development cases, 5 arms; at most 257 calls, upper bound 3.2 M tokens; hard limit in the file 330 calls / 4.5 M tokens). Prepared and rehearsed on the mock; not run. |
+| Main treatment | **decision** | Whether the strict gate with repair, decision protocol 2 and the category-only lexicon become the treatment of a final study or stay ablations; whether `hybrid-selection/1` is frozen as it is. |
+| Held-out cases | **decision** | Everything so far is development data. A final study needs cases that no weight, prompt or rule was chosen on. |
+| First pilot configuration | approval | `research/experiments/pilot/` (ceiling: 332 calls, 1.6 M tokens) is still prepared and not run; the owner's own pilot used different settings. |
 | Published lexicon in the controlled arms | **decision** | The six arms use a placeholder lexicon. The published one sits in a repository without a licence; using it means loading it from the local checkout at run time (as `reference-original` does) or obtaining permission. |
 | Running `reference-original` | **decision** | Sends the published instructions and lexicon to a provider. On any model but `gpt-4o-2024-11-20` it reproduces input and protocol only. |
 | Licence of the MODELS 2025 repository | **external** | None found. Until clarified, nothing derived from its files beyond hashes, counts and findings is published here. |
@@ -156,11 +193,14 @@ were not walked through again.
 
 | Item | Status |
 |---|---|
-| `operation-guided-global` (change inventory), `operation-guided-adaptive` (tool loop) | not implemented. The OV2 miss on the original cases is a concrete case the global arm is meant for. |
-| Context subdivision for over-budget candidates | not implemented; `CONTEXT_LIMIT` blocks (5 runs on the original cases at the default cap). |
-| Incremental footprints | not implemented; only the candidate join is incremental. |
-| Structural validation as a gate | not done on purpose (D22); it reports. |
-| Orphans after `state-scoped` compensation | observed and reported; not fixed. |
+| `operation-guided-global`, `operation-guided-adaptive` | implemented and tested with scripted providers; never run against a model. On the original cases the hybrid arm covers the OV2 conflict V1 misses (19/19 against 18/19, selection only). |
+| Over-budget candidates | the hybrid selector builds local tasks that stayed within budget at every stress point; the V1 arms still end as `CONTEXT_LIMIT` there, and V1 runs out of memory at 10,000 elements × 1,000 changes (D45). |
+| Size-aware choice of arm | not implemented. Where everything fits one request `changed-compact` is the smallest arm; the typed selector is larger than `changed-only` when many changes sit in a small model. |
+| Incremental selection | V1: only the candidate join is incremental. Hybrid selector: batch only (Phase F not built). |
+| Joint assignments over coupled native conflicts | not implemented; a group is decided all-LEFT or all-RIGHT. |
+| Structural validation as a gate | opt-in (`--profile-gate strict`, D35); the default still reports only (D22). |
+| Orphans after a decision | repaired by `--repair dependency-aware` where the decision explains them; otherwise reported. |
+| Exact tokenizer, embeddings | not implemented; token figures are characters / 4. |
 | Preservation assertion `ELEMENT_ALIVE` does not notice detachment | known; the structural validator covers it. |
 | Cost estimation, concurrency, cache-token accounting | not implemented. |
 | Restoring removed list items | native limitation; `UNSUPPORTED`. |
@@ -198,8 +238,14 @@ were not walked through again.
 - Convergence beyond the explored bounds as a proven property. The
   exploration is complete within its bound, not complete; nothing here is a
   proof.
-- Anything about LLM detection, classification or decision quality. No model
-  was called.
+- Anything general about LLM detection, classification or decision quality.
+  The only model results are the owner's pilot: one model, one repetition, 23
+  development cases, a lexicon whose descriptions contain the scenarios of five
+  of the six families (`research/lexicon/README.md`). It is development
+  evidence.
+- Anything about the detection or decision quality of the optimization arms.
+  None of them has been run against a model; their figures are token estimates,
+  candidate coverage and mock mechanics.
 - A reproduction of the published results. The reconstructed histories are
   the adapter's; the published responses were only parsed.
 - That the import equals the authors' modified models: those are not
@@ -214,4 +260,5 @@ were not walked through again.
   the core enforces none of the declared bounds, types, containment or
   opposites, and has no ordered-set or bag kind.
 - Anything comparable to Arachne's generation and compilation figures.
-- The paper's hypotheses H1–H3. No live evaluation has taken place.
+- The paper's hypotheses H1–H3. The owner's pilot is development evidence on
+  development cases, not an evaluation; no held-out evaluation has taken place.

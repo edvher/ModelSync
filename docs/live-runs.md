@@ -132,6 +132,33 @@ shows what the provider reports.
 - A run does not survive a server restart; it is recorded as interrupted and
   can be resumed.
 
+## Optimization arms and settings
+
+![The experiment card with the optimization arms](figures/live-runs-optimization.png)
+
+The experiment card has a second, unticked row of **optimization arms** and two
+blocks of settings. Left at their defaults they change nothing: a run is then
+exactly the first study's, with the same identity.
+
+| Setting | Values | Meaning |
+|---|---|---|
+| Profile gate | `report-only` · `strict` | `strict` publishes nothing whose merge introduces a violation of the declared structural profile. The run is then `PROFILE_REJECTED` — a verdict about the profile, shown apart from a failed mandatory choice. |
+| Repair | `none` · `dependency-aware` | Appends the native operations a decision makes necessary (an attribute created under a class that was deleted, …). |
+| Decision protocol | `v1` · `v2` | `v2` gives the decider an effect summary per plan and asks for a reason code. |
+| Lexicon | `placeholder` · `category-only` | The lexicon without examples (`research/lexicon/README.md`). |
+| Packing, tasks per request | `first-fit-decreasing` · `none` | Several tasks in one request for the arms that use the hybrid selector; each task is validated on its own. |
+| Retrieval rounds, turns, cumulative input | numbers | Bounds of the context loop of `operation-guided-adaptive`. |
+| Discovery in the adaptive arm, refine broad evidence | switches | Optional extra stages; each is calls against the budget. |
+
+The card shows the versions and hashes a run is identified by (bundle rules,
+analysis protocol, selector policy, profile, prompt and schema). A plan covers
+the new stages: packs, the retry of single tasks, retrieval turns, discovery and
+refinement calls. An opened session lists calls and estimated input **per phase**
+for every arm — DISCOVERY and RETRIEVAL appear only where an arm has that stage.
+
+"Nine development cases of the optimization pilot" in the case list is the case
+set of `research/experiments/optimization-pilot.json`.
+
 ## API
 
 | Request | Does |
