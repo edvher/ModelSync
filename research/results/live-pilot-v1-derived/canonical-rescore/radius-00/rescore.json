@@ -1,0 +1,8 @@
+{
+  "rules": "canonical-findings/1",
+  "source": "radius-00",
+  "note": "Derived from stored run records; the stored session was not modified. Raw scores are the stored ones.",
+  "runs": 120,
+  "rescored": 120,
+  "unavailable": {}
+}

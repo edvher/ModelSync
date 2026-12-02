@@ -1,0 +1,8 @@
+{
+  "experimentId": "pilot-02-controls",
+  "definitionHash": "775037b6b10238133eef2ade3f4ddbcf",
+  "casesHash": "80f3f94804eef3687577320a2f9b65c6",
+  "providerMode": "live",
+  "model": "gpt-6-luna",
+  "codeCommit": "d8ae82bb7c6cd967000b50cdacc1e14135e0c28c"
+}

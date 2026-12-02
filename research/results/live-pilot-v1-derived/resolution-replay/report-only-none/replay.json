@@ -1,0 +1,28 @@
+{
+  "kind": "resolution replay",
+  "note": "Stored findings and decisions recomposed under the stated profile treatment. No provider was called; detection is unchanged by construction.",
+  "gate": "ReportOnly",
+  "repair": "None",
+  "profileId": "uml-class-profile/1",
+  "runs": 619,
+  "replayed": 396,
+  "published": 396,
+  "runsWithIntroducedStored": 90,
+  "runsWithIntroducedNow": 90,
+  "repairs": 0,
+  "repairsByRule": {},
+  "profileRejected": 0,
+  "blocked": 0,
+  "decisionsNoLongerAdmissible": 0,
+  "preservationHeld": 409,
+  "preservationChecked": 409,
+  "converged": 396,
+  "remainingViolations": {
+    "containment-owner-present: Attribute attr-wattage 'wattage' has no owner": 69,
+    "containment-single-owner: Attribute attr-spec 'spec' is owned by ac-supply and cspec": 13,
+    "containment-owner-present: Operation op-maxpower 'getMaxPower' has no owner": 8
+  },
+  "unavailable": {
+    "the deterministic baseline is the native update; it has no plans to recompose": 223
+  }
+}

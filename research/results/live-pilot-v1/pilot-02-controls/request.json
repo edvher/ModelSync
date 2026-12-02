@@ -1,0 +1,25 @@
+{
+  "provider": "live",
+  "experimentId": "pilot-02-controls",
+  "cases": "controls",
+  "methods": [
+    "state-full",
+    "operations-full",
+    "state-scoped",
+    "operation-guided",
+    "static-only",
+    "changed-only"
+  ],
+  "repetitions": 1,
+  "radius": 1,
+  "seed": 42,
+  "maxCalls": 20,
+  "maxTokens": 100000,
+  "experimentMaxCalls": 250,
+  "experimentMaxTokens": 600000,
+  "scopedTokenCap": 8192,
+  "skipSemanticOnError": false,
+  "model": "gpt-6-luna",
+  "timeoutSeconds": 120,
+  "api": "openai"
+}

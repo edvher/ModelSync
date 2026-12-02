@@ -1,0 +1,24 @@
+{
+  "kind": "resolution replay",
+  "note": "Stored findings and decisions recomposed under the stated profile treatment. No provider was called; detection is unchanged by construction.",
+  "gate": "Strict",
+  "repair": "None",
+  "profileId": "uml-class-profile/1",
+  "runs": 619,
+  "replayed": 396,
+  "published": 306,
+  "runsWithIntroducedStored": 90,
+  "runsWithIntroducedNow": 0,
+  "repairs": 0,
+  "repairsByRule": {},
+  "profileRejected": 21,
+  "blocked": 69,
+  "decisionsNoLongerAdmissible": 69,
+  "preservationHeld": 233,
+  "preservationChecked": 233,
+  "converged": 306,
+  "remainingViolations": {},
+  "unavailable": {
+    "the deterministic baseline is the native update; it has no plans to recompose": 223
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "experimentId": "pilot-02-controls",
+  "providerMode": "live",
+  "model": "gpt-6-luna",
+  "notice": "Live model calls. Synthetic self-authored cases. Scope claims to the listed cases, model and configuration.",
+  "seed": 42,
+  "repetitions": 1,
+  "methods": [
+    "state-full",
+    "operations-full",
+    "state-scoped",
+    "operation-guided",
+    "static-only",
+    "changed-only"
+  ],
+  "includeDeterministicBaseline": true,
+  "radius": 1,
+  "includeStaticHints": false,
+  "semanticFailurePolicy": "Block",
+  "budget": {
+    "maxCalls": 20,
+    "maxTotalTokens": 100000
+  },
+  "experimentBudget": {
+    "maxCalls": 250,
+    "maxTotalTokens": 600000
+  },
+  "definitionHash": "775037b6b10238133eef2ade3f4ddbcf",
+  "codeCommit": "d8ae82bb7c6cd967000b50cdacc1e14135e0c28c",
+  "codeCommitNote": "HEAD of the checkout when the session ran; uncommitted changes are not detected.",
+  "contractHashes": {
+    "schemas/analysis.schema.json": "2067056aaac66d90",
+    "schemas/mandatory-decision.schema.json": "6ff20645526460c4",
+    "schemas/semantic-decision.schema.json": "54ca1a4a248c3e9a",
+    "prompts/semantic-analysis.md": "ee6714ba20f4fdc3",
+    "prompts/mandatory-resolution.md": "a4509933bc453baa",
+    "prompts/semantic-resolution.md": "3437c46f583d4b94",
+    "lexicon/placeholder-lexicon-v0.json": "0c03b5544669593b"
+  },
+  "hashSchemes": {
+    "hash": "legacy v1: 64-bit hash over one concatenated operation list",
+    "hashV2": "modelsync-case/2: SHA-256 over structured base/left/right arrays, requirements, provenance and factors",
+    "oracleHash": "modelsync-oracle/1: SHA-256 of the oracle; never part of the case hash"
+  },
+  "cases": [
+    {
+      "id": "neg-benign-shared-owner",
+      "hash": "b7475655663a69e9",
+      "hashV2": "3f3239474c603716a15c9d97c954dd3f80967027b725309da590c5adc3504274",
+      "oracleHash": "d6d9e6a276a4a75fd6b93f4d3698153c174d3d9101714c90b423bf9fd46565d6",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "neg-disjoint",
+      "hash": "f1935ef3c6dae274",
+      "hashV2": "b1c4596efa3c33aeaf964c49d34d61a6114e9e6549d8d62630847d2e0ce0cfa4",
+      "oracleHash": "0c8907edd2dd62176409e99d1326c75f2a91cac0ca9dfd56dff273c25f67de30",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "neg-hub-only",
+      "hash": "a0dc03b6b9709f79",
+      "hashV2": "fe566ebb8f944729195818f7b2cde8d6cfca30089573f3b41e7b48174fcdddfa",
+      "oracleHash": "0c8907edd2dd62176409e99d1326c75f2a91cac0ca9dfd56dff273c25f67de30",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "limit-disconnected-alias",
+      "hash": "68b7c51bc1f04e5b",
+      "hashV2": "2f8f6b03b7e696d78e047841e8e1f60eb8a4b295ea8b11e186006529c63113f5",
+      "oracleHash": "371fe0289cee0c70d395436707e8180aa5b10450b39a4d984f24fd017881b966",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "dist-dependency-1",
+      "hash": "0f7596b945e9d253",
+      "hashV2": "5b96ccf3b369c46e32270b036c52c8d2e767278c390cbf8fff70fc73544a6e62",
+      "oracleHash": "027d06f50e4d4c76df508dfe0f687827085fb886cadc459929612df3ee67f165",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "dist-dependency-2",
+      "hash": "e6787d3606e9aad0",
+      "hashV2": "049d10b6fcfb3d5cd6aa07f799b411dccb319b58ca802da3f63137339c1848f5",
+      "oracleHash": "885b4a600cbb1d1c9f3b9ec9a916ba455b6c5a749fbb2f17ac3c120b22d9875d",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "net-zero-history",
+      "hash": "c1cec7c5063187f0",
+      "hashV2": "fe6e5ee0b8eae6be92bec6ee71aa7862715a52048196e4ae1eb30f470e699671",
+      "oracleHash": "50017e8c4edaa85923f404d55817360f957fcb37a61f9e3b3c694da1fbedf074",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "one-sided",
+      "hash": "acf1c20ceefda05b",
+      "hashV2": "1a56761b62e66582e43d3a06e64d50326a2e87521a8f1352d83d0594f2d3645f",
+      "oracleHash": "0c8907edd2dd62176409e99d1326c75f2a91cac0ca9dfd56dff273c25f67de30",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "syn-rename-rename",
+      "hash": "3f8cc4b8aa02c4f3",
+      "hashV2": "3ee98e102982504831413cdc02a2a99f03e477b8a44b18f6edba2d52bb7bbaa4",
+      "oracleHash": "5519bc93cad2aa048900c1f606582e5641d23899709f1c253bc7a977a2ad61a6",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "syn-list-order",
+      "hash": "d0b88e7b0cf981b7",
+      "hashV2": "13330a9122cbb00e6b30621d0dbaff7cb37ac2a2f958a0e385c13d05cfd5ef07",
+      "oracleHash": "a03c930a438b26840d44ebab814f7edf625bfb056c47e7eac3cfdddb3f8acebb",
+      "provenance": "SYNTHETIC_CONTROL"
+    }
+  ],
+  "plannedRuns": 70,
+  "resumedRuns": 0,
+  "executionCounts": {
+    "COMPLETE": 70
+  },
+  "runCount": 70,
+  "callCount": 49,
+  "startedAt": "2026-12-01T08:14:30.0722905+00:00",
+  "finishedAt": "2026-12-01T08:16:01.4764041+00:00"
+}
