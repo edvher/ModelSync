@@ -267,6 +267,75 @@ public sealed class LiveRunPageTests : IDisposable
     }
 
     [Fact]
+    public async Task TheOptimizationArms_AndTheirSettings_AreSelectable_PlannedAndRehearsed()
+    {
+        await using var server = NewServer();
+        var client = server.CreateClient();
+
+        // The page is told what can be chosen, the defaults, and the versions a run is identified by.
+        var options = await Ok(client.GetAsync("/api/live/options"));
+        Assert.Equal(6, options.GetProperty("methods").GetArrayLength()); // the default arms do not grow
+        var arms = options.GetProperty("optimizationMethods").EnumerateArray().Select(a => a.GetString()).ToList();
+        Assert.Contains("operation-guided-typed", arms);
+        Assert.Contains("operation-guided-adaptive", arms);
+        var optimization = options.GetProperty("optimization");
+        Assert.Equal("change-bundles/1", optimization.GetProperty("versions").GetProperty("bundles").GetString());
+        Assert.Equal("analysis/2", optimization.GetProperty("versions").GetProperty("analysisProtocol").GetString());
+        Assert.Equal(16, optimization.GetProperty("versions").GetProperty("selectorPolicyHash").GetString()!.Length);
+        Assert.Contains("strict", optimization.GetProperty("profileGates").EnumerateArray().Select(x => x.GetString()));
+
+        object Request(string id, string? gate = null, string? packing = null) => new
+        {
+            provider = "mock", experimentId = id, cases = "optimization-pilot",
+            methods = new[] { "operation-guided", "operation-guided-typed", "operation-guided-adaptive" },
+            maxCalls = 30, maxTokens = 400_000, experimentMaxCalls = 400, experimentMaxTokens = 5_000_000, confirm = true,
+            profileGate = gate, repair = gate is null ? null : "dependency-aware", decisionProtocol = gate is null ? null : "v2",
+            lexicon = gate is null ? null : "category-only", packing, retrievalRounds = 1, discoveryInAdaptive = true
+        };
+
+        // A plan covers the new stages and calls nothing; a setting changes the experiment's identity.
+        var plan = await Ok(client.PostAsJsonAsync("/api/live/plan", Request("opt-plan")));
+        Assert.Equal(9, plan.GetProperty("cases").GetInt32());
+        var strict = await Ok(client.PostAsJsonAsync("/api/live/plan", Request("opt-plan", gate: "strict")));
+        Assert.NotEqual(plan.GetProperty("definitionHash").GetString(), strict.GetProperty("definitionHash").GetString());
+        var unpacked = await Ok(client.PostAsJsonAsync("/api/live/plan", Request("opt-plan", packing: "none")));
+        Assert.True(unpacked.GetProperty("minCalls").GetInt64() >= plan.GetProperty("minCalls").GetInt64());
+        Assert.False(Directory.Exists(Path.Combine(_results, "opt-plan")));
+
+        Assert.Contains("profile gate", await Refused(client.PostAsJsonAsync("/api/live/plan", Request("opt-plan", gate: "lenient"))));
+        Assert.Contains("packing", await Refused(client.PostAsJsonAsync("/api/live/plan", Request("opt-plan", packing: "random"))));
+
+        // A rehearsal runs them end to end with the mock; its session shows the phases.
+        Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsJsonAsync("/api/live/runs", Request("opt-rehearsal", gate: "strict"))).StatusCode);
+        var done = await WaitUntilFinished(client);
+        Assert.Equal("COMPLETED", done.GetProperty("state").GetString());
+        Assert.Equal(36, done.GetProperty("finishedRuns").GetInt32()); // nine cases × (three arms + the baseline)
+
+        var detail = await Ok(client.GetAsync("/api/live/sessions/opt-rehearsal"));
+        var methods = detail.GetProperty("summary").GetProperty("methods").EnumerateArray().ToList();
+        var adaptive = methods.Single(m => m.GetProperty("method").GetString() == "operation-guided-adaptive");
+        Assert.Contains("DISCOVERY", adaptive.GetProperty("phases").EnumerateArray().Select(p => p.GetProperty("phase").GetString()));
+        var legacy = methods.Single(m => m.GetProperty("method").GetString() == "operation-guided");
+        Assert.DoesNotContain("DISCOVERY", legacy.GetProperty("phases").EnumerateArray().Select(p => p.GetProperty("phase").GetString()));
+
+        // The settings are stored with the session, so it can be repeated; no run abstained on a mandatory group.
+        var stored = JsonDocument.Parse(File.ReadAllText(Path.Combine(_results, "opt-rehearsal", "request.json"))).RootElement;
+        Assert.Equal("strict", stored.GetProperty("profileGate").GetString());
+        Assert.Equal("category-only", stored.GetProperty("lexicon").GetString());
+        foreach (var line in File.ReadLines(Path.Combine(_results, "opt-rehearsal", "runs.jsonl")))
+        {
+            var run = JsonDocument.Parse(line).RootElement;
+            if (run.GetProperty("method").GetString() == "deterministic")
+            {
+                continue; // the native baseline decides by a fixed policy and records no accepted decision
+            }
+
+            Assert.Equal(run.GetProperty("mandatoryDetected").GetInt32(), run.GetProperty("mandatoryAccepted").GetInt32());
+            Assert.Contains(run.GetProperty("status").GetString(), new[] { "MERGED", "PROFILE_REJECTED" });
+        }
+    }
+
+    [Fact]
     public async Task TheExperimentBudget_StopsARun_AndTheRestStaysInTheRecords()
     {
         await using var server = NewServer();

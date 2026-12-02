@@ -75,6 +75,36 @@ public static class LiveEndpoints
         {
             methods = ModelSync.Research.Selection.SelectionMethods.All,
             optimizationMethods = ModelSync.Research.Selection.SelectionMethods.V2,
+            // What the optimization settings can be, their defaults, and the versions a run is identified by.
+            optimization = new
+            {
+                profileGates = new[] { "report-only", "strict" },
+                repairs = new[] { "none", "dependency-aware" },
+                decisionProtocols = new[] { "v1", "v2" },
+                lexicons = new[] { "placeholder", "category-only" },
+                packings = ModelSync.Research.Context.PackingModes.All,
+                defaults = new
+                {
+                    packing = new ModelSync.Research.Pipeline.OptimizationOptions().Packing,
+                    maxTasksPerPack = new ModelSync.Research.Pipeline.OptimizationOptions().MaxTasksPerPack,
+                    retrievalRounds = new ModelSync.Research.Context.RetrievalPolicy().MaxRounds,
+                    retrievalTurns = new ModelSync.Research.Context.RetrievalPolicy().MaxTurns,
+                    retrievalInputCap = new ModelSync.Research.Context.RetrievalPolicy().MaxCumulativeInputTokens
+                },
+                versions = new
+                {
+                    bundles = ModelSync.Research.Selection.BundleView.Version,
+                    analysisProtocol = ModelSync.Research.Context.CompactContextBuilder.Protocol,
+                    selector = ModelSync.Research.Selection.HybridPolicy.Version,
+                    selectorPolicyHash = new ModelSync.Research.Selection.HybridPolicy().Hash,
+                    profile = ModelSync.Research.Resolution.ProfileOptions.ProfileId,
+                    decisionProtocol = ModelSync.Research.Resolution.DecisionProtocols.V2,
+                    canonicalFindings = ModelSync.Research.Evaluation.FindingCanonicalizer.Version,
+                    analysisPromptV2 = ResearchContracts.Hash(ResearchContracts.AnalysisPromptV2),
+                    analysisSchemaV2 = ResearchContracts.Hash(ResearchContracts.AnalysisSchemaV2),
+                    categoryOnlyLexicon = ResearchContracts.Hash(ResearchContracts.CategoryOnlyLexicon)
+                }
+            },
             cases = LiveRunService.CaseSelectors,
             providers = new[] { ProviderModes.Live, ProviderModes.Mock }
         }));

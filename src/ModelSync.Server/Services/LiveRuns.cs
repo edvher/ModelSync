@@ -50,6 +50,26 @@ public sealed record LiveExperimentRequest
     public string? Api { get; init; }
     /// <summary>The person's explicit go-ahead. Never stored as true: every start needs it again.</summary>
     public bool? Confirm { get; init; }
+
+    // ---- Optimization study. Left out = the library's defaults, so the identity of a session
+    // ---- started before these settings existed is unchanged.
+
+    /// <summary>report-only (default) or strict.</summary>
+    public string? ProfileGate { get; init; }
+    /// <summary>none (default) or dependency-aware.</summary>
+    public string? Repair { get; init; }
+    /// <summary>v1 (default, the first-study decision contract) or v2 (effect summaries and reason codes).</summary>
+    public string? DecisionProtocol { get; init; }
+    /// <summary>placeholder (default) or category-only.</summary>
+    public string? Lexicon { get; init; }
+    /// <summary>How the optimization arms put tasks into requests: first-fit-decreasing (default) or none.</summary>
+    public string? Packing { get; init; }
+    public int? MaxTasksPerPack { get; init; }
+    public int? RetrievalRounds { get; init; }
+    public int? RetrievalTurns { get; init; }
+    public int? RetrievalInputCap { get; init; }
+    public bool? DiscoveryInAdaptive { get; init; }
+    public bool? RefineEvidence { get; init; }
 }
 
 /// <summary>One finished run, as the progress view lists it.</summary>
@@ -77,7 +97,15 @@ public sealed partial class LiveRunService
 {
     public const string ResultsVariable = "MODELSYNC_LIVE_RESULTS";
     public static readonly string[] Efforts = { "low", "medium", "high", "xhigh", "max" };
-    public static readonly string[] CaseSelectors = { "isolated", "controls", "combined", "library", "history", "original-isolated", "original-combined", "original" };
+    public static readonly string[] CaseSelectors =
+    {
+        "isolated", "controls", "combined", "library", "history", "history-v2", "requirements", "optimization-pilot",
+        "original-isolated", "original-combined", "original"
+    };
+
+    /// <summary>The nine development cases of <c>research/experiments/optimization-pilot.json</c>.</summary>
+    public const string OptimizationPilotCases =
+        "ov1,ov3,ov4,v1,combined-2c-2n,combined-4c-4n,neg-benign-shared-owner,hist2-policy-violation,hist2-policy-clean";
 
     public static readonly string[] Apis = { "anthropic", "openai", "azure-openai" };
 
@@ -297,6 +325,9 @@ public sealed partial class LiveRunService
             "combined" => SyntheticCaseLibrary.Combined(),
             "controls" => SyntheticCaseLibrary.Controls(),
             "history" => SyntheticCaseLibrary.History(),
+            "history-v2" => HistoryCasesV2.All(),
+            "requirements" => RequirementCases.All(),
+            "optimization-pilot" => OptimizationPilotCases.Split(',').Select(id => SyntheticCaseLibrary.Find(id)!).ToList(),
             "generated" => CaseGenerator.Matrix(seed),
             "all" => SyntheticCaseLibrary.All().Concat(CaseGenerator.Matrix(seed)).ToList(),
             _ when selector.Split(',').All(id => id.Trim().StartsWith("orig-", StringComparison.Ordinal)) =>
@@ -354,6 +385,45 @@ public sealed partial class LiveRunService
             throw new ArgumentException("Retries are between 0 and 5.");
         }
 
+        // Settings of the optimization study: names only select among the library's own options.
+        static T Choice<T>(string? value, string name, params (string Key, T Value)[] choices)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return choices[0].Value;
+            }
+
+            foreach (var (key, chosen) in choices)
+            {
+                if (key == value.Trim())
+                {
+                    return chosen;
+                }
+            }
+
+            throw new ArgumentException($"Unknown {name} '{value}' ({string.Join(" | ", choices.Select(c => c.Key))}).");
+        }
+
+        var profile = new ProfileOptions(
+            Choice(request.ProfileGate, "profile gate", ("report-only", ProfileGate.ReportOnly), ("strict", ProfileGate.Strict)),
+            Choice(request.Repair, "repair", ("none", RepairPolicy.None), ("dependency-aware", RepairPolicy.DependencyAware)));
+        var decisionProtocol = Choice<string?>(request.DecisionProtocol, "decision protocol", ("v1", null), ("v2", DecisionProtocols.V2));
+        var lexicon = Choice<string?>(request.Lexicon, "lexicon", ("placeholder", null), ("category-only", PipelineOptions.CategoryOnlyLexicon));
+        var defaults = new OptimizationOptions();
+        var optimization = defaults with
+        {
+            Packing = Choice(request.Packing, "packing", (PackingModes.FirstFitDecreasing, PackingModes.FirstFitDecreasing), (PackingModes.None, PackingModes.None)),
+            MaxTasksPerPack = Math.Clamp(request.MaxTasksPerPack ?? defaults.MaxTasksPerPack, 1, 64),
+            DiscoveryInAdaptive = request.DiscoveryInAdaptive == true,
+            Refinement = defaults.Refinement with { Enabled = request.RefineEvidence == true },
+            Retrieval = defaults.Retrieval with
+            {
+                MaxRounds = Math.Clamp(request.RetrievalRounds ?? defaults.Retrieval.MaxRounds, 0, 8),
+                MaxTurns = Math.Clamp(request.RetrievalTurns ?? defaults.Retrieval.MaxTurns, 1, 12),
+                MaxCumulativeInputTokens = Math.Clamp(request.RetrievalInputCap ?? defaults.Retrieval.MaxCumulativeInputTokens, 1024, 2_000_000)
+            }
+        };
+
         var seed = request.Seed ?? 42;
         var cases = SelectCases(string.IsNullOrWhiteSpace(request.Cases) ? "isolated" : request.Cases.Trim(), seed);
         if (cases.Count == 0)
@@ -374,8 +444,11 @@ public sealed partial class LiveRunService
                 Analyzer = new AnalyzerOptions(analysisOutput, retries),
                 Reconciler = new ReconcilerOptions(resolutionOutput, retries, request.SkipSemanticOnError == true
                     ? SemanticFailurePolicy.SkipSemanticOnError
-                    : SemanticFailurePolicy.Block),
-                Context = new ContextPolicy { MaxScopedInputTokens = request.ScopedTokenCap ?? new ContextPolicy().MaxScopedInputTokens }
+                    : SemanticFailurePolicy.Block) { DecisionProtocol = decisionProtocol },
+                Context = new ContextPolicy { MaxScopedInputTokens = request.ScopedTokenCap ?? new ContextPolicy().MaxScopedInputTokens },
+                Profile = profile,
+                LexiconVariant = lexicon,
+                Optimization = optimization
             },
             ExperimentBudget = new LlmBudget(request.ExperimentMaxCalls.Value, request.ExperimentMaxTokens.Value),
             CodeCommit = CodeCommit()

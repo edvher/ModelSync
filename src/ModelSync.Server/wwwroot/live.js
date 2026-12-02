@@ -28,6 +28,9 @@ const CASES = {
   combined: "combined cases (synthetic)",
   library: "all 20 hand-written (synthetic)",
   history: "three history controls (synthetic)",
+  "history-v2": "five corrected history cases (synthetic)",
+  requirements: "seven cases with executable requirements (synthetic)",
+  "optimization-pilot": "nine development cases of the optimization pilot (synthetic)",
   "original-isolated": "six isolated original cases",
   "original-combined": "four combined original cases",
   original: "all ten original cases",
@@ -36,6 +39,9 @@ const DEFAULTS = {
   provider: "live", experimentId: "", cases: "isolated", methods: null, repetitions: 1, radius: 1, seed: 42,
   maxCalls: 20, maxTokens: 150000, experimentMaxCalls: "", experimentMaxTokens: "", scopedTokenCap: "", skipSemanticOnError: false,
   analysisMaxOutputTokens: "", resolutionMaxOutputTokens: "", maxRetries: "",
+  // Optimization study: everything at its default leaves a run exactly as it was before these settings existed.
+  profileGate: "report-only", repair: "none", decisionProtocol: "v1", lexicon: "placeholder", packing: "first-fit-decreasing",
+  maxTasksPerPack: "", retrievalRounds: "", retrievalTurns: "", retrievalInputCap: "", discoveryInAdaptive: false, refineEvidence: false,
 };
 // What the library uses when a model-call setting is left empty.
 const CALL_DEFAULTS = { analysisMaxOutputTokens: 1024, resolutionMaxOutputTokens: 1024, maxRetries: 1 };
@@ -72,6 +78,7 @@ const NUMERIC = {
   repetitions: "Repetitions", seed: "Seed", maxCalls: "Calls per run", maxTokens: "Tokens per run",
   experimentMaxCalls: "Calls, whole experiment", experimentMaxTokens: "Tokens, whole experiment", scopedTokenCap: "Scoped context cap",
   analysisMaxOutputTokens: "Analysis max output tokens", resolutionMaxOutputTokens: "Resolution max output tokens", maxRetries: "Max retries",
+  maxTasksPerPack: "Tasks per request", retrievalRounds: "Retrieval rounds", retrievalTurns: "Analysis turns per task", retrievalInputCap: "Cumulative input per task",
 };
 
 export async function liveView(view) {
@@ -121,6 +128,17 @@ export async function liveView(view) {
     analysisMaxOutputTokens: number(state.form.analysisMaxOutputTokens),
     resolutionMaxOutputTokens: number(state.form.resolutionMaxOutputTokens),
     maxRetries: number(state.form.maxRetries),
+    profileGate: state.form.profileGate,
+    repair: state.form.repair,
+    decisionProtocol: state.form.decisionProtocol,
+    lexicon: state.form.lexicon,
+    packing: state.form.packing,
+    maxTasksPerPack: number(state.form.maxTasksPerPack),
+    retrievalRounds: number(state.form.retrievalRounds),
+    retrievalTurns: number(state.form.retrievalTurns),
+    retrievalInputCap: number(state.form.retrievalInputCap),
+    discoveryInAdaptive: state.form.discoveryInAdaptive,
+    refineEvidence: state.form.refineEvidence,
   });
   // The plan depends on everything except the name and the provider.
   const planKey = () => JSON.stringify({ ...request(), experimentId: null, provider: null });
@@ -282,6 +300,10 @@ export async function liveView(view) {
     const methods = h("div", { class: "row tight" }, options.methods.map((m) => h("label", { class: "check" },
       h("input", { type: "checkbox", checked: f.methods.includes(m), onchange: (event) => set("methods", event.target.checked ? [...f.methods, m] : f.methods.filter((x) => x !== m)) }), m)));
 
+    const opt = options.optimization;
+    const optimizationArms = h("div", { class: "row tight" }, options.optimizationMethods.map((m) => h("label", { class: "check" },
+      h("input", { type: "checkbox", checked: f.methods.includes(m), onchange: (event) => set("methods", event.target.checked ? [...f.methods, m] : f.methods.filter((x) => x !== m)) }), m)));
+
     const keyMissing = live && state.connection.keySource === "none";
     const modelMissing = live && !state.connection.model;
     const canStart = planned && !running() && !keyMissing && !modelMissing && f.methods.length > 0 && (!live || state.confirmed);
@@ -303,6 +325,25 @@ export async function liveView(view) {
       !state.connection.originalCasesAvailable ? h("p", { class: "muted small" }, "The original MODELS 2025 cases are offered when the server is started with MODELSYNC_ORIGINAL_CASES pointing at a local checkout.") : null,
       h("div", { class: "live-block" }, h("div", { class: "live-label" }, "Arms"), methods,
         h("span", { class: "muted small" }, "The deterministic baseline (no model) always runs alongside.")),
+      h("div", { class: "live-block" }, h("div", { class: "live-label" }, "Optimization arms"), optimizationArms,
+        h("span", { class: "muted small" }, "Opt-in, none selected by default. The first four keep the V1 selector and change only the representation (compact bundles, compact context); the others use the hybrid selector. They speak protocol analysis/2 and are scored like every other arm.")),
+      h("div", { class: "live-block" }, h("div", { class: "live-label" }, "Resolution"),
+        h("div", { class: "toolbar" },
+          field("Profile gate", select(opt.profileGates, f.profileGate, (v) => set("profileGate", v))),
+          field("Repair", select(opt.repairs, f.repair, (v) => set("repair", v))),
+          field("Decision protocol", select(opt.decisionProtocols, f.decisionProtocol, (v) => set("decisionProtocol", v))),
+          field("Lexicon", select(opt.lexicons, f.lexicon, (v) => set("lexicon", v)))),
+        h("span", { class: "muted small" }, "Defaults reproduce the first study: violations are reported, nothing is repaired, the first decision contract, the placeholder lexicon. “strict” publishes nothing whose merge introduces a violation of the declared profile (the run is then PROFILE_REJECTED — a profile verdict, not a failed mandatory choice); “dependency-aware” adds the repairs a decision makes necessary; “v2” gives the decider an effect summary per plan and asks for a reason code; “category-only” is the lexicon without examples.")),
+      h("div", { class: "live-block" }, h("div", { class: "live-label" }, "Packing and retrieval"),
+        h("div", { class: "toolbar" },
+          field("Packing", select(opt.packings, f.packing, (v) => set("packing", v))),
+          field("Tasks per request", text("maxTasksPerPack", { size: 4, inputmode: "numeric", placeholder: String(opt.defaults.maxTasksPerPack) })),
+          field("Retrieval rounds", text("retrievalRounds", { size: 4, inputmode: "numeric", placeholder: String(opt.defaults.retrievalRounds) })),
+          field("Analysis turns per task", text("retrievalTurns", { size: 4, inputmode: "numeric", placeholder: String(opt.defaults.retrievalTurns) })),
+          field("Cumulative input per task", text("retrievalInputCap", { size: 8, inputmode: "numeric", placeholder: String(opt.defaults.retrievalInputCap) })),
+          h("label", { class: "check" }, h("input", { type: "checkbox", checked: f.discoveryInAdaptive, onchange: (event) => set("discoveryInAdaptive", event.target.checked) }), "discovery in the adaptive arm"),
+          h("label", { class: "check" }, h("input", { type: "checkbox", checked: f.refineEvidence, onchange: (event) => set("refineEvidence", event.target.checked) }), "refine broad evidence")),
+        h("span", { class: "muted small" }, `These apply to the optimization arms only and do not change a legacy arm or its identity. Packing puts several tasks into one request (each is still validated on its own); retrieval is the bounded context loop of the adaptive arm. Versions: ${opt.versions.bundles} · ${opt.versions.analysisProtocol} · ${opt.versions.selector} (policy ${opt.versions.selectorPolicyHash}) · ${opt.versions.profile} · prompt ${opt.versions.analysisPromptV2} · schema ${opt.versions.analysisSchemaV2}.`)),
       h("div", { class: "live-block" }, h("div", { class: "live-label" }, "Model calls"),
         h("div", { class: "toolbar" },
           field("Analysis max output tokens", text("analysisMaxOutputTokens", { size: 8, inputmode: "numeric", placeholder: String(CALL_DEFAULTS.analysisMaxOutputTokens) })),
@@ -478,9 +519,25 @@ export async function liveView(view) {
           h("tbody", {}, s.summary.methods.map((m) => h("tr", {}, h("td", { class: "mono" }, m.method), h("td", { class: "num" }, fmt.int(m.runs)), h("td", { class: "num" }, fmt.int(m.merged)),
             h("td", { class: "num" }, fmt.int(m.converged)), h("td", { class: "num" }, pct(m.candidateCoverage)), h("td", { class: "num" }, pct(m.detectionCombined && m.detectionCombined.recall)),
             h("td", { class: "num" }, pct(m.detectionCombined && m.detectionCombined.precision)), h("td", { class: "num" }, fmt.int(m.calls)), h("td", { class: "num" }, fmt.int(m.estimatedInputTokens))))))),
+        phaseTrace(s.summary.methods),
       ] : h("div", { class: "empty" }, "No run has been recorded in this session yet."),
       s.runs && s.runs.length ? [h("h3", { style: "margin-top:14px" }, "Runs"), runTable(s.runs)] : null,
       h("p", { class: "muted small" }, `Files (runs.jsonl, calls.jsonl, summary.json, metrics.csv, …): ${state.connection.resultsRoot}/${s.name}. The CLI reads the same directory: benchmark report, benchmark table.`));
+  }
+
+  /** Calls and estimated input per phase and arm: where a run's requests went. */
+  function phaseTrace(methods) {
+    const rows = methods.flatMap((m) => (m.phases || []).map((p) => ({ method: m.method, ...p })));
+    if (rows.length === 0) return null;
+    return [h("h3", { style: "margin-top:14px" }, "Phase trace"),
+      h("div", { class: "table-wrap" }, h("table", { class: "compact" },
+        h("thead", {}, h("tr", {}, h("th", {}, "Arm"), h("th", {}, "Phase"), h("th", { class: "num" }, "Calls"), h("th", { class: "num" }, "Retries"), h("th", { class: "num" }, "Failed"),
+          h("th", { class: "num" }, "Not sent (budget)"), h("th", { class: "num" }, "Est. input"), h("th", { class: "num" }, "Reported input"), h("th", { class: "num" }, "Reported output"))),
+        h("tbody", {}, rows.map((r) => h("tr", {}, h("td", { class: "mono" }, r.method), h("td", {}, r.phase), h("td", { class: "num" }, fmt.int(r.calls)), h("td", { class: "num" }, fmt.int(r.retries)),
+          h("td", { class: "num" }, fmt.int(r.failed)), h("td", { class: "num" }, fmt.int(r.notSentForBudget)), h("td", { class: "num" }, fmt.int(r.estimatedInputTokens)),
+          h("td", { class: "num" }, r.reportedInputTokens === null || r.reportedInputTokens === undefined ? "n/a" : fmt.int(r.reportedInputTokens)),
+          h("td", { class: "num" }, r.reportedOutputTokens === null || r.reportedOutputTokens === undefined ? "n/a" : fmt.int(r.reportedOutputTokens))))))),
+      h("p", { class: "muted small" }, "DISCOVERY and RETRIEVAL occur only in the arms that have those stages. Estimates are characters / 4; “n/a” means the provider reported nothing — never zero.")];
   }
 
   function drawSessions() {
