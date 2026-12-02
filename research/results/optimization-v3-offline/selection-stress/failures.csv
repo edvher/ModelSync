@@ -1,0 +1,6 @@
+spec,selector_family,arms,status,exit_code,seconds
+"domain=class,elements=10000,changes=1000,conflicts=1,distance=0,features=4,shared-types=False,distractors=0.2,ambiguity=True,history=0,seed=1",v1-selector,"operation-guided,state-scoped,operation-guided-compact,state-compact",OUT_OF_MEMORY,134,42
+"domain=class,elements=10000,changes=1000,conflicts=1,distance=0,features=4,shared-types=False,distractors=0.2,ambiguity=True,history=0,seed=2",v1-selector,"operation-guided,state-scoped,operation-guided-compact,state-compact",OUT_OF_MEMORY,134,40
+"domain=class,elements=10000,changes=1000,conflicts=1,distance=0,features=4,shared-types=False,distractors=0.2,ambiguity=True,history=0,seed=3",v1-selector,"operation-guided,state-scoped,operation-guided-compact,state-compact",OUT_OF_MEMORY,134,39
+"domain=class,elements=10000,changes=1000,conflicts=1,distance=0,features=4,shared-types=False,distractors=0.2,ambiguity=True,history=0,seed=4",v1-selector,"operation-guided,state-scoped,operation-guided-compact,state-compact",OUT_OF_MEMORY,134,43
+"domain=class,elements=10000,changes=1000,conflicts=1,distance=0,features=4,shared-types=False,distractors=0.2,ambiguity=True,history=0,seed=5",v1-selector,"operation-guided,state-scoped,operation-guided-compact,state-compact",OUT_OF_MEMORY,134,45

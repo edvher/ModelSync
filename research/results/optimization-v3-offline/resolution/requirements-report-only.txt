@@ -1,0 +1,9 @@
+resolution-only study — groups are ORACLE_DERIVED (not detections), no model is called · 7 case(s)
+profile gate ReportOnly, repair None, seed 42
+strategy           cases published  conv  decided  allowed abstain mand.abst fallback  req held introduced  preserved
+always-left            7         7     7      6/6        5       0         0        6       6/8          0        2/2
+always-right           7         7     7      6/6        5       0         0        6       5/8          0        2/2
+random-feasible        7         7     7      6/6        5       0         0        6       5/8          0        2/2
+requirement-aware      7         7     7      6/6        6       0         0        3       7/8          0        2/2
+
+Wrote resolution.jsonl to research/results/optimization-v3-offline/resolution/requirements-report-only

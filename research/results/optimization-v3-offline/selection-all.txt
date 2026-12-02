@@ -1,0 +1,20 @@
+selection only — no provider, no model call · 50 case(s) × 15 arm(s)
+coverage = expected conflicts whose evidence is inside one task within budget; it is not detection
+method                       cases  tasks limit requests   covered  evidence  unique elements payload tok request tok  max req     ms
+state-full                      50     48     0       48     53/53       955     955     2753      256675      314131    14692    285
+operations-full                 50     49     0       49     53/53      1151    1151     2768      260767      319420    15083    191
+state-scoped                    50     44     0       44     51/53       517     517      426       81145      133813     5072    109
+static-only                     50     18     0       18     12/53        36      36       90       19529       41075     3197     82
+changed-only                    50     49     0       49     53/53      1151    1151      466      102442      161095     6273     95
+operation-guided                50     47     0       47     51/53       553     553      333       77207      133466     4139     83
+operations-compact-full         50     49     0       49     53/53      1149    1149     2768      149644      224614     9573    200
+changed-compact                 50     49     0       49     53/53      1149    1149      466       59180      134150     4399     97
+operation-guided-compact        50     47     0       47     51/53       551     551      333       40041      111951     3328    110
+state-compact                   50     44     0       44     51/53       517     517      426       48957      116277     4059     74
+operation-guided-typed          50     67     0       45     51/53       737     551      254       37047      105897     3806    208
+operation-guided-hybrid         50     69     0       45     51/53       749     563      258       37581      106431     4059    167
+operation-guided-global         50     69     0       45     51/53       749     563      258       37581      106431     4059    141  (discovery stage not run: it needs a provider)
+operation-guided-adaptive       50     69     0       45     51/53       749     563      258       38720      107570     4085    150
+state-scoped-v2                 50    133     0       48     51/53       982     553      456       62983      136423     4295    188
+
+Wrote selection.jsonl and selection.csv to research/results/optimization-v3-offline/selection-all

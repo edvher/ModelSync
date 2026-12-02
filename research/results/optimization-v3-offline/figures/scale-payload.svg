@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 380" width="860" height="380" role="img" aria-label="Estimated payload tokens per case over model size for four arms">
+<style>
+  .surface{fill:#ffffff} .ink{fill:#191919} .muted{fill:#666666} .grid{stroke:#e6e6e6} .axis{stroke:#bdbdbd} .link{stroke:#bdbdbd}
+  .before{fill:#84b9f3} .after{fill:#257de0} .ring{stroke:#ffffff}
+  .s1{stroke:#257de0} .s2{stroke:#f47230} .s3{stroke:#00b894} .s4{stroke:#f2a600}
+  .f1{fill:#257de0} .f2{fill:#f47230} .f3{fill:#00b894} .f4{fill:#f2a600}
+  text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12px}
+  .title{font-size:14px;font-weight:600} .small{font-size:11px}
+  @media (prefers-color-scheme: dark){
+    .surface{fill:#191919} .ink{fill:#efefef} .muted{fill:#9c9c9c} .grid{stroke:#333333} .axis{stroke:#5c5c5c} .link{stroke:#5c5c5c}
+    .before{fill:#1757ac} .after{fill:#338ced} .ring{stroke:#191919}
+    .s1{stroke:#338ced} .s2{stroke:#e76624} .s3{stroke:#00a888} .s4{stroke:#d28e05}
+    .f1{fill:#338ced} .f2{fill:#e76624} .f3{fill:#00a888} .f4{fill:#d28e05}
+  }
+</style>
+<rect class="surface" width="860" height="380"/>
+<text class="ink title" x="16" y="24">Estimated payload per case as the unchanged model grows</text>
+<text class="muted small" x="16" y="42">Generated cases, 10 changes per branch, 1 planted conflict, mean of 5 seeds; selection only. All four arms cover 5/5 at every size.</text>
+<text class="muted small" x="16" y="58">The V1 selector (operation-guided) is not drawn: at 100 elements none of its tasks fits the 8,192-token budget (see tables/scale.md).</text>
+<line class="grid" x1="64" y1="332.0" x2="610" y2="332.0" stroke-width="1"/>
+<text class="muted small" x="56" y="336.0" text-anchor="end">0</text>
+<line class="grid" x1="64" y1="249.3" x2="610" y2="249.3" stroke-width="1"/>
+<text class="muted small" x="56" y="253.3" text-anchor="end">3,000</text>
+<line class="grid" x1="64" y1="166.7" x2="610" y2="166.7" stroke-width="1"/>
+<text class="muted small" x="56" y="170.7" text-anchor="end">6,000</text>
+<line class="grid" x1="64" y1="84.0" x2="610" y2="84.0" stroke-width="1"/>
+<text class="muted small" x="56" y="88.0" text-anchor="end">9,000</text>
+<text class="muted small" x="64.0" y="350" text-anchor="middle">100 elements</text>
+<text class="muted small" x="337.0" y="350" text-anchor="middle">1,000 elements</text>
+<text class="muted small" x="610.0" y="350" text-anchor="middle">10,000 elements</text>
+<text class="muted small" x="56" y="74" text-anchor="end">tokens</text>
+<polyline class="s1" points="64.0,195.5 337.0,142.2 610.0,115.9" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f1 ring" cx="64.0" cy="195.5" r="5" stroke-width="2"><title>changed-only, 100 elements: 4,954 estimated payload tokens</title></circle>
+<circle class="f1 ring" cx="337.0" cy="142.2" r="5" stroke-width="2"><title>changed-only, 1,000 elements: 6,889 estimated payload tokens</title></circle>
+<circle class="f1 ring" cx="610.0" cy="115.9" r="5" stroke-width="2"><title>changed-only, 10,000 elements: 7,841 estimated payload tokens</title></circle>
+<polyline class="s2" points="64.0,253.8 337.0,237.6 610.0,233.8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f2 ring" cx="64.0" cy="253.8" r="5" stroke-width="2"><title>changed-compact, 100 elements: 2,837 estimated payload tokens</title></circle>
+<circle class="f2 ring" cx="337.0" cy="237.6" r="5" stroke-width="2"><title>changed-compact, 1,000 elements: 3,427 estimated payload tokens</title></circle>
+<circle class="f2 ring" cx="610.0" cy="233.8" r="5" stroke-width="2"><title>changed-compact, 10,000 elements: 3,565 estimated payload tokens</title></circle>
+<polyline class="s3" points="64.0,204.1 337.0,132.2 610.0,253.8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f3 ring" cx="64.0" cy="204.1" r="5" stroke-width="2"><title>operation-guided-compact, 100 elements: 4,641 estimated payload tokens</title></circle>
+<circle class="f3 ring" cx="337.0" cy="132.2" r="5" stroke-width="2"><title>operation-guided-compact, 1,000 elements: 7,253 estimated payload tokens</title></circle>
+<circle class="f3 ring" cx="610.0" cy="253.8" r="5" stroke-width="2"><title>operation-guided-compact, 10,000 elements: 2,839 estimated payload tokens</title></circle>
+<polyline class="s4" points="64.0,229.9 337.0,283.0 610.0,301.3" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f4 ring" cx="64.0" cy="229.9" r="5" stroke-width="2"><title>operation-guided-typed, 100 elements: 3,706 estimated payload tokens</title></circle>
+<circle class="f4 ring" cx="337.0" cy="283.0" r="5" stroke-width="2"><title>operation-guided-typed, 1,000 elements: 1,778 estimated payload tokens</title></circle>
+<circle class="f4 ring" cx="610.0" cy="301.3" r="5" stroke-width="2"><title>operation-guided-typed, 10,000 elements: 1,113 estimated payload tokens</title></circle>
+<circle class="f1" cx="624" cy="111.9" r="4"/>
+<text class="ink small" x="634" y="115.9">changed-only · 7,841</text>
+<circle class="f2" cx="624" cy="229.8" r="4"/>
+<text class="ink small" x="634" y="233.8">changed-compact · 3,565</text>
+<circle class="f3" cx="624" cy="249.8" r="4"/>
+<text class="ink small" x="634" y="253.8">operation-guided-compact · 2,839</text>
+<circle class="f4" cx="624" cy="297.3" r="4"/>
+<text class="ink small" x="634" y="301.3">operation-guided-typed · 1,113</text>
+</svg>
