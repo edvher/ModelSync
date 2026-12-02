@@ -1,0 +1,26 @@
+{
+  "provider": "live",
+  "experimentId": "pilot-04-history",
+  "cases": "history",
+  "methods": [
+    "state-full",
+    "operations-full",
+    "state-scoped",
+    "operation-guided"
+  ],
+  "repetitions": 5,
+  "radius": 1,
+  "seed": 42,
+  "maxCalls": 20,
+  "maxTokens": 100000,
+  "experimentMaxCalls": 200,
+  "experimentMaxTokens": 1000000,
+  "scopedTokenCap": 8192,
+  "skipSemanticOnError": false,
+  "analysisMaxOutputTokens": 8192,
+  "resolutionMaxOutputTokens": 4096,
+  "maxRetries": 1,
+  "model": "gpt-6-luna",
+  "timeoutSeconds": 120,
+  "api": "openai"
+}

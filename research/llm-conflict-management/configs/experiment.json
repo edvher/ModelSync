@@ -1,0 +1,77 @@
+{
+  "status": "DRAFT_FREEZE_AFTER_PILOT",
+  "provider": {
+    "mode": "mock",
+    "model": null,
+    "temperature": 0,
+    "max_output_tokens": 1024,
+    "max_retries": 1
+  },
+  "pilot": {
+    "methods": [
+      "state-full",
+      "operations-full",
+      "state-scoped",
+      "static-only",
+      "changed-only",
+      "operation-guided"
+    ],
+    "repetitions": 1,
+    "case_selector": "six isolated verified cases"
+  },
+  "final": {
+    "methods": [
+      "state-full",
+      "operations-full",
+      "state-scoped",
+      "static-only",
+      "changed-only",
+      "operation-guided"
+    ],
+    "optional_methods": [
+      "reference-original",
+      "global-summary",
+      "operation-agent",
+      "deterministic"
+    ],
+    "repetitions": 3,
+    "case_selector": "10 published conditions if verified plus 30 pre-registered generated variants",
+    "seeds": [
+      42,
+      43,
+      44
+    ]
+  },
+  "context": {
+    "radius": 1,
+    "radius_ablation": [
+      0,
+      1,
+      2
+    ],
+    "max_scoped_input_tokens": 8192,
+    "max_expansions": 2,
+    "max_turns": 4,
+    "include_static_hints": false,
+    "fallback": "none"
+  },
+  "resolution": {
+    "mandatory": [
+      "LEFT",
+      "RIGHT"
+    ],
+    "semantic": [
+      "LEFT",
+      "RIGHT",
+      "ABSTAIN"
+    ],
+    "semantic_failure_policy": "block"
+  },
+  "budget": {
+    "max_calls": 100,
+    "max_total_tokens": 500000,
+    "max_cost_usd": null,
+    "live_requires_explicit_approval": true,
+    "scope": "pilot total; final budget must be separately estimated and approved before freezing"
+  }
+}

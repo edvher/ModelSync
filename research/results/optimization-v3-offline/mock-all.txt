@@ -1,0 +1,23 @@
+experiment optimization-v3-mock · provider mock · 50 cases · 800 runs
+MOCK provider: mechanical stand-in policies. Synthetic self-authored cases. These numbers exercise the pipeline and measure candidate selection; they say nothing about LLM detection or decision quality and do not test the paper's hypotheses.
+
+method            runs merged  conv  coverage  recall    prec FP(neg)  mand ok  sem L/R  abst  calls est.in tok  saving
+changed-compact     50     50    50    100.0%   92.5%   80.3%       4    12/12    37/37     0     98     199239   49.0%
+changed-only        50     50    50    100.0%   92.5%   80.3%       4    12/12    37/37     0     98     226248   42.1%
+deterministic       50     50    50       n/a   22.6%  100.0%       0     0/12      0/0     0      0          0     n/a
+operation-guided    50     50    50     96.2%   92.5%   83.1%       2    12/12    35/35     0     94     179752   54.0%
+operation-guided-adaptive   50     50    50     96.2%   96.2%   63.0%       2    12/12    37/37     0     94     156814   59.9%
+operation-guided-compact   50     50    50     96.2%   92.5%   83.1%       2    12/12    35/35     0     94     158186   59.5%
+operation-guided-global   50     50    50     96.2%   96.2%   63.0%       2    12/12    37/37     0    143     195826   49.9%
+operation-guided-hybrid   50     50    50     96.2%   96.2%   63.0%       2    12/12    37/37     0     94     155675   60.2%
+operation-guided-typed   50     50    50     96.2%   96.2%   64.6%       2    12/12    35/35     0     92     153558   60.7%
+operations-compact-full   50     50    50    100.0%   92.5%   80.3%       4    12/12    37/37     0     98     295821   24.3%
+operations-full     50     50    50    100.0%   92.5%   80.3%       4    12/12    37/37     0     98     390690    0.0%
+state-compact       50     50    50     96.2%   88.7%   83.9%       1    12/12    32/32     0     88     164084   58.0%
+state-full          50     50    50    100.0%   92.5%   81.7%       3    12/12    36/36     0     96     384466    1.6%
+state-scoped        50     50    50     96.2%   88.7%   83.9%       1    12/12    32/32     0     88     181671   53.5%
+state-scoped-v2     50     50    50     96.2%   92.5%   33.8%       2    12/12    34/34     0     94     195391   50.0%
+static-only         50     50    50     22.6%   22.6%   40.0%       0    12/12      0/6     6     36      54034   86.2%
+
+planned 800 · recorded 800 · resumed 0 · COMPLETE 800
+Wrote runs.jsonl, calls.jsonl, journal.jsonl (append-only), experiment.json, metrics.csv, coverage.csv, summary.json, manifest.json to research/results/optimization-v3-offline/mock-all

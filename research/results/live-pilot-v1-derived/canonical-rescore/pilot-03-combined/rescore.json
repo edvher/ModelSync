@@ -1,0 +1,8 @@
+{
+  "rules": "canonical-findings/1",
+  "source": "pilot-03-combined",
+  "note": "Derived from stored run records; the stored session was not modified. Raw scores are the stored ones.",
+  "runs": 84,
+  "rescored": 84,
+  "unavailable": {}
+}

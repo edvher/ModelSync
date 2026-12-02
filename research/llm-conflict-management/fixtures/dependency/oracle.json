@@ -1,0 +1,19 @@
+{
+  "conflicts": [
+    {
+      "kind": "SEMANTIC",
+      "type": "SYNTHETIC_DEPENDENCY",
+      "left": [
+        "l1"
+      ],
+      "right": [
+        "r1"
+      ],
+      "elements": [
+        "a",
+        "b",
+        "parent"
+      ]
+    }
+  ]
+}

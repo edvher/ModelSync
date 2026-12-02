@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 290" width="860" height="290" role="img" aria-label="Estimated payload tokens of four legacy arms and their compact counterparts on the 50 development cases">
+<style>
+  .surface{fill:#ffffff} .ink{fill:#191919} .muted{fill:#666666} .grid{stroke:#e6e6e6} .axis{stroke:#bdbdbd} .link{stroke:#bdbdbd}
+  .before{fill:#84b9f3} .after{fill:#257de0} .ring{stroke:#ffffff}
+  .s1{stroke:#257de0} .s2{stroke:#f47230} .s3{stroke:#00b894} .s4{stroke:#f2a600}
+  .f1{fill:#257de0} .f2{fill:#f47230} .f3{fill:#00b894} .f4{fill:#f2a600}
+  text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12px}
+  .title{font-size:14px;font-weight:600} .small{font-size:11px}
+  @media (prefers-color-scheme: dark){
+    .surface{fill:#191919} .ink{fill:#efefef} .muted{fill:#9c9c9c} .grid{stroke:#333333} .axis{stroke:#5c5c5c} .link{stroke:#5c5c5c}
+    .before{fill:#1757ac} .after{fill:#338ced} .ring{stroke:#191919}
+    .s1{stroke:#338ced} .s2{stroke:#e76624} .s3{stroke:#00a888} .s4{stroke:#d28e05}
+    .f1{fill:#338ced} .f2{fill:#e76624} .f3{fill:#00a888} .f4{fill:#d28e05}
+  }
+</style>
+<rect class="surface" width="860" height="290"/>
+<text class="ink title" x="16" y="24">Same selection, compact representation: estimated payload tokens</text>
+<text class="muted small" x="16" y="42">50 development cases, selection only (characters / 4). No model was called; this is not a quality result.</text>
+<circle class="before" cx="246" cy="60" r="5"/><text class="ink small" x="256" y="64">legacy arm</text>
+<circle class="after" cx="336" cy="60" r="5"/><text class="ink small" x="346" y="64">compact counterpart</text>
+<line class="grid" x1="240.0" y1="78" x2="240.0" y2="254" stroke-width="1"/>
+<text class="muted small" x="240.0" y="270" text-anchor="middle">0k</text>
+<line class="grid" x1="330.0" y1="78" x2="330.0" y2="254" stroke-width="1"/>
+<text class="muted small" x="330.0" y="270" text-anchor="middle">50k</text>
+<line class="grid" x1="420.0" y1="78" x2="420.0" y2="254" stroke-width="1"/>
+<text class="muted small" x="420.0" y="270" text-anchor="middle">100k</text>
+<line class="grid" x1="510.0" y1="78" x2="510.0" y2="254" stroke-width="1"/>
+<text class="muted small" x="510.0" y="270" text-anchor="middle">150k</text>
+<line class="grid" x1="600.0" y1="78" x2="600.0" y2="254" stroke-width="1"/>
+<text class="muted small" x="600.0" y="270" text-anchor="middle">200k</text>
+<line class="grid" x1="690.0" y1="78" x2="690.0" y2="254" stroke-width="1"/>
+<text class="muted small" x="690.0" y="270" text-anchor="middle">250k</text>
+<line class="grid" x1="780.0" y1="78" x2="780.0" y2="254" stroke-width="1"/>
+<text class="muted small" x="780.0" y="270" text-anchor="middle">300k</text>
+<text class="ink" x="228" y="97.0" text-anchor="end">operations-full</text>
+<text class="muted small" x="228" y="111.0" text-anchor="end">→ operations-compact-full</text>
+<line class="link" x1="509.4" y1="100.0" x2="709.4" y2="100.0" stroke-width="2"/>
+<circle class="before ring" cx="709.4" cy="100.0" r="6" stroke-width="2"><title>operations-full: 260,767 estimated payload tokens</title></circle>
+<circle class="after ring" cx="509.4" cy="100.0" r="6" stroke-width="2"><title>operations-compact-full: 149,644 estimated payload tokens</title></circle>
+<text class="ink small" x="720.4" y="104.0">260,767</text>
+<text class="ink small" x="503.4" y="89.0">149,644 (-43%)</text>
+<text class="ink" x="228" y="141.0" text-anchor="end">changed-only</text>
+<text class="muted small" x="228" y="155.0" text-anchor="end">→ changed-compact</text>
+<line class="link" x1="346.5" y1="144.0" x2="424.4" y2="144.0" stroke-width="2"/>
+<circle class="before ring" cx="424.4" cy="144.0" r="6" stroke-width="2"><title>changed-only: 102,442 estimated payload tokens</title></circle>
+<circle class="after ring" cx="346.5" cy="144.0" r="6" stroke-width="2"><title>changed-compact: 59,180 estimated payload tokens</title></circle>
+<text class="ink small" x="435.4" y="148.0">102,442</text>
+<text class="ink small" x="340.5" y="133.0">59,180 (-42%)</text>
+<text class="ink" x="228" y="185.0" text-anchor="end">operation-guided</text>
+<text class="muted small" x="228" y="199.0" text-anchor="end">→ operation-guided-compact</text>
+<line class="link" x1="312.1" y1="188.0" x2="379.0" y2="188.0" stroke-width="2"/>
+<circle class="before ring" cx="379.0" cy="188.0" r="6" stroke-width="2"><title>operation-guided: 77,207 estimated payload tokens</title></circle>
+<circle class="after ring" cx="312.1" cy="188.0" r="6" stroke-width="2"><title>operation-guided-compact: 40,041 estimated payload tokens</title></circle>
+<text class="ink small" x="390.0" y="192.0">77,207</text>
+<text class="ink small" x="306.1" y="177.0">40,041 (-48%)</text>
+<text class="ink" x="228" y="229.0" text-anchor="end">state-scoped</text>
+<text class="muted small" x="228" y="243.0" text-anchor="end">→ state-compact</text>
+<line class="link" x1="328.1" y1="232.0" x2="386.1" y2="232.0" stroke-width="2"/>
+<circle class="before ring" cx="386.1" cy="232.0" r="6" stroke-width="2"><title>state-scoped: 81,145 estimated payload tokens</title></circle>
+<circle class="after ring" cx="328.1" cy="232.0" r="6" stroke-width="2"><title>state-compact: 48,957 estimated payload tokens</title></circle>
+<text class="ink small" x="397.1" y="236.0">81,145</text>
+<text class="ink small" x="322.1" y="221.0">48,957 (-40%)</text>
+</svg>

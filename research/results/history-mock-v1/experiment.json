@@ -1,0 +1,8 @@
+{
+  "experimentId": "history-mock-v1",
+  "definitionHash": "290401b0f928a75df9a78ecf5b2c4176",
+  "casesHash": "e2c92020510b45d7056278dad80f3102",
+  "providerMode": "mock",
+  "model": null,
+  "codeCommit": "f68cadfe176e8111e42ad23e66f08a7544ea4be6"
+}

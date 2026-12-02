@@ -1,0 +1,74 @@
+{
+  "experimentId": "history-mock-v1",
+  "providerMode": "mock",
+  "model": null,
+  "notice": "MOCK provider: mechanical stand-in policies. Synthetic self-authored cases. These numbers exercise the pipeline and measure candidate selection; they say nothing about LLM detection or decision quality and do not test the paper's hypotheses.",
+  "seed": 42,
+  "repetitions": 1,
+  "methods": [
+    "state-full",
+    "operations-full",
+    "state-scoped",
+    "static-only",
+    "changed-only",
+    "operation-guided"
+  ],
+  "includeDeterministicBaseline": true,
+  "radius": 1,
+  "includeStaticHints": false,
+  "semanticFailurePolicy": "Block",
+  "budget": {
+    "maxCalls": 100,
+    "maxTotalTokens": 500000
+  },
+  "experimentBudget": null,
+  "definitionHash": "290401b0f928a75df9a78ecf5b2c4176",
+  "codeCommit": "f68cadfe176e8111e42ad23e66f08a7544ea4be6",
+  "codeCommitNote": "HEAD of the checkout when the session ran; uncommitted changes are not detected.",
+  "contractHashes": {
+    "schemas/analysis.schema.json": "60dfd223cd76e605",
+    "schemas/mandatory-decision.schema.json": "dfcda05277a27444",
+    "schemas/semantic-decision.schema.json": "520251dd0b2354b4",
+    "prompts/semantic-analysis.md": "dc44126eca7c23d9",
+    "prompts/mandatory-resolution.md": "1c0a4b139d115463",
+    "prompts/semantic-resolution.md": "7fd27224243db15b",
+    "lexicon/placeholder-lexicon-v0.json": "d55d2912e65f73ea"
+  },
+  "hashSchemes": {
+    "hash": "legacy v1: 64-bit hash over one concatenated operation list",
+    "hashV2": "modelsync-case/2: SHA-256 over structured base/left/right arrays, requirements, provenance and factors",
+    "oracleHash": "modelsync-oracle/1: SHA-256 of the oracle; never part of the case hash"
+  },
+  "cases": [
+    {
+      "id": "hist-direct",
+      "hash": "e8f30651fefb44de",
+      "hashV2": "67f8a4540135531224980e53f3deb2620f076d51f6eba586324980184c4739d0",
+      "oracleHash": "4c6bb5589e6a07bfa1222ec91b3d64fdaaa296aeba941817d0b5fd1cea1c5ba4",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "hist-detour",
+      "hash": "911c6d63dcfe8afa",
+      "hashV2": "6b37e484fde84ec4817ffe98773fb7c6d877a823bb593efcf112a7774140a463",
+      "oracleHash": "93a0bc653a93cc8864f73055449ea15a582213e50ec68812dab21f9b7900c79a",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "hist-reference-roundtrip",
+      "hash": "5f7b9c4aa691a2e3",
+      "hashV2": "c4d2b8e3a2d9a558ad5d8d7e642443b4e83a4fd1222e688ce6d52f0b7f22ea55",
+      "oracleHash": "806ca1392d128dd43f9a0e68dbbb66355a719a94e4b45d531066bc8c0673d622",
+      "provenance": "SYNTHETIC_CONTROL"
+    }
+  ],
+  "plannedRuns": 21,
+  "resumedRuns": 0,
+  "executionCounts": {
+    "COMPLETE": 21
+  },
+  "runCount": 21,
+  "callCount": 26,
+  "startedAt": "2026-11-30T07:37:09.1960558+00:00",
+  "finishedAt": "2026-11-30T07:37:09.4944266+00:00"
+}

@@ -1,0 +1,43 @@
+{
+  "id": "category-only-lexicon",
+  "version": "1.0",
+  "status": "SELF-AUTHORED — the six category ids of the placeholder lexicon with abstract definitions and no examples. Written for the contamination audit of the optimization study (research/lexicon/README.md). NOT the published lexicon.",
+  "entries": [
+    {
+      "id": "CONTRADICTING_CHANGE",
+      "kind": "SYNTACTIC",
+      "name": "Overlapping contradictory change",
+      "description": "Two concurrent operations cannot both take effect under the operation semantics."
+    },
+    {
+      "id": "EQUIVALENT_LANGUAGE_CONSTRUCTS",
+      "kind": "SEMANTIC",
+      "name": "Equivalent language constructs",
+      "description": "Both sides express the same modelling intent with different, individually valid constructs of the modelling language, so the merged model represents it twice or inconsistently."
+    },
+    {
+      "id": "DOMAIN_OVERLAP",
+      "kind": "SEMANTIC",
+      "name": "Domain overlap",
+      "description": "Both sides introduce different representations of the same concept of the modelled domain."
+    },
+    {
+      "id": "EQUIVALENT_DOMAIN_KNOWLEDGE",
+      "kind": "SEMANTIC",
+      "name": "Equivalent domain knowledge",
+      "description": "Both sides add information of which one part is derivable from, or equivalent to, the other."
+    },
+    {
+      "id": "LANGUAGE_CONTRACT_VIOLATION",
+      "kind": "SEMANTIC",
+      "name": "Language or operation contract violation",
+      "description": "The combination of both sides violates a stated contract of the modelling language or of a model element, although each side alone satisfies it."
+    },
+    {
+      "id": "DOMAIN_KNOWLEDGE_VIOLATION",
+      "kind": "SEMANTIC",
+      "name": "Common or domain knowledge violation",
+      "description": "The combined model contradicts common or domain knowledge although each side alone is plausible."
+    }
+  ]
+}

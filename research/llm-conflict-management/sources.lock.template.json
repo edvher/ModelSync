@@ -1,0 +1,31 @@
+{
+  "status": "not acquired or pinned; replace null values after verification",
+  "sources": [
+    {
+      "id": "eisenberg2025",
+      "doi": "10.1109/MODELS67397.2025.00032",
+      "url": "https://github.com/jku-win-se/llm-model-conflict-analysis",
+      "revision": null,
+      "sha256": null,
+      "license": null,
+      "status": "public repository landing page verified; exact artifacts not acquired"
+    },
+    {
+      "id": "olivier2026",
+      "doi": "10.1145/3822455.3830305",
+      "url": "https://doi.org/10.1145/3822455.3830305",
+      "revision": null,
+      "sha256": null,
+      "license": null,
+      "status": "paper supplied; follow paper links for three case-study repositories"
+    },
+    {
+      "id": "modelset",
+      "url": "https://github.com/modelset/modelset-dataset/releases/tag/v0.9.4",
+      "revision": "v0.9.4",
+      "sha256": null,
+      "license": null,
+      "status": "release page verified; dataset not acquired"
+    }
+  ]
+}

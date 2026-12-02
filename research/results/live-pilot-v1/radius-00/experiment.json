@@ -1,0 +1,8 @@
+{
+  "experimentId": "radius-00",
+  "definitionHash": "10db9849f187ea97fa050d16bfc91d0c",
+  "casesHash": "9cd59b5558f7e330158aa2316a9edac2",
+  "providerMode": "live",
+  "model": "gpt-6-luna",
+  "codeCommit": "d4a0ba92dc2d8598decf8fabffda4cea282666ea"
+}

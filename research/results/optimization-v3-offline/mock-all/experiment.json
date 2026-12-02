@@ -1,0 +1,8 @@
+{
+  "experimentId": "optimization-v3-mock",
+  "definitionHash": "14fa87bd7d0173e08185b26d3c91bf4f",
+  "casesHash": "ed82a1d991773e7926ab60c92a8aa127",
+  "providerMode": "mock",
+  "model": null,
+  "codeCommit": "ee064003e5ddb12c968caca643de305d698a730b"
+}

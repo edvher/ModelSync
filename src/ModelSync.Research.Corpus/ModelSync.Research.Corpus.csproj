@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ModelSync.Research.Corpus</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Read-only access to the dataset's SQLite metadata database (ecore.db). -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ModelSync.Core/ModelSync.Core.csproj" />
+  </ItemGroup>
+</Project>

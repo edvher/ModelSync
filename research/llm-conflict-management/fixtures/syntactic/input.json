@@ -1,0 +1,27 @@
+{
+  "provenance": "self-authored synthetic contract test; not original MODELS artifact",
+  "left": [
+    {
+      "id": "l1",
+      "footprint": [
+        "motor"
+      ]
+    }
+  ],
+  "right": [
+    {
+      "id": "r1",
+      "footprint": [
+        "motor"
+      ]
+    }
+  ],
+  "edges": [],
+  "static_pairs": [
+    [
+      "l1",
+      "r1"
+    ]
+  ],
+  "hubs": []
+}

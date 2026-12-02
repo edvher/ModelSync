@@ -1,0 +1,17 @@
+{
+  "conflicts": [
+    {
+      "kind": "SYNTACTIC",
+      "type": "SYNTHETIC_SYNTACTIC",
+      "left": [
+        "l1"
+      ],
+      "right": [
+        "r1"
+      ],
+      "elements": [
+        "motor"
+      ]
+    }
+  ]
+}

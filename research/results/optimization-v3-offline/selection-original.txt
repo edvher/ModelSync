@@ -1,0 +1,20 @@
+selection only — no provider, no model call · 10 case(s) × 15 arm(s)
+coverage = expected conflicts whose evidence is inside one task within budget; it is not detection
+method                       cases  tasks limit requests   covered  evidence  unique elements payload tok request tok  max req     ms
+state-full                      10     10     0       10     19/19       353     353      393       80647       92617    12508     90
+operations-full                 10     10     0       10     19/19       396     396      393       79035       91005    12879     45
+state-scoped                    10     10     0       10     18/19       326     326      206       55442       67412    12236     42
+static-only                     10      8     0        8      6/19        16      16       40       16033       25609     4016     18
+changed-only                    10     10     0       10     19/19       396     396      143       46545       58515    10744     27
+operation-guided                10     11     0       11     18/19       366     366      206       55047       68214    12607     38
+operations-compact-full         10     10     0       10     19/19       396     396      393       42416       57716     8030     81
+changed-compact                 10     10     0       10     19/19       396     396      143       24872       40172     6963     36
+operation-guided-compact        10     11     0       11     18/19       366     366      206       29048       45878     7826     50
+state-compact                   10     10     0       10     18/19       326     326      206       35921       51221     9139     34
+operation-guided-typed          10     35     0       10     18/19       670     360      136       26111       41411     7706    134
+operation-guided-hybrid         10     39     0       10     19/19       712     375      140       26981       42281     7796     76
+operation-guided-global         10     39     0       10     19/19       712     375      140       26981       42281     7796     67  (discovery stage not run: it needs a provider)
+operation-guided-adaptive       10     39     0       10     19/19       712     375      140       27232       42532     7821     58
+state-scoped-v2                 10     54     0       13     19/19       669     323      144       41942       61832     9059     91
+
+Wrote selection.csv to research/results/optimization-v3-offline/selection-original

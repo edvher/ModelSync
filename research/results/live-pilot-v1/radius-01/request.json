@@ -1,0 +1,23 @@
+{
+  "provider": "live",
+  "experimentId": "radius-01",
+  "cases": "library",
+  "methods": [
+    "operation-guided"
+  ],
+  "repetitions": 3,
+  "radius": 1,
+  "seed": 42,
+  "maxCalls": 20,
+  "maxTokens": 100000,
+  "experimentMaxCalls": 246,
+  "experimentMaxTokens": 2961006,
+  "scopedTokenCap": 8192,
+  "skipSemanticOnError": false,
+  "analysisMaxOutputTokens": 8192,
+  "resolutionMaxOutputTokens": 4096,
+  "maxRetries": 1,
+  "model": "gpt-6-luna",
+  "timeoutSeconds": 120,
+  "api": "openai"
+}

@@ -1,0 +1,845 @@
+{
+  "schema": "modelsync-original-manifest/1",
+  "repository": "https://github.com/jku-win-se/llm-model-conflict-analysis",
+  "pinnedRevision": "527e9b97ed2788100abd514db879376b75a9ea3d",
+  "sourceRevision": "527e9b97ed2788100abd514db879376b75a9ea3d",
+  "license": "UNKNOWN (no licence file at the pinned revision; source files are not redistributed)",
+  "adapter": "ea-xmi-lemontree-v1",
+  "referenceAdapter": "reference-original-v1",
+  "attempted": 10,
+  "imported": 10,
+  "roundTripping": 10,
+  "cases": [
+    {
+      "id": "orig-ov1",
+      "sourcePath": "conflict_in_model/OV1",
+      "group": "conflict_in_model",
+      "families": [
+        "OV1"
+      ],
+      "noise": "none",
+      "status": "CONVERTED",
+      "error": null,
+      "files": [
+        {
+          "path": "evaluation_examples/conflict_in_model/OV1/base.xml",
+          "sha256": "a70b1f66944d8b04dc8ff40566b5d0c3613f803a45bb8b41039ca75b3b3f9f68",
+          "bytes": 68351
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV1/diff1.xml",
+          "sha256": "e555ac19156db70d11df3e6b31fbd941a687a80f87e32d1e05953b625c7ea870",
+          "bytes": 15631
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV1/diff2.xml",
+          "sha256": "8306941caddc73fbb9e7d99c9dc18ba33ace2f501bb9cb16a37d0e863d435b30",
+          "bytes": 9024
+        }
+      ],
+      "baseGraphHash": "31e19783ed5c49ac34331050f90d2ec5057a2f68626ae51ad5eb6d18bef2f516",
+      "baseNodes": 31,
+      "baseOperations": 131,
+      "left": {
+        "side": "LEFT",
+        "status": "CONVERTED",
+        "edits": 4,
+        "impliedEdits": 0,
+        "operations": 8,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "ConnectorEnd of a removed relation (subsumed by the relation record)": 6,
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 4,
+          "SubElementModified wrapper (the change is in a contained record)": 2,
+          "diagram subtree (layout only)": 1
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "c2dba0ef89b1d8dfea1f520ed74bf41c17ce1aed0d4d257ab9e1fe7e54a36b4e",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "right": {
+        "side": "RIGHT",
+        "status": "CONVERTED",
+        "edits": 1,
+        "impliedEdits": 0,
+        "operations": 6,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 2,
+          "SubElementModified wrapper (the change is in a contained record)": 1
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "f846fe9ba43db5d5de887046487d0eb395254e65b2a591ef9e45cb0a14da283a",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "nativeMandatory": 1,
+      "nativeAutomatic": 0,
+      "nativePseudo": 0,
+      "oracleStatus": "AUTHORED",
+      "expectedConflicts": 1,
+      "expectedPublishedFamily": 1,
+      "expectedArtifactObserved": 0,
+      "preservationAssertions": 0,
+      "caseHashV2": "74741e2c9d21ae4060e71aaf04b49aebcc9620a5bb53026d1acf93068c40541a",
+      "oracleHash": "b9ab3979b53ba20f27d5befe1b497a1c60de8e38eeb830bfaecd378366f77b64"
+    },
+    {
+      "id": "orig-ov2",
+      "sourcePath": "conflict_in_model/OV2",
+      "group": "conflict_in_model",
+      "families": [
+        "OV2"
+      ],
+      "noise": "none",
+      "status": "CONVERTED_WITH_LOSS",
+      "error": null,
+      "files": [
+        {
+          "path": "evaluation_examples/conflict_in_model/OV2/base.xml",
+          "sha256": "8d3833d4743a9d927077ad5823e5c39e63511c2d58de19e091a2669f5e22126e",
+          "bytes": 75582
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV2/diff1.xml",
+          "sha256": "793fa270ed4c445f19a3a28b4e21c5b1c7f20634a75d2a6c1e53a6463421cd4b",
+          "bytes": 49019
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV2/diff2.xml",
+          "sha256": "e063c191815a2e5f275deb09721fe7c0c79ea38ef52bff8ec556607a5ef86060",
+          "bytes": 63899
+        }
+      ],
+      "baseGraphHash": "185400a208e5971e2efa578831775c45e76d890712b8768b8e83a6b75ddcec93",
+      "baseNodes": 34,
+      "baseOperations": 147,
+      "left": {
+        "side": "LEFT",
+        "status": "CONVERTED_WITH_LOSS",
+        "edits": 7,
+        "impliedEdits": 0,
+        "operations": 22,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 4,
+          "SubElementModified wrapper (the change is in a contained record)": 2,
+          "diagram subtree (layout only)": 1
+        },
+        "outOfProfile": [
+          "Class [New] {E44815E8-A506-43d0-BE15-F9FAFE0865E7} 'ProxyConnector': Stereotype '' -> 'proxyconnector{EA Specifics 1.0::proxyconnector}:Stereotype' is not represented",
+          "Class [New] {14AF3789-8078-4017-970A-4013BE783144} 'ProxyConnector': Stereotype '' -> 'proxyconnector{EA Specifics 1.0::proxyconnector}:Stereotype' is not represented"
+        ],
+        "notes": [
+          "ConnectorEnd [Modified] {69d8a425-cc43-8c40-28be-e41847ccb9ff} ':Vendor': attributed to the target end of association A57924A1-8144-429C-8E9E-38627265E29E"
+        ],
+        "graphHash": "6bf7b40f11c66377afff362183f47276618e65df9fa54ba089480f1233837301",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "right": {
+        "side": "RIGHT",
+        "status": "CONVERTED",
+        "edits": 5,
+        "impliedEdits": 0,
+        "operations": 23,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "ConnectorEnd of a removed relation (subsumed by the relation record)": 2,
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 14,
+          "SubElementModified wrapper (the change is in a contained record)": 2,
+          "diagram subtree (layout only)": 1
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "33579754a53acdb698a46d3aaa3c893a375d9ccd398a701dd92b8344ebe097f9",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "nativeMandatory": 1,
+      "nativeAutomatic": 0,
+      "nativePseudo": 2,
+      "oracleStatus": "AUTHORED",
+      "expectedConflicts": 2,
+      "expectedPublishedFamily": 1,
+      "expectedArtifactObserved": 1,
+      "preservationAssertions": 0,
+      "caseHashV2": "d1264055cb9e64856d1c69332316ab3b5a9806b4b29a1ffe1f64bf54c235335b",
+      "oracleHash": "e64ab54c2946716d7c5eef6028296e054d9df2423e86504078a04f8fba32eea5"
+    },
+    {
+      "id": "orig-ov3",
+      "sourcePath": "conflict_in_model/OV3",
+      "group": "conflict_in_model",
+      "families": [
+        "OV3"
+      ],
+      "noise": "none",
+      "status": "CONVERTED_WITH_LOSS",
+      "error": null,
+      "files": [
+        {
+          "path": "evaluation_examples/conflict_in_model/OV3/base.xml",
+          "sha256": "1526bd34627459697dcf92e05dec164f8fb59763a129454402bcfe661fb4f885",
+          "bytes": 75564
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV3/diff1.xml",
+          "sha256": "526f9e66826d85415f0f48ceb9e147c7841466a780c9b86f1341257e3cae586b",
+          "bytes": 2356
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV3/diff2.xml",
+          "sha256": "17d4402ce5abaa78083616d2dc66b21933cfb004914c28a2e82d3cea3981ad40",
+          "bytes": 19746
+        }
+      ],
+      "baseGraphHash": "d2492e7d8c10e01207262fdaa93729dfde2681b098d6a46492dd84c2b3166a61",
+      "baseNodes": 34,
+      "baseOperations": 147,
+      "left": {
+        "side": "LEFT",
+        "status": "CONVERTED",
+        "edits": 1,
+        "impliedEdits": 0,
+        "operations": 1,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "SubElementModified wrapper (the change is in a contained record)": 1
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "5d6545ebf9acbbe3ecf7b8e6f4cd8ac393b56eade904ef778e5be2d25132cc17",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "right": {
+        "side": "RIGHT",
+        "status": "CONVERTED_WITH_LOSS",
+        "edits": 4,
+        "impliedEdits": 0,
+        "operations": 10,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "Stereotype record without a GUID (profile entry)": 1,
+          "SubElementModified wrapper (the change is in a contained record)": 1,
+          "diagram subtree (layout only)": 1
+        },
+        "outOfProfile": [
+          "EnumerationLiteral [New] {72F05B31-EFF3-478c-9271-101A2D56F09E} 'AC': Stereotype '' -> 'enum{enum+enumerationliteral}:Stereotype' is not represented",
+          "EnumerationLiteral [New] {540CB5B5-E79F-4243-BBED-14C504FB9E75} 'DC': Stereotype '' -> 'enum{enum+enumerationliteral}:Stereotype' is not represented"
+        ],
+        "notes": [],
+        "graphHash": "10ab25db4bd49354beb6fdf986e9423fec88551cd4ed1eba092bcf0410598593",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "nativeMandatory": 0,
+      "nativeAutomatic": 0,
+      "nativePseudo": 0,
+      "oracleStatus": "AUTHORED",
+      "expectedConflicts": 1,
+      "expectedPublishedFamily": 1,
+      "expectedArtifactObserved": 0,
+      "preservationAssertions": 0,
+      "caseHashV2": "280cbf5d634a9b0937c9b6e190759bac485844b28ecf5b8e51f58c4b5daef1ff",
+      "oracleHash": "eae67be26c99ab5d1716fe85998e2fd03a88bffd9bcb09e6600350156c665c49"
+    },
+    {
+      "id": "orig-ov4",
+      "sourcePath": "conflict_in_model/OV4",
+      "group": "conflict_in_model",
+      "families": [
+        "OV4"
+      ],
+      "noise": "none",
+      "status": "CONVERTED",
+      "error": null,
+      "files": [
+        {
+          "path": "evaluation_examples/conflict_in_model/OV4/base.xml",
+          "sha256": "3f81975bf5c3cdc89da97e20bf97dd1433f19e02270f3d91ebf79a865447b560",
+          "bytes": 74169
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV4/diff1.xml",
+          "sha256": "6a75688b45567bc7fa5314f6eb4c44a505602e148ac7e5640d2826c6d18741fd",
+          "bytes": 9129
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV4/diff2.xml",
+          "sha256": "d6781d35867ca705d83513a2b05c29e213049021976b2df6887076fc413d686d",
+          "bytes": 33814
+        }
+      ],
+      "baseGraphHash": "89daa9296cc9d18cecfc728c3640b0b04b74dd1606ae9e6afa556896f7cf46be",
+      "baseNodes": 33,
+      "baseOperations": 141,
+      "left": {
+        "side": "LEFT",
+        "status": "CONVERTED",
+        "edits": 1,
+        "impliedEdits": 0,
+        "operations": 6,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 2,
+          "SubElementModified wrapper (the change is in a contained record)": 1
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "d455508d54145d6adf921c924f9f0b2f189f5e008fbe57d613bf7988baee68e1",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "right": {
+        "side": "RIGHT",
+        "status": "CONVERTED",
+        "edits": 4,
+        "impliedEdits": 0,
+        "operations": 24,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 8,
+          "SubElementModified wrapper (the change is in a contained record)": 1,
+          "diagram subtree (layout only)": 1
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "5656cdef15d04fa2e5558af77faaa6949ba183efcc7289a74b3c7244b9cdb6ea",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "nativeMandatory": 0,
+      "nativeAutomatic": 0,
+      "nativePseudo": 0,
+      "oracleStatus": "AUTHORED",
+      "expectedConflicts": 1,
+      "expectedPublishedFamily": 1,
+      "expectedArtifactObserved": 0,
+      "preservationAssertions": 0,
+      "caseHashV2": "0ae45dc2187e6621dffa4e7fb705300370488b0ef97b6455a5b5d0e14452fa47",
+      "oracleHash": "c1b915c717d987e145d66a2fdf436c943aa7af785797a13929ff95a9e4f3e7d5"
+    },
+    {
+      "id": "orig-v1",
+      "sourcePath": "conflict_in_model/V1",
+      "group": "conflict_in_model",
+      "families": [
+        "V1"
+      ],
+      "noise": "none",
+      "status": "CONVERTED",
+      "error": null,
+      "files": [
+        {
+          "path": "evaluation_examples/conflict_in_model/V1/base.xml",
+          "sha256": "3f81975bf5c3cdc89da97e20bf97dd1433f19e02270f3d91ebf79a865447b560",
+          "bytes": 74169
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V1/diff1.xml",
+          "sha256": "1532face050030891fa3c18c9e9eba73c4285b0f99a341545079cd2353d217a1",
+          "bytes": 4901
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V1/diff2.xml",
+          "sha256": "00f65d3e99607d4ed68bc6f69f6252a5fa727cc346cf6ac04da0224a14223291",
+          "bytes": 26633
+        }
+      ],
+      "baseGraphHash": "89daa9296cc9d18cecfc728c3640b0b04b74dd1606ae9e6afa556896f7cf46be",
+      "baseNodes": 33,
+      "baseOperations": 141,
+      "left": {
+        "side": "LEFT",
+        "status": "CONVERTED",
+        "edits": 1,
+        "impliedEdits": 0,
+        "operations": 4,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "SubElementModified wrapper (the change is in a contained record)": 1
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "d0f31b3ab3d055409c98f3d00545af7178ead5db3cb534b3bb924c5738d05654",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "right": {
+        "side": "RIGHT",
+        "status": "CONVERTED",
+        "edits": 2,
+        "impliedEdits": 0,
+        "operations": 6,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "ConnectorEnd of a new generalization (subsumed by the Generalization record)": 2,
+          "diagram subtree (layout only)": 1
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "78723c941a2a25d25c83a7667457400599ae1fdce5946e80a31c70d4be6a6984",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "nativeMandatory": 0,
+      "nativeAutomatic": 0,
+      "nativePseudo": 0,
+      "oracleStatus": "AUTHORED",
+      "expectedConflicts": 1,
+      "expectedPublishedFamily": 1,
+      "expectedArtifactObserved": 0,
+      "preservationAssertions": 0,
+      "caseHashV2": "ca4813b7ebae8d696e0cc95052296837288e2db0bacec27ebf642c5bd1fc9478",
+      "oracleHash": "56b99488f3799bd6c4dee46beaae28e47baa36517abab5015844895e6cce1e17"
+    },
+    {
+      "id": "orig-v2",
+      "sourcePath": "conflict_in_model/V2",
+      "group": "conflict_in_model",
+      "families": [
+        "V2"
+      ],
+      "noise": "none",
+      "status": "CONVERTED",
+      "error": null,
+      "files": [
+        {
+          "path": "evaluation_examples/conflict_in_model/V2/base.xml",
+          "sha256": "3f81975bf5c3cdc89da97e20bf97dd1433f19e02270f3d91ebf79a865447b560",
+          "bytes": 74169
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V2/diff1.xml",
+          "sha256": "133aacddf41ffca37cd882c100f10558c8ed51fda14a4654718e0f37645f8949",
+          "bytes": 66139
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V2/diff2.xml",
+          "sha256": "97f1e88d2f9671676df27ec98c6df3c21b625efe2e0250d15ddb0628212e7c3f",
+          "bytes": 35285
+        }
+      ],
+      "baseGraphHash": "89daa9296cc9d18cecfc728c3640b0b04b74dd1606ae9e6afa556896f7cf46be",
+      "baseNodes": 33,
+      "baseOperations": 141,
+      "left": {
+        "side": "LEFT",
+        "status": "CONVERTED",
+        "edits": 6,
+        "impliedEdits": 0,
+        "operations": 16,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "ConnectorEnd of a new generalization (subsumed by the Generalization record)": 6,
+          "ConnectorEnd of a removed relation (subsumed by the relation record)": 4,
+          "SubElementModified wrapper (the change is in a contained record)": 2,
+          "diagram subtree (layout only)": 1
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "3d3df1ac7f36339cc87da5afc92d4163c5580f9cdd81a868961ca63a6aff08af",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "right": {
+        "side": "RIGHT",
+        "status": "CONVERTED",
+        "edits": 2,
+        "impliedEdits": 0,
+        "operations": 6,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "ConnectorEnd of a new generalization (subsumed by the Generalization record)": 2,
+          "diagram subtree (layout only)": 1
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "8a90489f5acba9f13ae5d44d3786875aefb0e295dda6abcff4bff80e96a0ee3e",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "nativeMandatory": 0,
+      "nativeAutomatic": 0,
+      "nativePseudo": 0,
+      "oracleStatus": "AUTHORED",
+      "expectedConflicts": 1,
+      "expectedPublishedFamily": 1,
+      "expectedArtifactObserved": 0,
+      "preservationAssertions": 0,
+      "caseHashV2": "411e7abdf9acd66b08d66e766efe9f36fbc3ca9b8de5efbeac8d36193814349d",
+      "oracleHash": "6a92d0636f6b13cc88c021715a6de16e3ede0f74134d0c003f749c46573ac522"
+    },
+    {
+      "id": "orig-ov1-ov3-2ch",
+      "sourcePath": "conflict_in_model_w_noise/OV1-OV3_2ch",
+      "group": "conflict_in_model_w_noise",
+      "families": [
+        "OV1",
+        "OV3"
+      ],
+      "noise": "2ch",
+      "status": "CONVERTED_WITH_LOSS",
+      "error": null,
+      "files": [
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_2ch/base.xml",
+          "sha256": "d9f3827a39a7bc8d76f078269555875f55dfffbe39ea0235643d6f212998b174",
+          "bytes": 69361
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_2ch/diff1.xml",
+          "sha256": "49b12655b30812c8f2cc5c3ed46570c26af1a25516b7ae6c93d8287bcce00452",
+          "bytes": 25444
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_2ch/diff2.xml",
+          "sha256": "fd4577385d6311d866b2a4e57a6ea47ac00620d24d4dbf1b6a97db03574eb4cf",
+          "bytes": 36984
+        }
+      ],
+      "baseGraphHash": "31e19783ed5c49ac34331050f90d2ec5057a2f68626ae51ad5eb6d18bef2f516",
+      "baseNodes": 31,
+      "baseOperations": 131,
+      "left": {
+        "side": "LEFT",
+        "status": "CONVERTED",
+        "edits": 6,
+        "impliedEdits": 0,
+        "operations": 15,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "ConnectorEnd of a removed relation (subsumed by the relation record)": 6,
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 6,
+          "SubElementModified wrapper (the change is in a contained record)": 4,
+          "diagram subtree (layout only)": 1
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "f9c38e6956030ee8aea9a240fa5d603c2cc14c3f537a5848ecca2b794f274bad",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "right": {
+        "side": "RIGHT",
+        "status": "CONVERTED_WITH_LOSS",
+        "edits": 6,
+        "impliedEdits": 0,
+        "operations": 22,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 4,
+          "Stereotype record without a GUID (profile entry)": 1,
+          "SubElementModified wrapper (the change is in a contained record)": 3,
+          "diagram subtree (layout only)": 1
+        },
+        "outOfProfile": [
+          "EnumerationLiteral [New] {9D5AE6A8-E511-4546-BBA3-A08C3176D1D7} 'AC': Stereotype '' -> 'enum{enum+enumerationliteral}:Stereotype' is not represented",
+          "EnumerationLiteral [New] {591C0771-6412-44ef-B0BD-346BFECA5177} 'DC': Stereotype '' -> 'enum{enum+enumerationliteral}:Stereotype' is not represented"
+        ],
+        "notes": [],
+        "graphHash": "400840ab8d7e947aea51d70866f85f255bf8883ec524a8b1a004275e5ea0d3d7",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "nativeMandatory": 1,
+      "nativeAutomatic": 0,
+      "nativePseudo": 0,
+      "oracleStatus": "AUTHORED",
+      "expectedConflicts": 2,
+      "expectedPublishedFamily": 2,
+      "expectedArtifactObserved": 0,
+      "preservationAssertions": 2,
+      "caseHashV2": "2735c8a349212befe702e09c935705abd0de096de33cf15be4a09b5a802d63bc",
+      "oracleHash": "6dc8565370331c099a0e9c7ce73e7bf001a0e23856a3007677a82d3febe486d9"
+    },
+    {
+      "id": "orig-ov1-ov3-4ch",
+      "sourcePath": "conflict_in_model_w_noise/OV1-OV3_4ch",
+      "group": "conflict_in_model_w_noise",
+      "families": [
+        "OV1",
+        "OV3"
+      ],
+      "noise": "4ch",
+      "status": "CONVERTED_WITH_LOSS",
+      "error": null,
+      "files": [
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_4ch/base.xml",
+          "sha256": "d9f3827a39a7bc8d76f078269555875f55dfffbe39ea0235643d6f212998b174",
+          "bytes": 69361
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_4ch/diff1.xml",
+          "sha256": "fa8d2f50d51dbc296eaadf0ad9373638adc8e9d4f43407f638bd927ac89f4ac0",
+          "bytes": 32136
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_4ch/diff2.xml",
+          "sha256": "e7df871cf86987652a8878fb76ff27862b5544f4af9471dd2c574b38778fbea9",
+          "bytes": 67550
+        }
+      ],
+      "baseGraphHash": "31e19783ed5c49ac34331050f90d2ec5057a2f68626ae51ad5eb6d18bef2f516",
+      "baseNodes": 31,
+      "baseOperations": 131,
+      "left": {
+        "side": "LEFT",
+        "status": "CONVERTED",
+        "edits": 7,
+        "impliedEdits": 0,
+        "operations": 21,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "ConnectorEnd of a removed relation (subsumed by the relation record)": 6,
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 8,
+          "SubElementModified wrapper (the change is in a contained record)": 4,
+          "diagram subtree (layout only)": 1,
+          "tool presentation property of a modified record": 1
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "d7553d210d1799778b1b809b2094d6f9c358d34e81a50bfc3ea1ab5c997fc471",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "right": {
+        "side": "RIGHT",
+        "status": "CONVERTED_WITH_LOSS",
+        "edits": 7,
+        "impliedEdits": 0,
+        "operations": 30,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 8,
+          "Stereotype record without a GUID (profile entry)": 1,
+          "SubElementModified wrapper (the change is in a contained record)": 4,
+          "diagram subtree (layout only)": 1
+        },
+        "outOfProfile": [
+          "EnumerationLiteral [New] {C3223B26-FD40-4ec4-AD3E-87550D0026F1} 'AC': Stereotype '' -> 'enum{enum+enumerationliteral}:Stereotype' is not represented",
+          "EnumerationLiteral [New] {54A12B3D-FB45-4e3c-BE9E-8435B0663464} 'DC': Stereotype '' -> 'enum{enum+enumerationliteral}:Stereotype' is not represented",
+          "Class [Modified] {1136409F-5DFB-4f0d-8EF3-0F5BC0109493} 'PWC': Alias 'PowerWindowController' -> 'PWC' is not represented"
+        ],
+        "notes": [],
+        "graphHash": "fbb0df84a9e031d64ffeac4d75934a0a84ab375491229e29ed6ecf7a6a6ec119",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "nativeMandatory": 1,
+      "nativeAutomatic": 0,
+      "nativePseudo": 0,
+      "oracleStatus": "AUTHORED",
+      "expectedConflicts": 2,
+      "expectedPublishedFamily": 2,
+      "expectedArtifactObserved": 0,
+      "preservationAssertions": 4,
+      "caseHashV2": "4b566277d45750bdbe2086439b161e85899831ce167101dffe03a0b5de8fb514",
+      "oracleHash": "a18097fd1fbc898cb9d27cd43eff6c3a80501946121d7458d1c91a0f56adc497"
+    },
+    {
+      "id": "orig-ov1-ov3-ov4-v2-2ch",
+      "sourcePath": "conflict_in_model_w_noise/OV1-OV3-OV4-V2_2ch",
+      "group": "conflict_in_model_w_noise",
+      "families": [
+        "OV1",
+        "OV3",
+        "OV4",
+        "V2"
+      ],
+      "noise": "2ch",
+      "status": "CONVERTED_WITH_LOSS",
+      "error": null,
+      "files": [
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_2ch/base.xml",
+          "sha256": "d9f3827a39a7bc8d76f078269555875f55dfffbe39ea0235643d6f212998b174",
+          "bytes": 69361
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_2ch/diff1.xml",
+          "sha256": "d3a42c2273384083a52ce5d6094a3542b026c69b00a46dfdadeb99b29161330b",
+          "bytes": 97977
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_2ch/diff2.xml",
+          "sha256": "48019f136f3fc3abbcf7a9ff6bfe24d86dc1576a7f7c6cf0a1b60a6af5376d5c",
+          "bytes": 69327
+        }
+      ],
+      "baseGraphHash": "31e19783ed5c49ac34331050f90d2ec5057a2f68626ae51ad5eb6d18bef2f516",
+      "baseNodes": 31,
+      "baseOperations": 131,
+      "left": {
+        "side": "LEFT",
+        "status": "CONVERTED",
+        "edits": 14,
+        "impliedEdits": 0,
+        "operations": 47,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "ConnectorEnd of a new generalization (subsumed by the Generalization record)": 2,
+          "ConnectorEnd of a removed relation (subsumed by the relation record)": 6,
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 14,
+          "SubElementModified wrapper (the change is in a contained record)": 7,
+          "diagram subtree (layout only)": 1,
+          "re-targeted ConnectorEnd (subsumed by the modified relation record)": 4,
+          "tool presentation property of a modified record": 12
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "9767be494f6177d1c9555f85611e9123124fc172b4a441a735ca1871e95d1a94",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "right": {
+        "side": "RIGHT",
+        "status": "CONVERTED_WITH_LOSS",
+        "edits": 9,
+        "impliedEdits": 0,
+        "operations": 34,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "ConnectorEnd of a new generalization (subsumed by the Generalization record)": 2,
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 6,
+          "Stereotype record without a GUID (profile entry)": 1,
+          "SubElementModified wrapper (the change is in a contained record)": 4,
+          "diagram subtree (layout only)": 1
+        },
+        "outOfProfile": [
+          "EnumerationLiteral [New] {59E1D24F-B5B3-4d9a-A765-E8D3942808FA} 'AC': Stereotype '' -> 'enum{enum+enumerationliteral}:Stereotype' is not represented",
+          "EnumerationLiteral [New] {DE088543-33A7-4074-A3BB-C2733A4EDA05} 'DC': Stereotype '' -> 'enum{enum+enumerationliteral}:Stereotype' is not represented"
+        ],
+        "notes": [],
+        "graphHash": "f4aaec32ee7b85411805a8d0ec5df01ab0019426278f42c5f5b5375215555c1d",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "nativeMandatory": 1,
+      "nativeAutomatic": 0,
+      "nativePseudo": 0,
+      "oracleStatus": "AUTHORED",
+      "expectedConflicts": 4,
+      "expectedPublishedFamily": 4,
+      "expectedArtifactObserved": 0,
+      "preservationAssertions": 2,
+      "caseHashV2": "08adf4d75e6f1a984332815f419778c982c260e304b1924b1d384d4d1db84ca8",
+      "oracleHash": "2cd4749e9ba3a7321da9fc6a180fbdb863c10a1eea6e8024bdb57a70262c9f17"
+    },
+    {
+      "id": "orig-ov1-ov3-ov4-v2-4ch",
+      "sourcePath": "conflict_in_model_w_noise/OV1-OV3-OV4-V2_4ch",
+      "group": "conflict_in_model_w_noise",
+      "families": [
+        "OV1",
+        "OV3",
+        "OV4",
+        "V2"
+      ],
+      "noise": "4ch",
+      "status": "CONVERTED_WITH_LOSS",
+      "error": null,
+      "files": [
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_4ch/base.xml",
+          "sha256": "d9f3827a39a7bc8d76f078269555875f55dfffbe39ea0235643d6f212998b174",
+          "bytes": 69361
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_4ch/diff1.xml",
+          "sha256": "0b5fae0160445c6ad8503c8a652aa9bfe954162fe82d203fb5afd995a35e2a90",
+          "bytes": 120382
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_4ch/diff2.xml",
+          "sha256": "14431339c0cb8f1f5aad8e3ed196f57065cd59247e336266f7314ceba8affef5",
+          "bytes": 77814
+        }
+      ],
+      "baseGraphHash": "31e19783ed5c49ac34331050f90d2ec5057a2f68626ae51ad5eb6d18bef2f516",
+      "baseNodes": 31,
+      "baseOperations": 131,
+      "left": {
+        "side": "LEFT",
+        "status": "CONVERTED",
+        "edits": 15,
+        "impliedEdits": 0,
+        "operations": 55,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "ConnectorEnd of a new generalization (subsumed by the Generalization record)": 2,
+          "ConnectorEnd of a removed relation (subsumed by the relation record)": 6,
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 18,
+          "SubElementModified wrapper (the change is in a contained record)": 8,
+          "diagram subtree (layout only)": 1,
+          "re-targeted ConnectorEnd (subsumed by the modified relation record)": 4,
+          "tool presentation property of a modified record": 12
+        },
+        "outOfProfile": [],
+        "notes": [],
+        "graphHash": "011dcc4460934b8507f9f539a3c62e9e8006fae9552748033dfde171e23a2dc7",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "right": {
+        "side": "RIGHT",
+        "status": "CONVERTED_WITH_LOSS",
+        "edits": 10,
+        "impliedEdits": 0,
+        "operations": 40,
+        "unresolved": 0,
+        "contradictions": 0,
+        "excludedByRule": {
+          "ConnectorEnd of a new generalization (subsumed by the Generalization record)": 2,
+          "LiteralString record (multiplicity literal; the bound is read from Lower/Upper)": 8,
+          "Stereotype record without a GUID (profile entry)": 1,
+          "SubElementModified wrapper (the change is in a contained record)": 5,
+          "diagram subtree (layout only)": 1
+        },
+        "outOfProfile": [
+          "EnumerationLiteral [New] {59E1D24F-B5B3-4d9a-A765-E8D3942808FA} 'AC': Stereotype '' -> 'enum{enum+enumerationliteral}:Stereotype' is not represented",
+          "EnumerationLiteral [New] {DE088543-33A7-4074-A3BB-C2733A4EDA05} 'DC': Stereotype '' -> 'enum{enum+enumerationliteral}:Stereotype' is not represented"
+        ],
+        "notes": [],
+        "graphHash": "cba6d1f38d845052022b4f8ff81a5fa7536cce8105fe604683929a97af2ade46",
+        "replayMatches": true,
+        "danglingReferences": 0
+      },
+      "nativeMandatory": 1,
+      "nativeAutomatic": 0,
+      "nativePseudo": 0,
+      "oracleStatus": "AUTHORED",
+      "expectedConflicts": 4,
+      "expectedPublishedFamily": 4,
+      "expectedArtifactObserved": 0,
+      "preservationAssertions": 4,
+      "caseHashV2": "c5998fd0dbba1bcaa7c662397fab9449e3c2059e22cf7ae35f9030f1d0b25598",
+      "oracleHash": "f0d32fafde644ec3a72b61c7a1bac98654477c8bd092591a27c68ec0d5fa130f"
+    }
+  ]
+}

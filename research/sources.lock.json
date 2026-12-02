@@ -1,0 +1,380 @@
+{
+  "schema": "modelsync-sources/2",
+  "note": "Upstream sources and what is established about them. A status is never read from this file: `modelsync-research sources verify` recomputes SHA-256 over the local files named by each source's environment variable and compares them with the hashes pinned here. No upstream file is redistributed in this repository. A licence marked UNKNOWN is unknown; do not replace it with a guess.",
+  "sources": [
+    {
+      "id": "eisenberg2025",
+      "description": "Eisenberg et al., Towards LLM-enhanced Conflict Detection and Resolution in Model Versioning, MODELS 2025 — Car Power Window Controller cases, change reports, lexicon, notebook and published responses",
+      "doi": "10.1109/MODELS67397.2025.00032",
+      "url": "https://github.com/jku-win-se/llm-model-conflict-analysis",
+      "kind": "git-checkout",
+      "required": true,
+      "revision": "527e9b97ed2788100abd514db879376b75a9ea3d",
+      "revisionKind": "commit",
+      "license": {
+        "status": "NONE_FOUND",
+        "detail": "The repository has no licence file at the pinned commit. Its files are therefore read locally and never copied into this repository; only hashes, counts and this adapter's own findings are committed."
+      },
+      "retrievedAt": "2026-11-30",
+      "locateEnv": "MODELSYNC_ORIGINAL_CASES",
+      "hashAuthority": "Recomputed locally from an anonymous clone of the public repository; the upstream project publishes no checksums.",
+      "files": [
+        {
+          "path": "evaluation_examples/conflict_in_model/OV1/base.xml",
+          "sha256": "a70b1f66944d8b04dc8ff40566b5d0c3613f803a45bb8b41039ca75b3b3f9f68",
+          "bytes": 68351,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV1/diff1.xml",
+          "sha256": "e555ac19156db70d11df3e6b31fbd941a687a80f87e32d1e05953b625c7ea870",
+          "bytes": 15631,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV1/diff2.xml",
+          "sha256": "8306941caddc73fbb9e7d99c9dc18ba33ace2f501bb9cb16a37d0e863d435b30",
+          "bytes": 9024,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV1/plain_assistant_response.json",
+          "sha256": "a5d96f09f698ebb3af2728065c434909eb523fb9048ba791c90db00ccffb5a93",
+          "bytes": 1304,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV1/primed_assistant_response.json",
+          "sha256": "5f2604bf3c6323d9d03a6265760cfa64209512ba8066b66260775e182d79df1e",
+          "bytes": 1294,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV2/base.xml",
+          "sha256": "8d3833d4743a9d927077ad5823e5c39e63511c2d58de19e091a2669f5e22126e",
+          "bytes": 75582,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV2/diff1.xml",
+          "sha256": "793fa270ed4c445f19a3a28b4e21c5b1c7f20634a75d2a6c1e53a6463421cd4b",
+          "bytes": 49019,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV2/diff2.xml",
+          "sha256": "e063c191815a2e5f275deb09721fe7c0c79ea38ef52bff8ec556607a5ef86060",
+          "bytes": 63899,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV2/plain_assistant_response.json",
+          "sha256": "0a7716eab8d135682a06ebee9087c36c72449136c367e06d8ca534955803e8bc",
+          "bytes": 2729,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV2/primed_response.json",
+          "sha256": "d9295e4d47de789b50f74db4064457adde0a6ac51af4af8a7339c35ee296969c",
+          "bytes": 2503,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV3/base.xml",
+          "sha256": "1526bd34627459697dcf92e05dec164f8fb59763a129454402bcfe661fb4f885",
+          "bytes": 75564,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV3/diff1.xml",
+          "sha256": "526f9e66826d85415f0f48ceb9e147c7841466a780c9b86f1341257e3cae586b",
+          "bytes": 2356,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV3/diff2.xml",
+          "sha256": "17d4402ce5abaa78083616d2dc66b21933cfb004914c28a2e82d3cea3981ad40",
+          "bytes": 19746,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV3/plain_assistant_response.json",
+          "sha256": "1b27f554f1acb8c2ba64253cb58318c6ffffa24cad26e173fdd6216b3beeeec1",
+          "bytes": 1502,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV3/primed_response.json",
+          "sha256": "359d4570ef4b29a8ea5c015844769e6c57f01eee32ea828079a28afcab161a59",
+          "bytes": 1491,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV4/base.xml",
+          "sha256": "3f81975bf5c3cdc89da97e20bf97dd1433f19e02270f3d91ebf79a865447b560",
+          "bytes": 74169,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV4/diff1.xml",
+          "sha256": "6a75688b45567bc7fa5314f6eb4c44a505602e148ac7e5640d2826c6d18741fd",
+          "bytes": 9129,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV4/diff2.xml",
+          "sha256": "d6781d35867ca705d83513a2b05c29e213049021976b2df6887076fc413d686d",
+          "bytes": 33814,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV4/plain_assistant_response.json",
+          "sha256": "9c960652c5dd9ee635a7d4e9e5ce04ab81c2a140a675d930f15194ab4560115e",
+          "bytes": 1599,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/OV4/primed_response.json",
+          "sha256": "4afbcf13954e2695b78dc184d9d54d097f61403c5c728fc47d04ba781f9b72bb",
+          "bytes": 2034,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V1/base.xml",
+          "sha256": "3f81975bf5c3cdc89da97e20bf97dd1433f19e02270f3d91ebf79a865447b560",
+          "bytes": 74169,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V1/diff1.xml",
+          "sha256": "1532face050030891fa3c18c9e9eba73c4285b0f99a341545079cd2353d217a1",
+          "bytes": 4901,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V1/diff2.xml",
+          "sha256": "00f65d3e99607d4ed68bc6f69f6252a5fa727cc346cf6ac04da0224a14223291",
+          "bytes": 26633,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V1/plain_assistant_response.json",
+          "sha256": "b617cbd4f16f8aaefc0df392e8093bf056563af69719223037807f77ad499592",
+          "bytes": 1968,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V1/primed_response.json",
+          "sha256": "ec5ae5528b9def9d5c6b5d1cd7c2e365546260c20446b5700c753c0594511e86",
+          "bytes": 1603,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V2/base.xml",
+          "sha256": "3f81975bf5c3cdc89da97e20bf97dd1433f19e02270f3d91ebf79a865447b560",
+          "bytes": 74169,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V2/diff1.xml",
+          "sha256": "133aacddf41ffca37cd882c100f10558c8ed51fda14a4654718e0f37645f8949",
+          "bytes": 66139,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V2/diff2.xml",
+          "sha256": "97f1e88d2f9671676df27ec98c6df3c21b625efe2e0250d15ddb0628212e7c3f",
+          "bytes": 35285,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V2/plain_assistant_response.json",
+          "sha256": "acf86f15c6cc565f39b35f7ef774008f41fb029897cb53137c93d35dca6c57af",
+          "bytes": 1831,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model/V2/primed_response.json",
+          "sha256": "f2083f3ae96f3f8766f2e04c4233e27609ffff6d5b86a44753166511e1495b0c",
+          "bytes": 1669,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_2ch/analysis_primed_assistant.json",
+          "sha256": "c71be4906af578c30ca60d9e7fdd9099c01568477e1227c8369551a5c10d5209",
+          "bytes": 2855,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_2ch/base.xml",
+          "sha256": "d9f3827a39a7bc8d76f078269555875f55dfffbe39ea0235643d6f212998b174",
+          "bytes": 69361,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_2ch/diff1.xml",
+          "sha256": "d3a42c2273384083a52ce5d6094a3542b026c69b00a46dfdadeb99b29161330b",
+          "bytes": 97977,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_2ch/diff2.xml",
+          "sha256": "48019f136f3fc3abbcf7a9ff6bfe24d86dc1576a7f7c6cf0a1b60a6af5376d5c",
+          "bytes": 69327,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_4ch/analysis_primed_assistant.json",
+          "sha256": "6021a996a4fb28bf69e3269b9f948c468b30131b27f0517e96c11bccf40b29e1",
+          "bytes": 2933,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_4ch/base.xml",
+          "sha256": "d9f3827a39a7bc8d76f078269555875f55dfffbe39ea0235643d6f212998b174",
+          "bytes": 69361,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_4ch/diff1.xml",
+          "sha256": "0b5fae0160445c6ad8503c8a652aa9bfe954162fe82d203fb5afd995a35e2a90",
+          "bytes": 120382,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3-OV4-V2_4ch/diff2.xml",
+          "sha256": "14431339c0cb8f1f5aad8e3ed196f57065cd59247e336266f7314ceba8affef5",
+          "bytes": 77814,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_2ch/analysis_primed_assistant.json",
+          "sha256": "91d90f4a76c1b5c31561189db4b07ffc7ea0eade1e38ef488236594c22ce7c04",
+          "bytes": 2631,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_2ch/base.xml",
+          "sha256": "d9f3827a39a7bc8d76f078269555875f55dfffbe39ea0235643d6f212998b174",
+          "bytes": 69361,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_2ch/diff1.xml",
+          "sha256": "49b12655b30812c8f2cc5c3ed46570c26af1a25516b7ae6c93d8287bcce00452",
+          "bytes": 25444,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_2ch/diff2.xml",
+          "sha256": "fd4577385d6311d866b2a4e57a6ea47ac00620d24d4dbf1b6a97db03574eb4cf",
+          "bytes": 36984,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_4ch/analysis_primed_assistant.json",
+          "sha256": "0748a6fe6f81c84c399dc5058dd7116e3194ac1dbd71e78aae20fc044186fef7",
+          "bytes": 2622,
+          "role": "published-output"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_4ch/base.xml",
+          "sha256": "d9f3827a39a7bc8d76f078269555875f55dfffbe39ea0235643d6f212998b174",
+          "bytes": 69361,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_4ch/diff1.xml",
+          "sha256": "fa8d2f50d51dbc296eaadf0ad9373638adc8e9d4f43407f638bd927ac89f4ac0",
+          "bytes": 32136,
+          "role": "input"
+        },
+        {
+          "path": "evaluation_examples/conflict_in_model_w_noise/OV1-OV3_4ch/diff2.xml",
+          "sha256": "e7df871cf86987652a8878fb76ff27862b5544f4af9471dd2c574b38778fbea9",
+          "bytes": 67550,
+          "role": "input"
+        },
+        {
+          "path": "lexicon/lexicon.json",
+          "sha256": "8a875b2dfb5359fba6b37564683255ea50a9cd238b556f1b019d4817dac8b448",
+          "bytes": 4120,
+          "role": "reference"
+        },
+        {
+          "path": "lib/llm_diff_report_gen.py",
+          "sha256": "add58d092a6afc0c3bd60d1737f552745467c2f5c0f8d42cb87500eb1cad8cc3",
+          "bytes": 4356,
+          "role": "reference"
+        },
+        {
+          "path": "lib/llm_model_processing.py",
+          "sha256": "0653d7eb2048ed7f0640d4e36f7de0d59d7670efc54660b3aabfb77fc6368427",
+          "bytes": 3191,
+          "role": "reference"
+        },
+        {
+          "path": "lib/llm_request.py",
+          "sha256": "dc00aab4432cdf9aea1eaf5605fa57ec579c9e577e51e1cbc36b08d3034027e2",
+          "bytes": 831,
+          "role": "reference"
+        },
+        {
+          "path": "llm_conflict_detection.ipynb",
+          "sha256": "47c81b261f68cbc41612aec3143c32b3a070f89ae38db42665197961da6fe981",
+          "bytes": 11593,
+          "role": "reference"
+        },
+        {
+          "path": "response_schema.json",
+          "sha256": "0ec89095eecfd718cce6fd6b5421a7a2c0339011f1889eb49669266847170396",
+          "bytes": 3055,
+          "role": "reference"
+        }
+      ]
+    },
+    {
+      "id": "modelset",
+      "description": "ModelSet v0.9.4 (Ecore corpus): release archive and dataset package",
+      "url": "https://github.com/modelset/modelset-dataset/releases/tag/v0.9.4",
+      "kind": "archives",
+      "required": false,
+      "revision": "v0.9.4",
+      "revisionKind": "release",
+      "license": {
+        "status": "UNKNOWN",
+        "detail": "The dataset package ships a LICENSE.md with the LGPL-3.0 text (sha256 a5681bf9b05db14d86776930017c647ad9e6e56ff6bbcfdf21e5848288dfaf1b). The corpus aggregates models from many repositories with their own terms, which were not reviewed; nothing from it is redistributed here."
+      },
+      "locateEnv": "MODELSYNC_MODELSET_DIR",
+      "hashAuthority": "Local hashes supplied by the repository owner and reproduced on download; not official checksums of the ModelSet project.",
+      "files": [
+        {
+          "path": "modelset.zip",
+          "sha256": "e2f435e5f07c1a66cad5098a19729d1a1bc9e055150e070812ec6e93221bf1af",
+          "bytes": 109291200,
+          "role": "archive"
+        },
+        {
+          "path": "modelset-dataset-0.9.4.zip",
+          "sha256": "1269d41b4bf6ad18b9d583589c177a988ec4c88fe3dc769e974b0c6278f7fb3a",
+          "role": "archive"
+        }
+      ]
+    },
+    {
+      "id": "olivier2026",
+      "description": "Olivier et al., Automatic Generation of Local-First, Collaborative Modeling Languages, MODELS 2026 — Behavior Tree, Class Hierarchy and JSON case studies",
+      "doi": "10.1145/3822455.3830305",
+      "url": "https://github.com/CEA-LIST/Arachne",
+      "kind": "git-checkout",
+      "required": false,
+      "license": {
+        "status": "UNKNOWN",
+        "detail": "Not acquired, not reviewed."
+      },
+      "locateEnv": "MODELSYNC_ARACHNE_DIR",
+      "note": "Not acquired. No revision is pinned and no case study from this source has been executed.",
+      "files": []
+    }
+  ]
+}

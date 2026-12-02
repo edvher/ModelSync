@@ -1,0 +1,70 @@
+{
+  "type": "object",
+  "properties": {
+    "candidateId": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ANALYZED",
+        "INSUFFICIENT_CONTEXT"
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SYNTACTIC",
+              "SEMANTIC",
+              "UNKNOWN"
+            ]
+          },
+          "lexiconType": {
+            "type": "string"
+          },
+          "leftOperationIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rightOperationIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "elementIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rationale": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "lexiconType",
+          "leftOperationIds",
+          "rightOperationIds",
+          "elementIds",
+          "rationale"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "candidateId",
+    "status",
+    "findings"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,374 @@
+{
+  "experimentId": "radius-00",
+  "providerMode": "live",
+  "model": "gpt-6-luna",
+  "notice": "Live model calls. Synthetic self-authored cases. Scope claims to the listed cases, model and configuration.",
+  "cases": 20,
+  "runs": 120,
+  "methods": [
+    {
+      "method": "deterministic",
+      "runs": 60,
+      "statusCounts": {
+        "MERGED": 60
+      },
+      "expectedConflicts": 0,
+      "coveredConflicts": 0,
+      "candidateCoverage": null,
+      "detectionCombined": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 48,
+        "precision": 1,
+        "recall": 0.30434782608695654,
+        "f1": 0.4666666666666667
+      },
+      "detectionLlm": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "detectionNative": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 48,
+        "precision": 1,
+        "recall": 0.30434782608695654,
+        "f1": 0.4666666666666667
+      },
+      "detectionClassAware": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 48,
+        "precision": 1,
+        "recall": 0.30434782608695654,
+        "f1": 0.4666666666666667
+      },
+      "detectionLlmExact": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "detectionCombinedExact": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 48,
+        "precision": 1,
+        "recall": 0.30434782608695654,
+        "f1": 0.4666666666666667
+      },
+      "localizationLlm": {
+        "matchedPairs": 0,
+        "precision": null,
+        "recall": null,
+        "jaccard": null,
+        "exactMatches": 0,
+        "sharedOperations": 0,
+        "citedOperations": 0,
+        "expectedOperations": 0,
+        "jaccardSum": 0
+      },
+      "localizationCombined": {
+        "matchedPairs": 21,
+        "precision": 1,
+        "recall": 1,
+        "jaccard": 1,
+        "exactMatches": 21,
+        "sharedOperations": 42,
+        "citedOperations": 42,
+        "expectedOperations": 42,
+        "jaccardSum": 21
+      },
+      "detectionCombinedCanonical": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 48,
+        "precision": 1,
+        "recall": 0.30434782608695654,
+        "f1": 0.4666666666666667
+      },
+      "detectionCombinedCanonicalExact": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 48,
+        "precision": 1,
+        "recall": 0.30434782608695654,
+        "f1": 0.4666666666666667
+      },
+      "semanticRaw": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 48,
+        "precision": null,
+        "recall": 0,
+        "f1": 0
+      },
+      "semanticCanonical": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 48,
+        "precision": null,
+        "recall": 0,
+        "f1": 0
+      },
+      "localizationCanonical": {
+        "matchedPairs": 21,
+        "precision": 1,
+        "recall": 1,
+        "jaccard": 1,
+        "exactMatches": 21,
+        "sharedOperations": 42,
+        "citedOperations": 42,
+        "expectedOperations": 42,
+        "jaccardSum": 21
+      },
+      "runsWithCanonicalView": 60,
+      "rawReports": 21,
+      "canonicalFindings": 21,
+      "duplicateReports": 0,
+      "nativeConfirmations": 0,
+      "disagreements": 0,
+      "ambiguousReports": 0,
+      "unmatchedSyntacticReports": 0,
+      "nearDuplicates": 0,
+      "phases": [],
+      "estimatedComponents": null,
+      "evidenceServed": 0,
+      "uniqueEvidenceServed": 0,
+      "tasksSelected": 0,
+      "tasksInBudget": 0,
+      "tasksServed": 0,
+      "attemptedConflicts": 0,
+      "servedConflicts": 0,
+      "semanticExpected": 48,
+      "semanticRecalledLlm": null,
+      "semanticRecalledCombined": 0,
+      "semanticRecallLlm": null,
+      "semanticRecallCombined": 0,
+      "expectedArtifactObserved": 0,
+      "nativeMandatory": 21,
+      "nativeAutomatic": 0,
+      "nativePseudo": 3,
+      "runsWithIntroducedStructuralViolations": 18,
+      "introducedStructuralViolations": 18,
+      "baselineStructuralViolations": 0,
+      "executionCounts": {
+        "COMPLETE": 60
+      },
+      "falsePositivesOnNegatives": 0,
+      "mandatoryExpected": 21,
+      "mandatoryDetected": 21,
+      "mandatoryAccepted": 0,
+      "semanticGroups": 0,
+      "semanticExecuted": 0,
+      "semanticAbstained": 0,
+      "semanticErrors": 0,
+      "outcomeVerification": {
+        "NOT_DECIDED": 69
+      },
+      "merged": 60,
+      "converged": 60,
+      "preservationChecked": 45,
+      "preservationHeld": 45,
+      "calls": 0,
+      "retries": 0,
+      "estimatedInputTokens": 0,
+      "maxCallEstimatedInputTokens": 0,
+      "reportedInputTokens": null,
+      "reportedOutputTokens": null,
+      "estimatedInputSavingsVsOperationsFull": null,
+      "medianTotalMs": 0
+    },
+    {
+      "method": "operation-guided",
+      "runs": 60,
+      "statusCounts": {
+        "MERGED": 60
+      },
+      "expectedConflicts": 69,
+      "coveredConflicts": 60,
+      "candidateCoverage": 0.8695652173913043,
+      "detectionCombined": {
+        "tp": 47,
+        "fp": 22,
+        "fn": 22,
+        "precision": 0.6811594202898551,
+        "recall": 0.6811594202898551,
+        "f1": 0.6811594202898551
+      },
+      "detectionLlm": {
+        "tp": 44,
+        "fp": 4,
+        "fn": 25,
+        "precision": 0.9166666666666666,
+        "recall": 0.6376811594202898,
+        "f1": 0.7521367521367521
+      },
+      "detectionNative": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 48,
+        "precision": 1,
+        "recall": 0.30434782608695654,
+        "f1": 0.4666666666666667
+      },
+      "detectionClassAware": {
+        "tp": 44,
+        "fp": 25,
+        "fn": 25,
+        "precision": 0.6376811594202898,
+        "recall": 0.6376811594202898,
+        "f1": 0.6376811594202898
+      },
+      "detectionLlmExact": {
+        "tp": 19,
+        "fp": 29,
+        "fn": 50,
+        "precision": 0.3958333333333333,
+        "recall": 0.2753623188405797,
+        "f1": 0.3247863247863248
+      },
+      "detectionCombinedExact": {
+        "tp": 24,
+        "fp": 45,
+        "fn": 45,
+        "precision": 0.34782608695652173,
+        "recall": 0.34782608695652173,
+        "f1": 0.34782608695652173
+      },
+      "localizationLlm": {
+        "matchedPairs": 44,
+        "precision": 0.383399209486166,
+        "recall": 1,
+        "jaccard": 0.5996212121212121,
+        "exactMatches": 19,
+        "sharedOperations": 97,
+        "citedOperations": 253,
+        "expectedOperations": 97,
+        "jaccardSum": 26.383333333333333
+      },
+      "localizationCombined": {
+        "matchedPairs": 47,
+        "precision": 0.40711462450592883,
+        "recall": 1,
+        "jaccard": 0.6507092198581561,
+        "exactMatches": 24,
+        "sharedOperations": 103,
+        "citedOperations": 253,
+        "expectedOperations": 103,
+        "jaccardSum": 30.583333333333336
+      },
+      "detectionCombinedCanonical": {
+        "tp": 47,
+        "fp": 4,
+        "fn": 22,
+        "precision": 0.9215686274509803,
+        "recall": 0.6811594202898551,
+        "f1": 0.7833333333333333
+      },
+      "detectionCombinedCanonicalExact": {
+        "tp": 24,
+        "fp": 27,
+        "fn": 45,
+        "precision": 0.47058823529411764,
+        "recall": 0.34782608695652173,
+        "f1": 0.4
+      },
+      "semanticRaw": {
+        "tp": 26,
+        "fp": 4,
+        "fn": 22,
+        "precision": 0.8666666666666667,
+        "recall": 0.5416666666666666,
+        "f1": 0.6666666666666666
+      },
+      "semanticCanonical": {
+        "tp": 26,
+        "fp": 4,
+        "fn": 22,
+        "precision": 0.8666666666666667,
+        "recall": 0.5416666666666666,
+        "f1": 0.6666666666666666
+      },
+      "localizationCanonical": {
+        "matchedPairs": 47,
+        "precision": 0.40711462450592883,
+        "recall": 1,
+        "jaccard": 0.6507092198581561,
+        "exactMatches": 24,
+        "sharedOperations": 103,
+        "citedOperations": 253,
+        "expectedOperations": 103,
+        "jaccardSum": 30.583333333333336
+      },
+      "runsWithCanonicalView": 60,
+      "rawReports": 69,
+      "canonicalFindings": 51,
+      "duplicateReports": 18,
+      "nativeConfirmations": 18,
+      "disagreements": 0,
+      "ambiguousReports": 0,
+      "unmatchedSyntacticReports": 0,
+      "nearDuplicates": 0,
+      "phases": [],
+      "estimatedComponents": null,
+      "evidenceServed": 0,
+      "uniqueEvidenceServed": 0,
+      "tasksSelected": 0,
+      "tasksInBudget": 0,
+      "tasksServed": 0,
+      "attemptedConflicts": 60,
+      "servedConflicts": 60,
+      "semanticExpected": 48,
+      "semanticRecalledLlm": 26,
+      "semanticRecalledCombined": 26,
+      "semanticRecallLlm": 0.5416666666666666,
+      "semanticRecallCombined": 0.5416666666666666,
+      "expectedArtifactObserved": 0,
+      "nativeMandatory": 21,
+      "nativeAutomatic": 0,
+      "nativePseudo": 3,
+      "runsWithIntroducedStructuralViolations": 12,
+      "introducedStructuralViolations": 12,
+      "baselineStructuralViolations": 0,
+      "executionCounts": {
+        "COMPLETE": 60
+      },
+      "falsePositivesOnNegatives": 0,
+      "mandatoryExpected": 21,
+      "mandatoryDetected": 21,
+      "mandatoryAccepted": 21,
+      "semanticGroups": 30,
+      "semanticExecuted": 0,
+      "semanticAbstained": 30,
+      "semanticErrors": 0,
+      "outcomeVerification": {
+        "UNVERIFIED": 21,
+        "UNRESOLVED": 30,
+        "NOT_DECIDED": 18
+      },
+      "merged": 60,
+      "converged": 60,
+      "preservationChecked": 45,
+      "preservationHeld": 45,
+      "calls": 117,
+      "retries": 0,
+      "estimatedInputTokens": 184702,
+      "maxCallEstimatedInputTokens": 2444,
+      "reportedInputTokens": 163655,
+      "reportedOutputTokens": 32264,
+      "estimatedInputSavingsVsOperationsFull": null,
+      "medianTotalMs": 3728
+    }
+  ],
+  "provenances": [
+    "SYNTHETIC_ANALOGUE",
+    "SYNTHETIC_CONTROL"
+  ]
+}

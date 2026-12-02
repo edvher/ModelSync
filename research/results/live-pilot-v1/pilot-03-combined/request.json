@@ -1,0 +1,28 @@
+{
+  "provider": "live",
+  "experimentId": "pilot-03-combined",
+  "cases": "combined",
+  "methods": [
+    "state-full",
+    "operations-full",
+    "state-scoped",
+    "operation-guided",
+    "static-only",
+    "changed-only"
+  ],
+  "repetitions": 3,
+  "radius": 1,
+  "seed": 42,
+  "maxCalls": 30,
+  "maxTokens": 150000,
+  "experimentMaxCalls": 300,
+  "experimentMaxTokens": 2000000,
+  "scopedTokenCap": 8192,
+  "skipSemanticOnError": false,
+  "analysisMaxOutputTokens": 8192,
+  "resolutionMaxOutputTokens": 4096,
+  "maxRetries": 1,
+  "model": "gpt-6-luna",
+  "timeoutSeconds": 120,
+  "api": "openai"
+}

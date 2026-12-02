@@ -1,0 +1,7 @@
+cpus=4
+MemTotal:       16473200 kB
+heap_limit=0x100000000
+timeout_s=180
+seeds=5
+max_elements=10000
+dotnet=10.0.115

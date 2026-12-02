@@ -1,0 +1,75 @@
+{
+  "experimentId": "pilot-04-history",
+  "providerMode": "live",
+  "model": "gpt-6-luna",
+  "notice": "Live model calls. Synthetic self-authored cases. Scope claims to the listed cases, model and configuration.",
+  "seed": 42,
+  "repetitions": 5,
+  "methods": [
+    "state-full",
+    "operations-full",
+    "state-scoped",
+    "operation-guided"
+  ],
+  "includeDeterministicBaseline": true,
+  "radius": 1,
+  "includeStaticHints": false,
+  "semanticFailurePolicy": "Block",
+  "budget": {
+    "maxCalls": 20,
+    "maxTotalTokens": 100000
+  },
+  "experimentBudget": {
+    "maxCalls": 200,
+    "maxTotalTokens": 1000000
+  },
+  "definitionHash": "baec85710e3e993b42a502e63e24d44b",
+  "codeCommit": "d4a0ba92dc2d8598decf8fabffda4cea282666ea",
+  "codeCommitNote": "HEAD of the checkout when the session ran; uncommitted changes are not detected.",
+  "contractHashes": {
+    "schemas/analysis.schema.json": "2067056aaac66d90",
+    "schemas/mandatory-decision.schema.json": "6ff20645526460c4",
+    "schemas/semantic-decision.schema.json": "54ca1a4a248c3e9a",
+    "prompts/semantic-analysis.md": "ee6714ba20f4fdc3",
+    "prompts/mandatory-resolution.md": "a4509933bc453baa",
+    "prompts/semantic-resolution.md": "3437c46f583d4b94",
+    "lexicon/placeholder-lexicon-v0.json": "0c03b5544669593b"
+  },
+  "hashSchemes": {
+    "hash": "legacy v1: 64-bit hash over one concatenated operation list",
+    "hashV2": "modelsync-case/2: SHA-256 over structured base/left/right arrays, requirements, provenance and factors",
+    "oracleHash": "modelsync-oracle/1: SHA-256 of the oracle; never part of the case hash"
+  },
+  "cases": [
+    {
+      "id": "hist-direct",
+      "hash": "e8f30651fefb44de",
+      "hashV2": "67f8a4540135531224980e53f3deb2620f076d51f6eba586324980184c4739d0",
+      "oracleHash": "4c6bb5589e6a07bfa1222ec91b3d64fdaaa296aeba941817d0b5fd1cea1c5ba4",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "hist-detour",
+      "hash": "911c6d63dcfe8afa",
+      "hashV2": "6b37e484fde84ec4817ffe98773fb7c6d877a823bb593efcf112a7774140a463",
+      "oracleHash": "93a0bc653a93cc8864f73055449ea15a582213e50ec68812dab21f9b7900c79a",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "hist-reference-roundtrip",
+      "hash": "5f7b9c4aa691a2e3",
+      "hashV2": "c4d2b8e3a2d9a558ad5d8d7e642443b4e83a4fd1222e688ce6d52f0b7f22ea55",
+      "oracleHash": "806ca1392d128dd43f9a0e68dbbb66355a719a94e4b45d531066bc8c0673d622",
+      "provenance": "SYNTHETIC_CONTROL"
+    }
+  ],
+  "plannedRuns": 75,
+  "resumedRuns": 0,
+  "executionCounts": {
+    "COMPLETE": 75
+  },
+  "runCount": 75,
+  "callCount": 50,
+  "startedAt": "2026-12-02T00:34:29.1342176+00:00",
+  "finishedAt": "2026-12-02T00:36:31.7519017+00:00"
+}

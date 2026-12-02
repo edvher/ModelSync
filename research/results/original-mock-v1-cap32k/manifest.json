@@ -1,0 +1,123 @@
+{
+  "experimentId": "original-mock-v1-cap32k",
+  "providerMode": "mock",
+  "model": null,
+  "notice": "MOCK provider: mechanical stand-in policies. Cases reconstructed from the published benchmark inputs through a loss-aware adapter (operation histories are reconstructed, not recorded). These numbers exercise the pipeline and measure candidate selection; they say nothing about LLM detection or decision quality and do not test the paper's hypotheses.",
+  "seed": 42,
+  "repetitions": 1,
+  "methods": [
+    "state-full",
+    "operations-full",
+    "state-scoped",
+    "static-only",
+    "changed-only",
+    "operation-guided"
+  ],
+  "includeDeterministicBaseline": true,
+  "radius": 1,
+  "includeStaticHints": false,
+  "semanticFailurePolicy": "Block",
+  "budget": {
+    "maxCalls": 100,
+    "maxTotalTokens": 500000
+  },
+  "experimentBudget": null,
+  "definitionHash": "8a46a7174314a3f13dbc5c1f726ef632",
+  "codeCommit": "f68cadfe176e8111e42ad23e66f08a7544ea4be6",
+  "codeCommitNote": "HEAD of the checkout when the session ran; uncommitted changes are not detected.",
+  "contractHashes": {
+    "schemas/analysis.schema.json": "60dfd223cd76e605",
+    "schemas/mandatory-decision.schema.json": "dfcda05277a27444",
+    "schemas/semantic-decision.schema.json": "520251dd0b2354b4",
+    "prompts/semantic-analysis.md": "dc44126eca7c23d9",
+    "prompts/mandatory-resolution.md": "1c0a4b139d115463",
+    "prompts/semantic-resolution.md": "7fd27224243db15b",
+    "lexicon/placeholder-lexicon-v0.json": "d55d2912e65f73ea"
+  },
+  "hashSchemes": {
+    "hash": "legacy v1: 64-bit hash over one concatenated operation list",
+    "hashV2": "modelsync-case/2: SHA-256 over structured base/left/right arrays, requirements, provenance and factors",
+    "oracleHash": "modelsync-oracle/1: SHA-256 of the oracle; never part of the case hash"
+  },
+  "cases": [
+    {
+      "id": "orig-ov1",
+      "hash": "ac9bb06e5cb2e873",
+      "hashV2": "74741e2c9d21ae4060e71aaf04b49aebcc9620a5bb53026d1acf93068c40541a",
+      "oracleHash": "b9ab3979b53ba20f27d5befe1b497a1c60de8e38eeb830bfaecd378366f77b64",
+      "provenance": "SOURCE_RECONSTRUCTED"
+    },
+    {
+      "id": "orig-ov2",
+      "hash": "0f78b9c28a6d8005",
+      "hashV2": "d1264055cb9e64856d1c69332316ab3b5a9806b4b29a1ffe1f64bf54c235335b",
+      "oracleHash": "e64ab54c2946716d7c5eef6028296e054d9df2423e86504078a04f8fba32eea5",
+      "provenance": "SOURCE_RECONSTRUCTED"
+    },
+    {
+      "id": "orig-ov3",
+      "hash": "77e32109b7840bce",
+      "hashV2": "280cbf5d634a9b0937c9b6e190759bac485844b28ecf5b8e51f58c4b5daef1ff",
+      "oracleHash": "eae67be26c99ab5d1716fe85998e2fd03a88bffd9bcb09e6600350156c665c49",
+      "provenance": "SOURCE_RECONSTRUCTED"
+    },
+    {
+      "id": "orig-ov4",
+      "hash": "0d81fc0e011864e1",
+      "hashV2": "0ae45dc2187e6621dffa4e7fb705300370488b0ef97b6455a5b5d0e14452fa47",
+      "oracleHash": "c1b915c717d987e145d66a2fdf436c943aa7af785797a13929ff95a9e4f3e7d5",
+      "provenance": "SOURCE_RECONSTRUCTED"
+    },
+    {
+      "id": "orig-v1",
+      "hash": "b592aeed4eb6a71c",
+      "hashV2": "ca4813b7ebae8d696e0cc95052296837288e2db0bacec27ebf642c5bd1fc9478",
+      "oracleHash": "56b99488f3799bd6c4dee46beaae28e47baa36517abab5015844895e6cce1e17",
+      "provenance": "SOURCE_RECONSTRUCTED"
+    },
+    {
+      "id": "orig-v2",
+      "hash": "6c5dec468ea73abf",
+      "hashV2": "411e7abdf9acd66b08d66e766efe9f36fbc3ca9b8de5efbeac8d36193814349d",
+      "oracleHash": "6a92d0636f6b13cc88c021715a6de16e3ede0f74134d0c003f749c46573ac522",
+      "provenance": "SOURCE_RECONSTRUCTED"
+    },
+    {
+      "id": "orig-ov1-ov3-2ch",
+      "hash": "991d1d6ac3ebb532",
+      "hashV2": "2735c8a349212befe702e09c935705abd0de096de33cf15be4a09b5a802d63bc",
+      "oracleHash": "6dc8565370331c099a0e9c7ce73e7bf001a0e23856a3007677a82d3febe486d9",
+      "provenance": "SOURCE_RECONSTRUCTED"
+    },
+    {
+      "id": "orig-ov1-ov3-4ch",
+      "hash": "89297809dc319fb6",
+      "hashV2": "4b566277d45750bdbe2086439b161e85899831ce167101dffe03a0b5de8fb514",
+      "oracleHash": "a18097fd1fbc898cb9d27cd43eff6c3a80501946121d7458d1c91a0f56adc497",
+      "provenance": "SOURCE_RECONSTRUCTED"
+    },
+    {
+      "id": "orig-ov1-ov3-ov4-v2-2ch",
+      "hash": "0fd5734956456e56",
+      "hashV2": "08adf4d75e6f1a984332815f419778c982c260e304b1924b1d384d4d1db84ca8",
+      "oracleHash": "2cd4749e9ba3a7321da9fc6a180fbdb863c10a1eea6e8024bdb57a70262c9f17",
+      "provenance": "SOURCE_RECONSTRUCTED"
+    },
+    {
+      "id": "orig-ov1-ov3-ov4-v2-4ch",
+      "hash": "e44e982bdeed87c0",
+      "hashV2": "c5998fd0dbba1bcaa7c662397fab9449e3c2059e22cf7ae35f9030f1d0b25598",
+      "oracleHash": "f0d32fafde644ec3a72b61c7a1bac98654477c8bd092591a27c68ec0d5fa130f",
+      "provenance": "SOURCE_RECONSTRUCTED"
+    }
+  ],
+  "plannedRuns": 70,
+  "resumedRuns": 0,
+  "executionCounts": {
+    "COMPLETE": 70
+  },
+  "runCount": 70,
+  "callCount": 118,
+  "startedAt": "2026-11-30T07:37:07.457988+00:00",
+  "finishedAt": "2026-11-30T07:37:08.5417073+00:00"
+}

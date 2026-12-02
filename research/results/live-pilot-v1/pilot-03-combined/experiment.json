@@ -1,0 +1,8 @@
+{
+  "experimentId": "pilot-03-combined",
+  "definitionHash": "51309868c9f8f0b39c1f4438cfb7763f",
+  "casesHash": "161db0271071c7159c23371cb3dcd7bf",
+  "providerMode": "live",
+  "model": "gpt-6-luna",
+  "codeCommit": "d4a0ba92dc2d8598decf8fabffda4cea282666ea"
+}

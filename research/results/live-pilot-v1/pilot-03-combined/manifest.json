@@ -1,0 +1,84 @@
+{
+  "experimentId": "pilot-03-combined",
+  "providerMode": "live",
+  "model": "gpt-6-luna",
+  "notice": "Live model calls. Synthetic self-authored cases. Scope claims to the listed cases, model and configuration.",
+  "seed": 42,
+  "repetitions": 3,
+  "methods": [
+    "state-full",
+    "operations-full",
+    "state-scoped",
+    "operation-guided",
+    "static-only",
+    "changed-only"
+  ],
+  "includeDeterministicBaseline": true,
+  "radius": 1,
+  "includeStaticHints": false,
+  "semanticFailurePolicy": "Block",
+  "budget": {
+    "maxCalls": 30,
+    "maxTotalTokens": 150000
+  },
+  "experimentBudget": {
+    "maxCalls": 300,
+    "maxTotalTokens": 2000000
+  },
+  "definitionHash": "51309868c9f8f0b39c1f4438cfb7763f",
+  "codeCommit": "d4a0ba92dc2d8598decf8fabffda4cea282666ea",
+  "codeCommitNote": "HEAD of the checkout when the session ran; uncommitted changes are not detected.",
+  "contractHashes": {
+    "schemas/analysis.schema.json": "2067056aaac66d90",
+    "schemas/mandatory-decision.schema.json": "6ff20645526460c4",
+    "schemas/semantic-decision.schema.json": "54ca1a4a248c3e9a",
+    "prompts/semantic-analysis.md": "ee6714ba20f4fdc3",
+    "prompts/mandatory-resolution.md": "a4509933bc453baa",
+    "prompts/semantic-resolution.md": "3437c46f583d4b94",
+    "lexicon/placeholder-lexicon-v0.json": "0c03b5544669593b"
+  },
+  "hashSchemes": {
+    "hash": "legacy v1: 64-bit hash over one concatenated operation list",
+    "hashV2": "modelsync-case/2: SHA-256 over structured base/left/right arrays, requirements, provenance and factors",
+    "oracleHash": "modelsync-oracle/1: SHA-256 of the oracle; never part of the case hash"
+  },
+  "cases": [
+    {
+      "id": "combined-2c-2n",
+      "hash": "ebee516e064f8b36",
+      "hashV2": "981a696404fd10170f200c3457228fabd07d03847e6f3369af868f049f936516",
+      "oracleHash": "109f9222d889b88dc5711acdf34500382f97279a607882ada0102fe8d85c07d4",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "combined-2c-4n",
+      "hash": "dfdbdd07498355b4",
+      "hashV2": "ac3539e11dc2489cadab9e7e7ed01e5c72873557a563fc4c98c46174eebe3796",
+      "oracleHash": "a851aa9b0d651f197bdf8236447afabdd80459f1cceb20b06d0effc41e93a0cb",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "combined-4c-2n",
+      "hash": "df054cf21eaea864",
+      "hashV2": "50f5c5f7667857b82d1c4f0f5fb5a0fd792f81ccb6141a4a58f79eee0302842d",
+      "oracleHash": "5287bfcb97d2f71b69f5a95bed2ac5ce382a46e9982330390c0e95d618861489",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "combined-4c-4n",
+      "hash": "651ab215a6b29fdb",
+      "hashV2": "5268f945d5476acca229b5dc8755e9ec7ee8c9ddfa4bfe7e7b6cee457d260ed8",
+      "oracleHash": "04a3052318b890e47894e5533ee65c20ce9bb8de7ef9e66dba5b0de0d0825dd4",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    }
+  ],
+  "plannedRuns": 84,
+  "resumedRuns": 0,
+  "executionCounts": {
+    "COMPLETE": 84
+  },
+  "runCount": 84,
+  "callCount": 236,
+  "startedAt": "2026-12-01T09:00:41.7470529+00:00",
+  "finishedAt": "2026-12-01T09:14:56.0043981+00:00"
+}

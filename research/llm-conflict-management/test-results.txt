@@ -1,0 +1,26 @@
+test_binary (test_reference.DecisionTests.test_binary) ... ok
+test_infeasible (test_reference.DecisionTests.test_infeasible) ... ok
+test_mandatory_abstain (test_reference.DecisionTests.test_mandatory_abstain) ... ok
+test_missing (test_reference.DecisionTests.test_missing) ... ok
+test_raw_operations_rejected (test_reference.DecisionTests.test_raw_operations_rejected) ... ok
+test_semantic_abstain (test_reference.DecisionTests.test_semantic_abstain) ... ok
+test_stale (test_reference.DecisionTests.test_stale) ... ok
+test_wrong_plan (test_reference.DecisionTests.test_wrong_plan) ... ok
+test_class_aware (test_reference.ScorerTests.test_class_aware) ... ok
+test_duplicates (test_reference.ScorerTests.test_duplicates) ... ok
+test_matching_not_greedy (test_reference.ScorerTests.test_matching_not_greedy) ... ok
+test_miss (test_reference.ScorerTests.test_miss) ... ok
+test_negative (test_reference.ScorerTests.test_negative) ... ok
+test_benign_candidate_not_conflict (test_reference.SelectorTests.test_benign_candidate_not_conflict) ... ok
+test_determinism (test_reference.SelectorTests.test_determinism) ... ok
+test_disconnected_limit_and_global (test_reference.SelectorTests.test_disconnected_limit_and_global) ... ok
+test_distant_relation (test_reference.SelectorTests.test_distant_relation) ... ok
+test_duplicate_ids_rejected (test_reference.SelectorTests.test_duplicate_ids_rejected) ... ok
+test_hub_exclusion (test_reference.SelectorTests.test_hub_exclusion) ... ok
+test_semantic_without_static (test_reference.SelectorTests.test_semantic_without_static) ... ok
+test_static_always_seeded (test_reference.SelectorTests.test_static_always_seeded) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.002s
+
+OK

@@ -1,0 +1,403 @@
+{
+  "experimentId": "offline-mock-v2",
+  "providerMode": "mock",
+  "model": null,
+  "notice": "MOCK provider: mechanical stand-in policies. Synthetic self-authored cases. These numbers exercise the pipeline and measure candidate selection; they say nothing about LLM detection or decision quality and do not test the paper's hypotheses.",
+  "seed": 42,
+  "repetitions": 1,
+  "methods": [
+    "state-full",
+    "operations-full",
+    "state-scoped",
+    "static-only",
+    "changed-only",
+    "operation-guided"
+  ],
+  "includeDeterministicBaseline": true,
+  "radius": 1,
+  "includeStaticHints": false,
+  "semanticFailurePolicy": "Block",
+  "budget": {
+    "maxCalls": 100,
+    "maxTotalTokens": 500000
+  },
+  "experimentBudget": null,
+  "definitionHash": "7b6ee61acf72008d8c062530d8673297",
+  "codeCommit": "f68cadfe176e8111e42ad23e66f08a7544ea4be6",
+  "codeCommitNote": "HEAD of the checkout when the session ran; uncommitted changes are not detected.",
+  "contractHashes": {
+    "schemas/analysis.schema.json": "60dfd223cd76e605",
+    "schemas/mandatory-decision.schema.json": "dfcda05277a27444",
+    "schemas/semantic-decision.schema.json": "520251dd0b2354b4",
+    "prompts/semantic-analysis.md": "dc44126eca7c23d9",
+    "prompts/mandatory-resolution.md": "1c0a4b139d115463",
+    "prompts/semantic-resolution.md": "7fd27224243db15b",
+    "lexicon/placeholder-lexicon-v0.json": "d55d2912e65f73ea"
+  },
+  "hashSchemes": {
+    "hash": "legacy v1: 64-bit hash over one concatenated operation list",
+    "hashV2": "modelsync-case/2: SHA-256 over structured base/left/right arrays, requirements, provenance and factors",
+    "oracleHash": "modelsync-oracle/1: SHA-256 of the oracle; never part of the case hash"
+  },
+  "cases": [
+    {
+      "id": "ov1",
+      "hash": "bc5ef38520dbd0e9",
+      "hashV2": "640901fe6c941553e8547db2b42b4397f1ab49d9953e760a47a156ac866bd1d4",
+      "oracleHash": "fd606f2da904ab894e52b775ec2ee1c210c92f6d0b816805a782c37c314a9d0a",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "ov2",
+      "hash": "d578b974c54afb0d",
+      "hashV2": "5662bb3f726eb9e0a4de0ebc36d78e525e8ac76cd02f248c55562b350451ee05",
+      "oracleHash": "6d2dba945d9c09e74c4ae158f3379d98d33f981e81e3ecc1e7bad8a4b3c2d1aa",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "ov3",
+      "hash": "37ab26202e454c96",
+      "hashV2": "796aebb1143799ee9cd17e95c7ae47108f9242caa0419ce47f546ee56ab81d0f",
+      "oracleHash": "b17442811ddcd08f1385cf161f8178a7064763152eb12214f5359f4f18bc38cf",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "ov4",
+      "hash": "7e167866234a1cfd",
+      "hashV2": "f9167b5a54a78c61d65c8b75ac08d5c1f84dcc5f0f1a68106b2d00511f2a9633",
+      "oracleHash": "55b723af4875ce323cc7061d222ca4c08ffa78777091769fe01dc8e0277073a7",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "v1",
+      "hash": "5dd9be03d8cca5d5",
+      "hashV2": "60a255c65e5bf8c6899631e1031d4f69f2d012254f90c50fdb8c0311b905cd92",
+      "oracleHash": "c4074e6f602a8570ecab7b5e46ae29d18e82ec5f2f5ce7ead692807e08c22a16",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "v2",
+      "hash": "06b40f1d2cc9dfba",
+      "hashV2": "d54ff55e2444b7c9e7f308e3c041bc9ccbcb447b5c6eae1493eb85867eeffdbc",
+      "oracleHash": "159473348d1796f793f75679e04c3d95d7259f3aea99fa71b5d469a72c447ced",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "combined-2c-2n",
+      "hash": "ebee516e064f8b36",
+      "hashV2": "981a696404fd10170f200c3457228fabd07d03847e6f3369af868f049f936516",
+      "oracleHash": "109f9222d889b88dc5711acdf34500382f97279a607882ada0102fe8d85c07d4",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "combined-2c-4n",
+      "hash": "dfdbdd07498355b4",
+      "hashV2": "ac3539e11dc2489cadab9e7e7ed01e5c72873557a563fc4c98c46174eebe3796",
+      "oracleHash": "a851aa9b0d651f197bdf8236447afabdd80459f1cceb20b06d0effc41e93a0cb",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "combined-4c-2n",
+      "hash": "df054cf21eaea864",
+      "hashV2": "50f5c5f7667857b82d1c4f0f5fb5a0fd792f81ccb6141a4a58f79eee0302842d",
+      "oracleHash": "5287bfcb97d2f71b69f5a95bed2ac5ce382a46e9982330390c0e95d618861489",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "combined-4c-4n",
+      "hash": "651ab215a6b29fdb",
+      "hashV2": "5268f945d5476acca229b5dc8755e9ec7ee8c9ddfa4bfe7e7b6cee457d260ed8",
+      "oracleHash": "04a3052318b890e47894e5533ee65c20ce9bb8de7ef9e66dba5b0de0d0825dd4",
+      "provenance": "SYNTHETIC_ANALOGUE"
+    },
+    {
+      "id": "neg-benign-shared-owner",
+      "hash": "b7475655663a69e9",
+      "hashV2": "3f3239474c603716a15c9d97c954dd3f80967027b725309da590c5adc3504274",
+      "oracleHash": "d6d9e6a276a4a75fd6b93f4d3698153c174d3d9101714c90b423bf9fd46565d6",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "neg-disjoint",
+      "hash": "f1935ef3c6dae274",
+      "hashV2": "b1c4596efa3c33aeaf964c49d34d61a6114e9e6549d8d62630847d2e0ce0cfa4",
+      "oracleHash": "0c8907edd2dd62176409e99d1326c75f2a91cac0ca9dfd56dff273c25f67de30",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "neg-hub-only",
+      "hash": "a0dc03b6b9709f79",
+      "hashV2": "fe566ebb8f944729195818f7b2cde8d6cfca30089573f3b41e7b48174fcdddfa",
+      "oracleHash": "0c8907edd2dd62176409e99d1326c75f2a91cac0ca9dfd56dff273c25f67de30",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "limit-disconnected-alias",
+      "hash": "68b7c51bc1f04e5b",
+      "hashV2": "2f8f6b03b7e696d78e047841e8e1f60eb8a4b295ea8b11e186006529c63113f5",
+      "oracleHash": "371fe0289cee0c70d395436707e8180aa5b10450b39a4d984f24fd017881b966",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "dist-dependency-1",
+      "hash": "0f7596b945e9d253",
+      "hashV2": "5b96ccf3b369c46e32270b036c52c8d2e767278c390cbf8fff70fc73544a6e62",
+      "oracleHash": "027d06f50e4d4c76df508dfe0f687827085fb886cadc459929612df3ee67f165",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "dist-dependency-2",
+      "hash": "e6787d3606e9aad0",
+      "hashV2": "049d10b6fcfb3d5cd6aa07f799b411dccb319b58ca802da3f63137339c1848f5",
+      "oracleHash": "885b4a600cbb1d1c9f3b9ec9a916ba455b6c5a749fbb2f17ac3c120b22d9875d",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "net-zero-history",
+      "hash": "c1cec7c5063187f0",
+      "hashV2": "fe6e5ee0b8eae6be92bec6ee71aa7862715a52048196e4ae1eb30f470e699671",
+      "oracleHash": "50017e8c4edaa85923f404d55817360f957fcb37a61f9e3b3c694da1fbedf074",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "one-sided",
+      "hash": "acf1c20ceefda05b",
+      "hashV2": "1a56761b62e66582e43d3a06e64d50326a2e87521a8f1352d83d0594f2d3645f",
+      "oracleHash": "0c8907edd2dd62176409e99d1326c75f2a91cac0ca9dfd56dff273c25f67de30",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "syn-rename-rename",
+      "hash": "3f8cc4b8aa02c4f3",
+      "hashV2": "3ee98e102982504831413cdc02a2a99f03e477b8a44b18f6edba2d52bb7bbaa4",
+      "oracleHash": "5519bc93cad2aa048900c1f606582e5641d23899709f1c253bc7a977a2ad61a6",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "syn-list-order",
+      "hash": "d0b88e7b0cf981b7",
+      "hashV2": "13330a9122cbb00e6b30621d0dbaff7cb37ac2a2f958a0e385c13d05cfd5ef07",
+      "oracleHash": "a03c930a438b26840d44ebab814f7edf625bfb056c47e7eac3cfdddb3f8acebb",
+      "provenance": "SYNTHETIC_CONTROL"
+    },
+    {
+      "id": "gen-ov1-e0-o1-s42",
+      "hash": "78194783a4346210",
+      "hashV2": "835af2d1fe1aede377eb238c5cbec1204167f0c9461e96f21a1cf2ff478f3ec5",
+      "oracleHash": "b7224c7810e13d674a180847c14f56236a6f024faffdbd591cca63ff9b7beb49",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov1-e10-o1-s42",
+      "hash": "328c980fd9113240",
+      "hashV2": "e7d84b50f7a3659fa35db5f0941d651124dd218d12de061809715ff8bfa2a9d0",
+      "oracleHash": "b7224c7810e13d674a180847c14f56236a6f024faffdbd591cca63ff9b7beb49",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov1-e40-o1-s42",
+      "hash": "5ba3fd81941a742a",
+      "hashV2": "6b7270c5e5a4f70e5d742c3d8d8b1d0a5d85a6d7d144d8e57cce206a5bec7e6d",
+      "oracleHash": "b7224c7810e13d674a180847c14f56236a6f024faffdbd591cca63ff9b7beb49",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov1-e10-o4-s42",
+      "hash": "c03b66f1fed6b32c",
+      "hashV2": "7b729bada971d1f02aae9914a784aacc77277689f3e91b28d94ee84e6d2e0ebf",
+      "oracleHash": "5e340ccfc9cb983058175a51f7e116eae34ad5b9492a8f105720af5758f83794",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov1-e40-o8-s42",
+      "hash": "f08725b7a9e8adf2",
+      "hashV2": "4db13e215b8f3bd9eeeb1a53155715344e84092cd164d6a2ff9ee499d8442094",
+      "oracleHash": "7f245c1b55edc358b32592e1079b82e7515a1c43b7ce561854580a44bd0953e5",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov2-e0-o1-s42",
+      "hash": "1bb356ccda176767",
+      "hashV2": "02d34e331d2702f7fa58d980892e40317e9c73364574a7d103eee872446f4b1a",
+      "oracleHash": "a36fb96bc739f29a8c37db02ff7e0744f65b1ffd612ddc657cbb73b5a2589665",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov2-e10-o1-s42",
+      "hash": "eeafc0e43a5df63a",
+      "hashV2": "d21505867af2ec02ce672c773bdda5ded0cfae6ca14a47b31b15fc8593b0d412",
+      "oracleHash": "a36fb96bc739f29a8c37db02ff7e0744f65b1ffd612ddc657cbb73b5a2589665",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov2-e40-o1-s42",
+      "hash": "654c78d8b66dad5c",
+      "hashV2": "ab3809c803d2aaa9fef0a4515dd11fcaa6b3e77734ea5e7aca1958ab0a149dd2",
+      "oracleHash": "a36fb96bc739f29a8c37db02ff7e0744f65b1ffd612ddc657cbb73b5a2589665",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov2-e10-o4-s42",
+      "hash": "ba29f271b36b02d2",
+      "hashV2": "487fcf7546aa615e5e16465a2e65d0bc624c2463535e1684fb325ac4cbbcbf75",
+      "oracleHash": "f5373211296f70ad32c7173ad3aa51c051297d96e32049948e298551167dc706",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov2-e40-o8-s42",
+      "hash": "c34d69773793e3bb",
+      "hashV2": "444b28470ac5b622563beb9d036a3068f03a2af0667a0a711ba021000aefc0dc",
+      "oracleHash": "74df043d0e62c08b1b6279f7895820c5ec7fef31b7a34c6e78ae13ee26b3a8e4",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov3-e0-o1-s42",
+      "hash": "0e1172e3cfb1ddc5",
+      "hashV2": "32e608d675fda132d78010676b54828e8782eff65c88a3827ecb45263f3f5087",
+      "oracleHash": "4af826995ce39833f9a1d4eff3aab337c5477370e9030e6f2f1105ddcb14b5e4",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov3-e10-o1-s42",
+      "hash": "bd32044a33569d39",
+      "hashV2": "0104894a49c14b0e4f2c05992b8fbe42b6ff08d71f26e6104816188be089e6b3",
+      "oracleHash": "4af826995ce39833f9a1d4eff3aab337c5477370e9030e6f2f1105ddcb14b5e4",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov3-e40-o1-s42",
+      "hash": "38295311f0b6382a",
+      "hashV2": "dd8b629cb21457a7a1ec06c0281ae3e6bb41091a60cd437fc9c937729ad86875",
+      "oracleHash": "4af826995ce39833f9a1d4eff3aab337c5477370e9030e6f2f1105ddcb14b5e4",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov3-e10-o4-s42",
+      "hash": "843d2bd76e4da0a0",
+      "hashV2": "52397dc6b381cecba8daca4f9749acc2c660d181945bc8376926f235ec3f5858",
+      "oracleHash": "c94f54ebaa718521a4834927d5d7447976a364845960b91dd77790d070278815",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov3-e40-o8-s42",
+      "hash": "ca0eb0c52f80a2f9",
+      "hashV2": "4e499170048d029c6f97504ddd8de94bd27a5136180177ba332204dc4a023d9a",
+      "oracleHash": "41475143da5df0fe5a36e59af0379f2acc9f4caf631a8cdd694f676ece907400",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov4-e0-o1-s42",
+      "hash": "bbb52ce7850d8599",
+      "hashV2": "33dd3a3c3e16a63ce36541f8f069aec050e1dd3f929c51c90ca06c93006f8499",
+      "oracleHash": "bfbf7057f2f7a8b936d2173bc2ec053cd84057f9241a3a71612e166e2cf36929",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov4-e10-o1-s42",
+      "hash": "ebfb6e4cc2e931bd",
+      "hashV2": "4b94cb2f45828257d0335fb2acf50096bb769d8f3ff0d5f616c428dc8bb56478",
+      "oracleHash": "bfbf7057f2f7a8b936d2173bc2ec053cd84057f9241a3a71612e166e2cf36929",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov4-e40-o1-s42",
+      "hash": "ed85ee0b82bfb56b",
+      "hashV2": "158213d14b381be6260ef0fa78b488351e99abd9f9238d9407527a7c093f594a",
+      "oracleHash": "bfbf7057f2f7a8b936d2173bc2ec053cd84057f9241a3a71612e166e2cf36929",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov4-e10-o4-s42",
+      "hash": "e580633abf8dfaf0",
+      "hashV2": "5447e7ff7372457b6c03ccf9e537bba31b7ae49fec6f514c5d8ab9ced6c74dab",
+      "oracleHash": "b088a93292c310bbd789b962cb2d7d9b44233945414c689bf02c2c078cb1dbad",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-ov4-e40-o8-s42",
+      "hash": "2bd2109b1604a53a",
+      "hashV2": "bef9c7c4a54223e90f1562c7a987de0f2a350106e6f186049804f7ca4cb2cada",
+      "oracleHash": "195c9ee4c1ad45be93b8fa61b80b5cf4e154a1cff5a7eccce925e1263825ed61",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v1-e0-o1-s42",
+      "hash": "67991dc7bfb1c5d2",
+      "hashV2": "69303f7d0ff7639bf8a8c25604643dc09cb39eca1cd56a827b863f795fa4fb22",
+      "oracleHash": "a5888b27d6521a118a7d715a8cf1467fc20040adb519951f6b8d74b169db2a23",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v1-e10-o1-s42",
+      "hash": "1f4c40913fd5fb63",
+      "hashV2": "028c95e4c7adce539fbfdf3d8875fa69c60f1f22a9d28f806cb6014eddd47f41",
+      "oracleHash": "a5888b27d6521a118a7d715a8cf1467fc20040adb519951f6b8d74b169db2a23",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v1-e40-o1-s42",
+      "hash": "e368acc3a4fc6610",
+      "hashV2": "2c9bbe9305ebe0bd2206c12f2aa3ea5258e72447494b2c8795ee8097d95f780f",
+      "oracleHash": "a5888b27d6521a118a7d715a8cf1467fc20040adb519951f6b8d74b169db2a23",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v1-e10-o4-s42",
+      "hash": "a9acc764f8629492",
+      "hashV2": "4039ad0cd6e5bff32094ccd41d0e0f8693e7eb1549965beb877c104086fdffc9",
+      "oracleHash": "6f3f17b4120e4bb14f21b4150680d60e2317d0012d2eab82524be2998a351f55",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v1-e40-o8-s42",
+      "hash": "4a3f5047d0a6123a",
+      "hashV2": "20d95d4e825c9df0a35df32978494caf60f3ef30dd1041bc0d1c28adf65a76c3",
+      "oracleHash": "be8f3363986b27565df5febaeb7790381780017afd0c3b6bef1d50c2a053a421",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v2-e0-o1-s42",
+      "hash": "e6c55a845cc0ac40",
+      "hashV2": "854346f3c5b60de62c406a197ce2caa7cb17587f1b79ec483a3cfc7044bcf768",
+      "oracleHash": "8f03e010e0a114d9b8e9d48a7dfc1b521b4907d0950751f5f38ebfeba88e5526",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v2-e10-o1-s42",
+      "hash": "7cd7d90ef4970e92",
+      "hashV2": "3c6912635935640aa61356e4870861db6d8df5f8a68bf76d5fc28b714b7d365f",
+      "oracleHash": "8f03e010e0a114d9b8e9d48a7dfc1b521b4907d0950751f5f38ebfeba88e5526",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v2-e40-o1-s42",
+      "hash": "d55436891edf6f02",
+      "hashV2": "234dc64057df340c10eeff3204a749a7a38059dd76cd3811d8163e93b6893ffe",
+      "oracleHash": "8f03e010e0a114d9b8e9d48a7dfc1b521b4907d0950751f5f38ebfeba88e5526",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v2-e10-o4-s42",
+      "hash": "972a6a0e03c037c5",
+      "hashV2": "06f6932f23c53f5d8c4f077bea964dc94ae025e3875f46580aa8dc486cb1352a",
+      "oracleHash": "48457a6551b52c15c62d85878d217fa81c550e3f7de8b11d83644208383ce2a1",
+      "provenance": "GENERATED_VARIANT"
+    },
+    {
+      "id": "gen-v2-e40-o8-s42",
+      "hash": "3d8768bc1a0be454",
+      "hashV2": "c032d0e4f98a56af076ec5f6df07edae7288e50f2787c0f43f9537efc4fbbbcc",
+      "oracleHash": "388756df434db61743422e0c70c35dc2e3efd7fa0a97324722c7ab7c56e48e5b",
+      "provenance": "GENERATED_VARIANT"
+    }
+  ],
+  "plannedRuns": 350,
+  "resumedRuns": 0,
+  "executionCounts": {
+    "COMPLETE": 350
+  },
+  "runCount": 350,
+  "callCount": 510,
+  "startedAt": "2026-11-30T07:37:00.9354426+00:00",
+  "finishedAt": "2026-11-30T07:37:04.6457955+00:00"
+}

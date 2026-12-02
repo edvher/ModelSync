@@ -1,0 +1,80 @@
+{
+  "schema": "modelsync-modelset-summary/1",
+  "result_kind": "MEASURED (offline, deterministic, no LLM, no network). Applicability evidence for the native model representation; not a merge or conflict-resolution result.",
+  "mode": "inventory",
+  "command": "modelsync-research coverage --output research/results/modelset-v0.9.4/inventory --mode inventory   (dataset located through MODELSYNC_MODELSET_DIR)",
+  "started_utc": "2026-11-30T14:02:32Z",
+  "provenance": {
+    "dataset": {
+      "name": "ModelSet v0.9.4 (supplied archive; hash of the supplied file, not a verified upstream checksum)",
+      "kind": "zip",
+      "sha256": "e2f435e5f07c1a66cad5098a19729d1a1bc9e055150e070812ec6e93221bf1af",
+      "matches_pinned_sha256": true,
+      "raw_wrapper": "modelset/"
+    },
+    "metadata_source": {
+      "kind": "zip",
+      "sha256": "1269d41b4bf6ad18b9d583589c177a988ec4c88fe3dc769e974b0c6278f7fb3a",
+      "matches_pinned_sha256": true,
+      "database_path": "modelset-dataset-0.9.4/datasets/dataset.ecore/data/ecore.db",
+      "database_sha256": "077ee71448a1c90e44b3c53c853857664fe1635fc477578b06209b704140d816",
+      "dataset_own_database_sha256": "077ee71448a1c90e44b3c53c853857664fe1635fc477578b06209b704140d816",
+      "databases_identical": true,
+      "provenance_documents_sha256": {
+        "CITATION.cff": "cafa3df26c4516fe2839faaea29f42a6fd3aafb5005edfa2111ec82ce4924e02",
+        "LICENSE.md": "a5681bf9b05db14d86776930017c647ad9e6e56ff6bbcfdf21e5848288dfaf1b",
+        "README.md": "84aecc5338e1a1c354b1b06555c0b3af67c2b11708ec661c1e7728a6c98fbadf"
+      }
+    },
+    "manifest_sha256": "ef69b9d837f054d4341f27e7098fddc0c88b82372cdcc52cccb813463ced42ca"
+  },
+  "code": {
+    "git_commit": "688efe2beb99ab57cbb9483f9fe37ef7c24d41ad",
+    "git_dirty": false,
+    "pipeline_version": "modelset-coverage/1",
+    "profile_id": "modelsync-ecore-structural-profile/1",
+    "code_identity_sha256": "3b70369815b62d7411e220ef11389ecdb0a5e776d86e08499b6493653c95069f",
+    "run_identity_sha256": "19d54c609f90d3f8769465d08b3948d0a89759adf2b23fe932947f311a9d7d78"
+  },
+  "environment": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "architecture": "X64",
+    "runtime": ".NET 10.0.15",
+    "logical_processors": 4,
+    "workers": 4,
+    "timeout_ms_per_file": 60000,
+    "seed": 42,
+    "wall_seconds": 0,
+    "files_taken_from_resume_checkpoint": 0,
+    "sum_of_per_file_ms": 0
+  },
+  "inventory": {
+    "raw_ecore_files": 5475,
+    "metadata_available": true,
+    "models_table_rows_not_a_denominator": 17694,
+    "metadata_table_rows": 5475,
+    "annotated_join_rows": 5475,
+    "raw_without_metadata": 0,
+    "metadata_without_raw": 0,
+    "raw_without_models_row": 0,
+    "repo_filename_mismatches": 0,
+    "invalid_annotation_json": 0,
+    "id_mismatches_total": 0,
+    "pinned_expected_count": 5475,
+    "identity_verified": true,
+    "distinct_content_hashes": 5475,
+    "files_with_duplicate_content": 0,
+    "distinct_file_names": 2627,
+    "mismatch_examples": {
+      "raw_without_metadata": [],
+      "metadata_without_raw": [],
+      "raw_without_models_row": [],
+      "repo_filename_mismatches": []
+    }
+  },
+  "denominators": {
+    "corpus_files": 5475,
+    "files_in_this_run": 0,
+    "note": "rates use the number of files in this run as the full denominator, and the stated basis as the conditional denominator"
+  }
+}

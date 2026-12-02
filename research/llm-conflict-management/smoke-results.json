@@ -1,0 +1,403 @@
+{
+  "mode": "offline-synthetic-selector-smoke",
+  "live_llm_calls": 0,
+  "native_merge_executed": false,
+  "results": [
+    {
+      "case": "benign",
+      "method": "static-only",
+      "radius": 1,
+      "candidate_count": 0,
+      "coverage": {
+        "covered": 0,
+        "expected": 0,
+        "recall": null
+      }
+    },
+    {
+      "case": "benign",
+      "method": "changed-only",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 0,
+        "expected": 0,
+        "recall": null
+      }
+    },
+    {
+      "case": "benign",
+      "method": "operation-guided",
+      "radius": 0,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 0,
+        "expected": 0,
+        "recall": null
+      }
+    },
+    {
+      "case": "benign",
+      "method": "operation-guided",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 0,
+        "expected": 0,
+        "recall": null
+      }
+    },
+    {
+      "case": "benign",
+      "method": "operation-guided",
+      "radius": 2,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 0,
+        "expected": 0,
+        "recall": null
+      }
+    },
+    {
+      "case": "benign",
+      "method": "operations-full",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 0,
+        "expected": 0,
+        "recall": null
+      }
+    },
+    {
+      "case": "dependency",
+      "method": "static-only",
+      "radius": 1,
+      "candidate_count": 0,
+      "coverage": {
+        "covered": 0,
+        "expected": 1,
+        "recall": 0.0
+      }
+    },
+    {
+      "case": "dependency",
+      "method": "changed-only",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 0,
+        "expected": 1,
+        "recall": 0.0
+      }
+    },
+    {
+      "case": "dependency",
+      "method": "operation-guided",
+      "radius": 0,
+      "candidate_count": 0,
+      "coverage": {
+        "covered": 0,
+        "expected": 1,
+        "recall": 0.0
+      }
+    },
+    {
+      "case": "dependency",
+      "method": "operation-guided",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "dependency",
+      "method": "operation-guided",
+      "radius": 2,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "dependency",
+      "method": "operations-full",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "disconnected",
+      "method": "static-only",
+      "radius": 1,
+      "candidate_count": 0,
+      "coverage": {
+        "covered": 0,
+        "expected": 1,
+        "recall": 0.0
+      }
+    },
+    {
+      "case": "disconnected",
+      "method": "changed-only",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "disconnected",
+      "method": "operation-guided",
+      "radius": 0,
+      "candidate_count": 0,
+      "coverage": {
+        "covered": 0,
+        "expected": 1,
+        "recall": 0.0
+      }
+    },
+    {
+      "case": "disconnected",
+      "method": "operation-guided",
+      "radius": 1,
+      "candidate_count": 0,
+      "coverage": {
+        "covered": 0,
+        "expected": 1,
+        "recall": 0.0
+      }
+    },
+    {
+      "case": "disconnected",
+      "method": "operation-guided",
+      "radius": 2,
+      "candidate_count": 0,
+      "coverage": {
+        "covered": 0,
+        "expected": 1,
+        "recall": 0.0
+      }
+    },
+    {
+      "case": "disconnected",
+      "method": "operations-full",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "hub",
+      "method": "static-only",
+      "radius": 1,
+      "candidate_count": 0,
+      "coverage": {
+        "covered": 0,
+        "expected": 0,
+        "recall": null
+      }
+    },
+    {
+      "case": "hub",
+      "method": "changed-only",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 0,
+        "expected": 0,
+        "recall": null
+      }
+    },
+    {
+      "case": "hub",
+      "method": "operation-guided",
+      "radius": 0,
+      "candidate_count": 0,
+      "coverage": {
+        "covered": 0,
+        "expected": 0,
+        "recall": null
+      }
+    },
+    {
+      "case": "hub",
+      "method": "operation-guided",
+      "radius": 1,
+      "candidate_count": 0,
+      "coverage": {
+        "covered": 0,
+        "expected": 0,
+        "recall": null
+      }
+    },
+    {
+      "case": "hub",
+      "method": "operation-guided",
+      "radius": 2,
+      "candidate_count": 0,
+      "coverage": {
+        "covered": 0,
+        "expected": 0,
+        "recall": null
+      }
+    },
+    {
+      "case": "hub",
+      "method": "operations-full",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 0,
+        "expected": 0,
+        "recall": null
+      }
+    },
+    {
+      "case": "shared-owner",
+      "method": "static-only",
+      "radius": 1,
+      "candidate_count": 0,
+      "coverage": {
+        "covered": 0,
+        "expected": 1,
+        "recall": 0.0
+      }
+    },
+    {
+      "case": "shared-owner",
+      "method": "changed-only",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "shared-owner",
+      "method": "operation-guided",
+      "radius": 0,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "shared-owner",
+      "method": "operation-guided",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "shared-owner",
+      "method": "operation-guided",
+      "radius": 2,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "shared-owner",
+      "method": "operations-full",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "syntactic",
+      "method": "static-only",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "syntactic",
+      "method": "changed-only",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "syntactic",
+      "method": "operation-guided",
+      "radius": 0,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "syntactic",
+      "method": "operation-guided",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "syntactic",
+      "method": "operation-guided",
+      "radius": 2,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    },
+    {
+      "case": "syntactic",
+      "method": "operations-full",
+      "radius": 1,
+      "candidate_count": 1,
+      "coverage": {
+        "covered": 1,
+        "expected": 1,
+        "recall": 1.0
+      }
+    }
+  ]
+}

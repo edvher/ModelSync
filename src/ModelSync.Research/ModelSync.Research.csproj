@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Public research API is documented; CS1591 (missing XML doc) stays a hint, not a build break. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ModelSync.Core/ModelSync.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!--
+      The versioned contracts of the research kit are embedded verbatim so the
+      library hashes and validates against the exact shipped artifacts:
+      response schemas, prompt templates and the (placeholder) conflict lexicon.
+    -->
+    <EmbeddedResource Include="../../research/llm-conflict-management/schemas/*.json" LinkBase="Resources/schemas" LogicalName="schemas/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../research/llm-conflict-management/prompts/*.md" LinkBase="Resources/prompts" LogicalName="prompts/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../research/lexicon/*.json" LinkBase="Resources/lexicon" LogicalName="lexicon/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../research/contracts-v2/schemas/*.json" LinkBase="Resources/v2/schemas" LogicalName="v2/schemas/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../research/contracts-v2/prompts/*.md" LinkBase="Resources/v2/prompts" LogicalName="v2/prompts/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

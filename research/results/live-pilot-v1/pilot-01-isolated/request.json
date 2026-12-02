@@ -1,0 +1,23 @@
+{
+  "provider": "live",
+  "experimentId": "pilot-01-isolated",
+  "cases": "isolated",
+  "methods": [
+    "state-full",
+    "operations-full",
+    "state-scoped",
+    "operation-guided"
+  ],
+  "repetitions": 1,
+  "radius": 1,
+  "seed": 42,
+  "maxCalls": 20,
+  "maxTokens": 100000,
+  "experimentMaxCalls": 150,
+  "experimentMaxTokens": 600000,
+  "scopedTokenCap": 8192,
+  "skipSemanticOnError": false,
+  "model": "gpt-6-luna",
+  "timeoutSeconds": 120,
+  "api": "openai"
+}
